@@ -1,0 +1,65 @@
+# Bearbot
+
+Your own iPhone app for Threadbear. It pairs with your Mac's Threadbear backend and shows your threads, runners, and replies live. It runs side by side with the App Store Threadbear app.
+
+## What it does
+
+- Pair the iPhone with your Mac by scanning the QR code or pasting the pairing text.
+- Inbox of your threads, with the ones that need you first.
+- Thread view with live messages, Send, and Stop while the agent runs.
+- Runners screen with online status for each Mac.
+- Settings with the server, backend API version, and sign out.
+
+Not in this version yet: projects, tasks, prints, schedules, photos, approvals, and push notifications.
+
+## Requirements
+
+- macOS with Xcode 27 or later, and the iOS SDK it ships with.
+- Node 22 or later (developed on Node 26).
+- CocoaPods (`brew install cocoapods`) and Watchman (`brew install watchman`).
+- An iPhone on iOS 27 with Developer Mode on.
+- A Threadbear backend (`~/threadbear`) that is running, with its Convex deployment.
+
+## Set up
+
+```bash
+git clone https://github.com/waynesutton/bearbot-mobile.git
+cd bearbot-mobile
+npm install
+npm test
+npm run typecheck
+```
+
+## Run on your iPhone
+
+1. Plug the iPhone into the Mac with a cable and tap Trust.
+2. Turn on Developer Mode: Settings, Privacy and Security, Developer Mode.
+3. Run `npm run ios`. The first build creates the native project and signs it with your Apple Developer account in Xcode.
+4. Open Threadbear on your Mac, go to Settings, Phone and browser, and show the pairing code.
+5. In Bearbot, scan the code or paste its text. The code works once.
+
+## Scripts
+
+| Script | What it does |
+| --- | --- |
+| `npm start` | Starts the Expo dev server. |
+| `npm run ios` | Builds and installs the app on a connected iPhone. |
+| `npm run typecheck` | Checks TypeScript across the app. |
+| `npm test` | Runs the pairing parser tests. |
+| `npm run doctor` | Checks Expo and dependency setup. |
+
+## How it talks to Threadbear
+
+The phone calls the same `phone:*` functions the Threadbear iPhone app uses in `~/threadbear/convex/phone.ts`. Each call sends the phone's own token. The Mac's runner applies changes, and the phone sees them live.
+
+The app pins no backend code. Function shapes are typed by hand in `src/lib/api.ts`. If the backend changes a shape, update that file.
+
+## Security
+
+- The pairing code works once, and the phone keeps only its own token.
+- The token lives in the iPhone Keychain through `expo-secure-store`.
+- Only `https` deployments are accepted, with no path, login, or query.
+
+## Project files
+
+See [files.md](files.md) for what each file does, and [changelog.md](changelog.md) for what changed.

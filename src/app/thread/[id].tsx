@@ -1,0 +1,158 @@
+// One thread: the newest messages, a composer, and Stop while the agent runs.
+import { useEffect, useRef, useState } from 'react';
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { useMutation, useQuery } from 'convex/react';
+import { phoneInterrupt, phoneMarkSeen, phoneSend, phoneThread, type ThreadMessage } from '../../lib/api';
+import { usePairedSession } from '../../lib/session';
+import { theme, radius, space } from '../../lib/theme';
+
+export default function ThreadScreen() {
+  const session = usePairedSession();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const threadId = String(id);
+
+  const data = useQuery(phoneThread, { token: session.token, threadId });
+  const markSeen = useMutation(phoneMarkSeen);
+  const send = useMutation(phoneSend);
+  const interrupt = useMutation(phoneInterrupt);
+
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const seenFor = useRef<string | null>(null);
+
+  // Mark the thread read once per visit, when it has unread activity.
+  useEffect(() => {
+    if (!data?.thread.unread || seenFor.current === threadId) return;
+    seenFor.current = threadId;
+    markSeen({ token: session.token, threadId, change: { markSeen: true } }).catch(() => {
+      // Not critical: the thread stays unread until the next visit.
+    });
+  }, [data?.thread.unread, markSeen, session.token, threadId]);
+
+  async function onSend() {
+    const text = draft.trim();
+    if (!text || sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      await send({ token: session.token, threadId, text });
+      setDraft('');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not send. Try again.');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function onStop() {
+    setError(null);
+    try {
+      await interrupt({ token: session.token, threadId });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not stop the thread.');
+    }
+  }
+
+  const running = data?.thread.status === 'running';
+  // The newest message first, for an inverted list that opens at the bottom.
+  const newestFirst: ThreadMessage[] = data ? [...data.messages].sort((a, b) => b.seq - a.seq) : [];
+
+  return (
+    <KeyboardAvoidingView style={styles.wrap} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+      <Stack.Screen options={{ title: data?.thread.title || 'Thread' }} />
+
+      {data === undefined ? (
+        <Text style={styles.empty}>Loading thread</Text>
+      ) : (
+        <FlatList
+          inverted
+          data={newestFirst}
+          keyExtractor={(m) => String(m.seq)}
+          contentContainerStyle={styles.list}
+          renderItem={({ item }) => <Bubble message={item} />}
+          ListEmptyComponent={<Text style={styles.empty}>No messages yet.</Text>}
+        />
+      )}
+
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+
+      <View style={styles.composer}>
+        {running ? (
+          <Pressable accessibilityRole="button" style={styles.stop} onPress={onStop}>
+            <Text style={styles.stopText}>Stop</Text>
+          </Pressable>
+        ) : null}
+        <TextInput
+          style={styles.input}
+          value={draft}
+          onChangeText={setDraft}
+          placeholder="Message this thread"
+          placeholderTextColor={theme.muted}
+          multiline
+          editable={!sending}
+        />
+        <Pressable
+          accessibilityRole="button"
+          style={[styles.send, (!draft.trim() || sending) && styles.disabled]}
+          onPress={onSend}
+          disabled={!draft.trim() || sending}
+        >
+          <Text style={styles.sendText}>Send</Text>
+        </Pressable>
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+// One message. Yours sit on the right in black, the agent's on the left in grey.
+function Bubble({ message }: { message: ThreadMessage }) {
+  const mine = message.role === 'user';
+  return (
+    <View style={[styles.bubbleRow, mine ? styles.rowEnd : styles.rowStart]}>
+      <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]}>
+        <Text style={[styles.bubbleText, mine && styles.bubbleTextMine]}>{message.text}</Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { flex: 1, backgroundColor: theme.bg },
+  list: { padding: space.md, gap: space.sm },
+  empty: { color: theme.muted, textAlign: 'center', padding: space.lg, fontSize: 15 },
+  bubbleRow: { flexDirection: 'row' },
+  rowEnd: { justifyContent: 'flex-end' },
+  rowStart: { justifyContent: 'flex-start' },
+  bubble: { maxWidth: '82%', borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: space.sm },
+  bubbleMine: { backgroundColor: theme.inverse },
+  bubbleTheirs: { backgroundColor: theme.surface },
+  bubbleText: { fontSize: 15, lineHeight: 21, color: theme.ink },
+  bubbleTextMine: { color: theme.inverseInk },
+  error: { color: theme.danger, paddingHorizontal: space.md, paddingBottom: space.xs, fontSize: 14 },
+  composer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: space.sm,
+    padding: space.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: theme.line,
+  },
+  input: {
+    flex: 1,
+    maxHeight: 140,
+    borderWidth: 1,
+    borderColor: theme.line,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    fontSize: 16,
+    color: theme.ink,
+  },
+  send: { backgroundColor: theme.inverse, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: 12 },
+  sendText: { color: theme.inverseInk, fontWeight: '600', fontSize: 15 },
+  stop: { borderWidth: 1, borderColor: theme.ink, borderRadius: radius.md, paddingHorizontal: space.sm, paddingVertical: 12 },
+  stopText: { color: theme.ink, fontWeight: '600', fontSize: 15 },
+  disabled: { opacity: 0.4 },
+});

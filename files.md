@@ -1,0 +1,25 @@
+# Files
+
+| File | What it does |
+| --- | --- |
+| `AGENTS.md` | Project notes for coding agents: Expo commands and rules. |
+| `app.json` | Expo config: name, bundle ID `com.waynesutton.bearbot`, scheme, and plugins. |
+| `package.json` | Dependencies and scripts (`start`, `ios`, `typecheck`, `test`, `doctor`). |
+| `tsconfig.json` | TypeScript settings for the app and tests. |
+| `assets/` | App icon and splash images from the Expo template. Replace before release. |
+| `src/app/_layout.tsx` | Root layout: session provider, error boundary, and the screen stack. |
+| `src/app/index.tsx` | Launch screen: paired goes to Inbox, unpaired goes to Pair. |
+| `src/app/pair.tsx` | Pairing: scan the Mac's QR code or paste its text. |
+| `src/app/inbox.tsx` | Inbox of threads, with needs-you threads first. |
+| `src/app/thread/[id].tsx` | One thread: live messages, Send, and Stop. |
+| `src/app/runners.tsx` | Runners and whether each one is online. |
+| `src/app/settings.tsx` | Paired server, API version, token expiry, and sign out. |
+| `src/components/AppErrorBoundary.tsx` | Shows errors from live queries. A revoked token offers to pair again. |
+| `src/lib/api.ts` | Typed references to the backend's `phone:*` and `tokens:claim` functions. |
+| `src/lib/pairing.ts` | Reads the Mac's pairing text and checks it before any network call. |
+| `src/lib/pairing.test.ts` | Tests for the pairing parser. |
+| `src/lib/session.tsx` | Saved session in the Keychain, the Convex client, and sign in and out. |
+| `src/lib/theme.ts` | Colors, spacing, and small helpers such as "5m" time labels. |
+| `README.md` | Setup, run steps, and how the app talks to Threadbear. |
+| `changelog.md` | What changed in each version. |
+| `files.md` | This list. |
