@@ -2,13 +2,16 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SessionProvider, useSession } from '../lib/session';
+import { UiStyleProvider } from '../lib/ui-style';
 import { AppErrorBoundary } from '../components/AppErrorBoundary';
 import { theme } from '../lib/theme';
 
 export default function RootLayout() {
   return (
     <SessionProvider>
-      <RootStack />
+      <UiStyleProvider>
+        <RootStack />
+      </UiStyleProvider>
       <StatusBar style="dark" />
     </SessionProvider>
   );

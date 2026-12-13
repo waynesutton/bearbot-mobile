@@ -1,11 +1,13 @@
-// Settings: which Threadbear this iPhone is paired with, and how to sign out.
+// Settings: which Threadbear this iPhone is paired with, the inbox layout, and how to sign out.
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePairedSession, useSession } from '../lib/session';
+import { useUiStyle } from '../lib/ui-style';
 import { theme, radius, space } from '../lib/theme';
 
 export default function SettingsScreen() {
   const session = usePairedSession();
   const { signOut } = useSession();
+  const { style, setStyle } = useUiStyle();
 
   // Signing out deletes the token from this iPhone. Clearing the session
   // remounts the screens, and the launch screen sends the phone to pairing.
@@ -23,6 +25,20 @@ export default function SettingsScreen() {
       <Row label="Server" value={host} />
       <Row label="Backend API version" value={String(session.apiVersion)} />
       <Row label="Token good until" value={new Date(session.expiresAt).toLocaleDateString()} />
+
+      <Text style={styles.section}>Layout</Text>
+      <Choice
+        title="Classic"
+        detail="One list of threads, as before."
+        selected={style === 'classic'}
+        onPress={() => setStyle('classic')}
+      />
+      <Choice
+        title="Bot view"
+        detail="A row of projects. Each project is its own bot with its own threads."
+        selected={style === 'bot'}
+        onPress={() => setStyle('bot')}
+      />
 
       <Pressable accessibilityRole="button" style={styles.signOut} onPress={confirmSignOut}>
         <Text style={styles.signOutText}>Sign out</Text>
@@ -42,8 +58,42 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
+// One option in a choice group. A radio dot shows which one is on.
+function Choice({ title, detail, selected, onPress }: { title: string; detail: string; selected: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      style={[styles.choice, selected && styles.choiceOn]}
+      onPress={onPress}
+    >
+      <View style={styles.choiceText}>
+        <Text style={styles.choiceTitle}>{title}</Text>
+        <Text style={styles.choiceDetail}>{detail}</Text>
+      </View>
+      <View style={[styles.radio, selected && styles.radioOn]} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: theme.bg, padding: space.md, gap: space.sm },
+  section: { fontSize: 13, fontWeight: '600', color: theme.muted, marginTop: space.lg },
+  choice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    borderWidth: 1,
+    borderColor: theme.line,
+    borderRadius: radius.md,
+    padding: space.md,
+  },
+  choiceOn: { borderColor: theme.ink },
+  choiceText: { flex: 1, gap: space.xs },
+  choiceTitle: { fontSize: 16, fontWeight: '600', color: theme.ink },
+  choiceDetail: { fontSize: 13, color: theme.muted, lineHeight: 18 },
+  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: theme.ink, backgroundColor: theme.bg },
+  radioOn: { backgroundColor: theme.ink },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',

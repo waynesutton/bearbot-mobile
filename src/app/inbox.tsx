@@ -1,17 +1,37 @@
 // Inbox: your threads, live from the Mac's mirror. Threads that need you come first.
+// In the bot view, a row of projects sits on top and the list shows the picked project's threads.
+import { useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { useQuery } from 'convex/react';
-import { phoneThreads, type ThreadRow } from '../lib/api';
+import { phoneProjects, phoneProjectThreads, phoneThreads } from '../lib/api';
 import { usePairedSession } from '../lib/session';
-import { theme, radius, space, timeAgo } from '../lib/theme';
+import { useUiStyle } from '../lib/ui-style';
+import { BotProjectHeader, BotStrip, projectKey } from '../components/BotStrip';
+import { ThreadItem } from '../components/ThreadItem';
+import { theme, space } from '../lib/theme';
 
 export default function InboxScreen() {
   const session = usePairedSession();
+  const { style } = useUiStyle();
+  const bot = style === 'bot';
+  // The picked project's key, or null for All. Only the bot view uses it.
+  const [pickedKey, setPickedKey] = useState<string | null>(null);
+
   const threads = useQuery(phoneThreads, { token: session.token, view: 'inbox' });
+  // Projects are only asked for in the bot view, so the classic list makes no extra calls.
+  const projects = useQuery(phoneProjects, bot ? { token: session.token } : 'skip');
+  // A picked project that has gone (archived, or the list changed) falls back to All.
+  const project = bot ? (projects?.find((p) => projectKey(p) === pickedKey) ?? null) : null;
+  const projectThreads = useQuery(
+    phoneProjectThreads,
+    project ? { token: session.token, runnerId: project.runnerId, projectId: project.id } : 'skip',
+  );
+
+  const source = project ? projectThreads : threads;
 
   // Needs-you threads first, then the most recent activity.
-  const sorted = [...(threads ?? [])].sort((a, b) => {
+  const sorted = [...(source ?? [])].sort((a, b) => {
     if (a.needsYou !== b.needsYou) return a.needsYou ? -1 : 1;
     return b.lastActivityMs - a.lastActivityMs;
   });
@@ -32,41 +52,27 @@ export default function InboxScreen() {
           ),
         }}
       />
-      {threads === undefined ? (
+      {bot ? (
+        <>
+          <BotStrip projects={projects ?? []} pickedKey={project ? projectKey(project) : null} onPick={setPickedKey} />
+          {project ? <BotProjectHeader project={project} /> : null}
+        </>
+      ) : null}
+      {source === undefined ? (
         <Text style={styles.empty}>Loading threads</Text>
       ) : (
         <FlatList
           data={sorted}
           keyExtractor={(t) => t.threadId}
           contentContainerStyle={sorted.length ? undefined : styles.emptyWrap}
-          ListEmptyComponent={<Text style={styles.empty}>No threads yet. Start one on your Mac.</Text>}
+          ListEmptyComponent={
+            <Text style={styles.empty}>{project ? 'No threads in this project yet.' : 'No threads yet. Start one on your Mac.'}</Text>
+          }
           renderItem={({ item }) => <ThreadItem thread={item} />}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
         />
       )}
     </View>
-  );
-}
-
-function ThreadItem({ thread }: { thread: ThreadRow }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-      onPress={() => router.push(`/thread/${encodeURIComponent(thread.threadId)}`)}
-    >
-      <View style={styles.rowTop}>
-        {thread.unread ? <View style={styles.dot} /> : null}
-        <Text style={styles.title} numberOfLines={1}>
-          {thread.title || 'Untitled thread'}
-        </Text>
-        <Text style={styles.time}>{timeAgo(thread.lastActivityAt)}</Text>
-      </View>
-      <Text style={styles.preview} numberOfLines={2}>
-        {thread.working || thread.preview}
-      </Text>
-      {thread.needsYou ? <Text style={styles.badge}>Needs you</Text> : null}
-    </Pressable>
   );
 }
 
@@ -76,24 +82,5 @@ const styles = StyleSheet.create({
   headerLink: { color: theme.ink, fontSize: 16 },
   empty: { color: theme.muted, textAlign: 'center', padding: space.lg, fontSize: 15 },
   emptyWrap: { flexGrow: 1, justifyContent: 'center' },
-  row: { paddingHorizontal: space.md, paddingVertical: space.md, gap: space.xs },
-  pressed: { backgroundColor: theme.surface },
-  rowTop: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.ink },
-  title: { flex: 1, fontSize: 16, fontWeight: '600', color: theme.ink },
-  time: { fontSize: 13, color: theme.muted },
-  preview: { fontSize: 14, color: theme.muted, lineHeight: 20 },
-  badge: {
-    alignSelf: 'flex-start',
-    marginTop: space.xs,
-    paddingHorizontal: space.sm,
-    paddingVertical: 3,
-    borderRadius: radius.sm,
-    backgroundColor: theme.inverse,
-    color: theme.inverseInk,
-    fontSize: 12,
-    fontWeight: '600',
-    overflow: 'hidden',
-  },
   separator: { height: StyleSheet.hairlineWidth, backgroundColor: theme.line, marginLeft: space.md },
 });

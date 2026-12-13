@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- Layout setting in Settings: Classic (the list, as before) or Bot view. Classic stays the default.
+- Bot view: a row of your projects as bots at the top of the inbox. Tap a project to see its threads, and tap a thread to open the chat.
+- The bot view asks for projects only when it is on, so Classic makes no extra calls.
+
 ## 1.0.0
 
 - First build on the Mac Mini, rebuilt from scratch in this repo.

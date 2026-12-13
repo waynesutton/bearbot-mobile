@@ -6,6 +6,7 @@ Your own iPhone app for Threadbear. It pairs with your Mac's Threadbear backend 
 
 - Pair the iPhone with your Mac by scanning the QR code or pasting the pairing text.
 - Inbox of your threads, with the ones that need you first.
+- Layout in Settings: Classic (one list) or Bot view (a row of projects, each with its own threads).
 - Thread view with live messages, Send, and Stop while the agent runs.
 - Runners screen with online status for each Mac.
 - Settings with the server, backend API version, and sign out.

@@ -38,6 +38,19 @@ export type RunnerRow = {
   main?: boolean;
 };
 
+// A project as the phone lists it (phone:projects). The list leaves out goals,
+// state and notes, so the bot view only needs the name, icon and activity.
+export type ProjectRow = {
+  runnerId: string;
+  id: string;
+  title: string;
+  archived: boolean;
+  threadCount: number;
+  updatedAt: string;
+  lastActivityAt?: string;
+  icon?: { symbol?: string; url?: string; by: string };
+};
+
 export type Me = {
   name: string;
   expiresAt: string;
@@ -56,6 +69,13 @@ export const phoneThread = makeFunctionReference<'query', { token: string; threa
 );
 
 export const phoneRunners = makeFunctionReference<'query', { token: string }, RunnerRow[]>('phone:runners');
+
+export const phoneProjects = makeFunctionReference<'query', { token: string }, ProjectRow[]>('phone:projects');
+
+// A project's threads. A project belongs to one runner, so both ids are needed.
+export const phoneProjectThreads = makeFunctionReference<'query', { token: string; runnerId: string; projectId: string }, ThreadRow[]>(
+  'phone:projectThreads',
+);
 
 export const phoneSend = makeFunctionReference<'mutation', { token: string; threadId: string; text: string }, string>('phone:send');
 
