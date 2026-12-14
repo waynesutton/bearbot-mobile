@@ -33,6 +33,15 @@
         {
           "cameraPermission": "Bearbot uses the camera to read the pairing code shown on your Mac."
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#000000",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 168,
+          "resizeMode": "contain"
+        }
       ]
     ],
     "extra": {

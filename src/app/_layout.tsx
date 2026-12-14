@@ -1,9 +1,12 @@
 // Root layout: the saved session, the live Convex client, and the stack of screens.
+import { useCallback, useState } from 'react';
+import { View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SessionProvider, useSession } from '../lib/session';
 import { UiStyleProvider } from '../lib/ui-style';
 import { AppErrorBoundary } from '../components/AppErrorBoundary';
+import { BearLoader } from '../components/BearLoader';
 import { theme } from '../lib/theme';
 
 export default function RootLayout() {
@@ -12,18 +15,27 @@ export default function RootLayout() {
       <UiStyleProvider>
         <RootStack />
       </UiStyleProvider>
-      <StatusBar style="dark" />
     </SessionProvider>
   );
 }
 
 function RootStack() {
   const { ready, signOut } = useSession();
-  // Wait for the Keychain read so a paired phone never flashes the pairing screen.
-  if (!ready) return null;
+  const [loading, setLoading] = useState(true);
+  const finishLoading = useCallback(() => setLoading(false), []);
 
+  // The bear sits on top until the Keychain is read, so a paired phone never flashes the pairing screen.
   return (
-    <AppErrorBoundary onSignOut={signOut}>
+    <View style={{ flex: 1, backgroundColor: '#000000' }}>
+      {ready ? <AppStack onSignOut={signOut} /> : null}
+      {loading ? <BearLoader done={ready} onFinish={finishLoading} /> : <StatusBar style="dark" />}
+    </View>
+  );
+}
+
+function AppStack({ onSignOut }: { onSignOut: () => Promise<void> }) {
+  return (
+    <AppErrorBoundary onSignOut={onSignOut}>
       <Stack
         screenOptions={{
           headerTintColor: theme.ink,
