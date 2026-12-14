@@ -1,7 +1,7 @@
 // Start a new thread: pick a Mac (or go to a cloud machine), say what to do, and
 // open the thread once that Mac has made it.
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { useMutation, useQuery } from 'convex/react';
 import { phoneCloudChoices, phoneCommand, phoneCreate, phoneRunners } from '../lib/api';
@@ -75,8 +75,9 @@ export default function NewThreadScreen() {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.wrap} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <View style={styles.wrap}>
+      {/* iOS insets the scroll view by the keyboard's real overlap and keeps the focused field in view. */}
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
         <Text style={styles.label}>Runner</Text>
         {macs.length === 0 ? <Text style={styles.note}>No Macs paired yet. Open Threadbear on a Mac first.</Text> : null}
         <View style={styles.list}>
@@ -135,7 +136,7 @@ export default function NewThreadScreen() {
           {starting ? <ActivityIndicator color={theme.inverseInk} /> : <Text style={styles.startText}>Start thread</Text>}
         </Pressable>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

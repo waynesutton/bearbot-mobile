@@ -1,6 +1,6 @@
 // Start a new thread on a cloud machine (Fly, InstaBox, etc.) right from the phone.
 import { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useAction, useQuery } from 'convex/react';
 import { phoneCloudChoices, phoneStartCloudThread } from '../lib/api';
@@ -60,8 +60,9 @@ export default function CloudNewScreen() {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.wrap} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <View style={styles.wrap}>
+      {/* iOS insets the scroll view by the keyboard's real overlap and keeps the focused field in view. */}
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
         <Text style={styles.label}>Cloud machine</Text>
         <View style={styles.chips}>
           {cloud.services.map((s) => {
@@ -128,7 +129,7 @@ export default function CloudNewScreen() {
           {starting ? <ActivityIndicator color={theme.inverseInk} /> : <Text style={styles.startText}>Start cloud thread</Text>}
         </Pressable>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

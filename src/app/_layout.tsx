@@ -1,12 +1,11 @@
 // Root layout: the saved session, the live Convex client, and the stack of screens.
-import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SessionProvider, useSession } from '../lib/session';
 import { UiStyleProvider } from '../lib/ui-style';
 import { AppErrorBoundary } from '../components/AppErrorBoundary';
-import { BearLoader } from '../components/BearLoader';
+import { BearLoader, LAUNCH_BG } from '../components/BearLoader';
 import { theme } from '../lib/theme';
 
 export default function RootLayout() {
@@ -21,14 +20,12 @@ export default function RootLayout() {
 
 function RootStack() {
   const { ready, signOut } = useSession();
-  const [loading, setLoading] = useState(true);
-  const finishLoading = useCallback(() => setLoading(false), []);
 
-  // The bear sits on top until the Keychain is read, so a paired phone never flashes the pairing screen.
+  // The bear stays until the Keychain is read, so a paired phone never flashes the pairing screen.
   return (
-    <View style={{ flex: 1, backgroundColor: '#000000' }}>
+    <View style={{ flex: 1, backgroundColor: LAUNCH_BG }}>
       {ready ? <AppStack onSignOut={signOut} /> : null}
-      {loading ? <BearLoader done={ready} onFinish={finishLoading} /> : <StatusBar style="dark" />}
+      {ready ? <StatusBar style="dark" /> : <BearLoader />}
     </View>
   );
 }

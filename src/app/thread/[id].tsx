@@ -1,6 +1,6 @@
 // One thread: the newest messages, a composer with photos, and Stop while the agent runs.
 import { useEffect, useRef, useState } from 'react';
-import { ActionSheetIOS, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActionSheetIOS, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery } from 'convex/react';
 import type { ImagePickerAsset } from 'expo-image-picker';
@@ -17,6 +17,7 @@ import {
 import { usePairedSession } from '../../lib/session';
 import { MAX_PHOTOS, uploadPhoto, withPictureMarkers } from '../../lib/uploads';
 import { PhotoTray, type TrayPhoto } from '../../components/PhotoTray';
+import { KeyboardView } from '../../components/KeyboardView';
 import { theme, radius, space } from '../../lib/theme';
 
 export default function ThreadScreen() {
@@ -151,7 +152,7 @@ export default function ThreadScreen() {
   const newestFirst: ThreadMessage[] = data ? [...data.messages].sort((a, b) => b.seq - a.seq) : [];
 
   return (
-    <KeyboardAvoidingView style={styles.wrap} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+    <KeyboardView style={styles.wrap}>
       <Stack.Screen options={{ title: data?.thread.title || 'Thread' }} />
 
       {data === undefined ? (
@@ -207,7 +208,7 @@ export default function ThreadScreen() {
           <Text style={styles.sendText}>Send</Text>
         </Pressable>
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardView>
   );
 }
 
