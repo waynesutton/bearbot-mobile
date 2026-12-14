@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+
+- Cloud runners section on the Runners screen (reads `phone:cloudChoices`).
+- New cloud thread screen (`src/app/cloud-new.tsx`) to pick a cloud machine, repo, and message, and start a thread through `phone:startCloudThread`.
+
 ## 1.1.0
 
 - Layout setting in Settings: Classic (the list, as before) or Bot view. Classic stays the default.

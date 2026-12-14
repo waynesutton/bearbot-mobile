@@ -1,25 +1,48 @@
-// Runners: each Mac (or other machine) running Threadbear, and whether it's online.
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+// Runners: your Macs and your cloud machines, with a button to start a cloud thread.
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { useQuery } from 'convex/react';
-import { phoneRunners, type RunnerRow } from '../lib/api';
+import { phoneCloudChoices, phoneRunners, type CloudService, type RunnerRow } from '../lib/api';
 import { usePairedSession } from '../lib/session';
 import { theme, radius, space, RUNNER_ONLINE_MS, timeAgo } from '../lib/theme';
 
 export default function RunnersScreen() {
   const session = usePairedSession();
   const runners = useQuery(phoneRunners, { token: session.token });
+  const cloud = useQuery(phoneCloudChoices, { token: session.token });
 
-  if (runners === undefined) return <Text style={styles.empty}>Loading runners</Text>;
+  if (runners === undefined && cloud === undefined) {
+    return <Text style={styles.empty}>Loading runners</Text>;
+  }
+
+  const macs = runners ?? [];
+  const services = cloud?.services ?? [];
 
   return (
-    <FlatList
-      style={styles.wrap}
-      data={runners}
-      keyExtractor={(r) => r.runnerId}
-      contentContainerStyle={runners.length ? styles.list : styles.emptyWrap}
-      ListEmptyComponent={<Text style={styles.empty}>No runners yet. Start Threadbear on your Mac.</Text>}
-      renderItem={({ item }) => <RunnerCard runner={item} />}
-    />
+    <ScrollView style={styles.wrap} contentContainerStyle={styles.list}>
+      <Text style={styles.section}>Macs</Text>
+      {macs.length === 0 ? (
+        <Text style={styles.emptyInline}>No Macs yet. Start Threadbear on your Mac.</Text>
+      ) : (
+        macs.map((item) => <RunnerCard key={item.runnerId} runner={item} />)
+      )}
+
+      <Text style={[styles.section, styles.sectionGap]}>Cloud</Text>
+      {cloud === undefined ? (
+        <Text style={styles.emptyInline}>Loading cloud machines</Text>
+      ) : services.length === 0 ? (
+        <Text style={styles.emptyInline}>No cloud machines set up yet. Add one in Threadbear on your Mac under Settings, Runners.</Text>
+      ) : (
+        services.map((service) => (
+          <CloudCard
+            key={service.serviceId}
+            service={service}
+            repoCount={cloud.repos.length}
+            onStart={() => router.push({ pathname: '/cloud-new', params: { serviceId: service.serviceId } })}
+          />
+        ))
+      )}
+    </ScrollView>
   );
 }
 
@@ -46,11 +69,35 @@ function RunnerCard({ runner }: { runner: RunnerRow }) {
   );
 }
 
+function CloudCard({ service, repoCount, onStart }: { service: CloudService; repoCount: number; onStart: () => void }) {
+  return (
+    <View style={styles.card}>
+      <View style={styles.top}>
+        <View style={[styles.dot, styles.dotOn]} />
+        <Text style={styles.name} numberOfLines={1}>
+          {service.name}
+        </Text>
+        <Text style={styles.meta}>{service.provider}</Text>
+      </View>
+      <View style={styles.cloudFooter}>
+        <Text style={styles.meta}>
+          {repoCount} {repoCount === 1 ? 'repo' : 'repos'} ready
+        </Text>
+        <Pressable accessibilityRole="button" style={styles.startBtn} onPress={onStart}>
+          <Text style={styles.startBtnText}>New thread</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: theme.bg },
   list: { padding: space.md, gap: space.sm },
-  emptyWrap: { flexGrow: 1, justifyContent: 'center' },
+  section: { fontSize: 13, fontWeight: '600', color: theme.muted, marginBottom: 2 },
+  sectionGap: { marginTop: space.md },
   empty: { color: theme.muted, textAlign: 'center', padding: space.lg, fontSize: 15 },
+  emptyInline: { color: theme.muted, fontSize: 14, lineHeight: 20, paddingVertical: space.xs },
   card: { borderWidth: 1, borderColor: theme.line, borderRadius: radius.md, padding: space.md, gap: space.xs },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   dot: { width: 10, height: 10, borderRadius: 5 },
@@ -58,4 +105,7 @@ const styles = StyleSheet.create({
   dotOff: { backgroundColor: theme.line },
   name: { flex: 1, fontSize: 16, fontWeight: '600', color: theme.ink },
   meta: { fontSize: 13, color: theme.muted },
+  cloudFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.xs },
+  startBtn: { backgroundColor: theme.inverse, borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: 8 },
+  startBtnText: { color: theme.inverseInk, fontSize: 14, fontWeight: '600' },
 });

@@ -38,6 +38,32 @@ export type RunnerRow = {
   main?: boolean;
 };
 
+export type CloudService = {
+  serviceId: string;
+  name: string;
+  provider: string;
+};
+
+export type CloudRepo = {
+  repoId: string;
+  label: string;
+  origin: string;
+  subfolder: string;
+  baseBranch: string;
+};
+
+export type CloudChoices = {
+  services: CloudService[];
+  repos: CloudRepo[];
+  logins: string[];
+};
+
+export type StartCloudThreadResult = {
+  threadId: string;
+  runnerId: string;
+  commandId: string;
+};
+
 // A project as the phone lists it (phone:projects). The list leaves out goals,
 // state and notes, so the bot view only needs the name, icon and activity.
 export type ProjectRow = {
@@ -85,3 +111,19 @@ export const phoneInterrupt = makeFunctionReference<'mutation', { token: string;
 export const phoneMarkSeen = makeFunctionReference<'mutation', { token: string; threadId: string; change: { markSeen: true } }, null>(
   'phone:update',
 );
+
+// Cloud runners and repos available to start a cloud thread from the phone.
+export const phoneCloudChoices = makeFunctionReference<'query', { token: string }, CloudChoices>('phone:cloudChoices');
+
+// Starts a new thread on a cloud runner (Fly, InstaBox, etc.) right away.
+export const phoneStartCloudThread = makeFunctionReference<
+  'action',
+  {
+    token: string;
+    serviceId: string;
+    repoId: string;
+    login?: string;
+    text: string;
+  },
+  StartCloudThreadResult
+>('phone:startCloudThread');

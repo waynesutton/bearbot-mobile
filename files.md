@@ -12,7 +12,8 @@
 | `src/app/pair.tsx` | Pairing: scan the Mac's QR code or paste its text. |
 | `src/app/inbox.tsx` | Inbox of threads, with needs-you threads first. In the bot view, adds the project row and the picked project's threads. |
 | `src/app/thread/[id].tsx` | One thread: live messages, Send, and Stop. |
-| `src/app/runners.tsx` | Runners and whether each one is online. |
+| `src/app/runners.tsx` | Runners: Macs with online status, plus cloud machines with a New thread button. |
+| `src/app/cloud-new.tsx` | Start a new thread on a cloud machine by picking a service, repo, and prompt. |
 | `src/app/settings.tsx` | Paired server, layout choice (Classic or Bot view), API version, token expiry, and sign out. |
 | `src/components/AppErrorBoundary.tsx` | Shows errors from live queries. A revoked token offers to pair again. |
 | `src/components/BotStrip.tsx` | Bot view's row of project avatars, and the header for the picked project. |

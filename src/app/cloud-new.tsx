@@ -1,0 +1,175 @@
+// Start a new thread on a cloud machine (Fly, InstaBox, etc.) right from the phone.
+import { useState } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useAction, useQuery } from 'convex/react';
+import { phoneCloudChoices, phoneStartCloudThread } from '../lib/api';
+import { usePairedSession } from '../lib/session';
+import { theme, radius, space } from '../lib/theme';
+
+export default function CloudNewScreen() {
+  const session = usePairedSession();
+  const params = useLocalSearchParams<{ serviceId?: string }>();
+  const cloud = useQuery(phoneCloudChoices, { token: session.token });
+  const startCloudThread = useAction(phoneStartCloudThread);
+
+  const [pickedServiceId, setPickedServiceId] = useState<string | null>(params.serviceId ? String(params.serviceId) : null);
+  const [pickedRepoId, setPickedRepoId] = useState<string | null>(null);
+  const [pickedLogin, setPickedLogin] = useState<string | null>(null);
+  const [text, setText] = useState('');
+  const [starting, setStarting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (cloud === undefined) {
+    return <Text style={styles.empty}>Loading cloud options</Text>;
+  }
+
+  const serviceId = pickedServiceId ?? cloud.services[0]?.serviceId ?? null;
+  const repoId = pickedRepoId ?? cloud.repos[0]?.repoId ?? null;
+  const login = pickedLogin ?? cloud.logins[0] ?? undefined;
+
+  const canStart = Boolean(serviceId && repoId && text.trim() && !starting);
+
+  async function onStart() {
+    if (!serviceId || !repoId || !text.trim() || starting) return;
+    setStarting(true);
+    setError(null);
+    try {
+      const result = await startCloudThread({
+        token: session.token,
+        serviceId,
+        repoId,
+        ...(login ? { login } : {}),
+        text: text.trim(),
+      });
+      // Replace this screen with the new thread so Back returns to Runners.
+      router.replace(`/thread/${encodeURIComponent(result.threadId)}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not start the cloud thread. Try again.');
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  if (cloud.services.length === 0) {
+    return <Text style={styles.empty}>No cloud machines set up yet. Add one on your Mac first.</Text>;
+  }
+
+  if (cloud.repos.length === 0) {
+    return <Text style={styles.empty}>No cloud repos synced yet. Open a git repo on your Mac so it appears here.</Text>;
+  }
+
+  return (
+    <KeyboardAvoidingView style={styles.wrap} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Text style={styles.label}>Cloud machine</Text>
+        <View style={styles.chips}>
+          {cloud.services.map((s) => {
+            const on = s.serviceId === serviceId;
+            return (
+              <Pressable key={s.serviceId} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[styles.chip, on && styles.chipOn]} onPress={() => setPickedServiceId(s.serviceId)}>
+                <Text style={[styles.chipText, on && styles.chipTextOn]}>{s.name}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Text style={styles.label}>Repo</Text>
+        <View style={styles.list}>
+          {cloud.repos.map((r) => {
+            const on = r.repoId === repoId;
+            return (
+              <Pressable key={r.repoId} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[styles.row, on && styles.rowOn]} onPress={() => setPickedRepoId(r.repoId)}>
+                <View style={styles.rowText}>
+                  <Text style={styles.rowTitle} numberOfLines={1}>
+                    {r.label}
+                  </Text>
+                  <Text style={styles.rowMeta} numberOfLines={1}>
+                    {r.baseBranch}
+                    {r.subfolder ? `  ·  ${r.subfolder}` : ''}
+                  </Text>
+                </View>
+                <View style={[styles.radio, on && styles.radioOn]} />
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {cloud.logins.length > 1 ? (
+          <>
+            <Text style={styles.label}>Login</Text>
+            <View style={styles.chips}>
+              {cloud.logins.map((l) => {
+                const on = l === login;
+                return (
+                  <Pressable key={l} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[styles.chip, on && styles.chipOn]} onPress={() => setPickedLogin(l)}>
+                    <Text style={[styles.chipText, on && styles.chipTextOn]}>{l}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        ) : null}
+
+        <Text style={styles.label}>What should it do?</Text>
+        <TextInput
+          style={styles.input}
+          value={text}
+          onChangeText={setText}
+          placeholder="Describe the task for this cloud thread"
+          placeholderTextColor={theme.muted}
+          multiline
+          editable={!starting}
+        />
+
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+
+        <Pressable accessibilityRole="button" style={[styles.start, !canStart && styles.disabled]} onPress={onStart} disabled={!canStart}>
+          {starting ? <ActivityIndicator color={theme.inverseInk} /> : <Text style={styles.startText}>Start cloud thread</Text>}
+        </Pressable>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { flex: 1, backgroundColor: theme.bg },
+  content: { padding: space.md, gap: space.sm },
+  empty: { color: theme.muted, textAlign: 'center', padding: space.lg, fontSize: 15 },
+  label: { fontSize: 13, fontWeight: '600', color: theme.muted, marginTop: space.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  chip: { borderWidth: 1, borderColor: theme.line, borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: 8 },
+  chipOn: { borderColor: theme.ink, backgroundColor: theme.inverse },
+  chipText: { fontSize: 14, fontWeight: '600', color: theme.ink },
+  chipTextOn: { color: theme.inverseInk },
+  list: { gap: space.xs },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    borderWidth: 1,
+    borderColor: theme.line,
+    borderRadius: radius.md,
+    padding: space.md,
+  },
+  rowOn: { borderColor: theme.ink },
+  rowText: { flex: 1, gap: 2 },
+  rowTitle: { fontSize: 15, fontWeight: '600', color: theme.ink },
+  rowMeta: { fontSize: 13, color: theme.muted },
+  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: theme.ink, backgroundColor: theme.bg },
+  radioOn: { backgroundColor: theme.ink },
+  input: {
+    minHeight: 100,
+    borderWidth: 1,
+    borderColor: theme.line,
+    borderRadius: radius.md,
+    padding: space.md,
+    fontSize: 16,
+    color: theme.ink,
+    textAlignVertical: 'top',
+  },
+  error: { color: theme.danger, fontSize: 14 },
+  start: { marginTop: space.sm, backgroundColor: theme.inverse, borderRadius: radius.md, paddingVertical: 14, alignItems: 'center' },
+  startText: { color: theme.inverseInk, fontSize: 16, fontWeight: '600' },
+  disabled: { opacity: 0.4 },
+});
