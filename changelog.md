@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- Over the air updates with Expo's EAS Update on the `production` channel. UI and code changes reach the phone without a cable (`npm run update:phone`).
+- Settings shows App update: when the running code was published, or Built in.
+- `app.json` now holds the Apple team, so regenerating `ios/` keeps signing.
+
 ## 1.2.0
 
 - Cloud runners section on the Runners screen (reads `phone:cloudChoices`).

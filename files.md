@@ -3,8 +3,8 @@
 | File | What it does |
 | --- | --- |
 | `AGENTS.md` | Project notes for coding agents: Expo commands and rules. |
-| `app.json` | Expo config: name, bundle ID `com.waynesutton.bearbot`, scheme, and plugins. |
-| `package.json` | Dependencies and scripts (`start`, `ios`, `typecheck`, `test`, `doctor`). |
+| `app.json` | Expo config: name, bundle ID `com.waynesutton.bearbot`, Apple team, EAS Update URL and channel, and plugins. |
+| `package.json` | Dependencies and scripts (`start`, `ios`, `typecheck`, `test`, `doctor`, `update:phone`). |
 | `tsconfig.json` | TypeScript settings for the app and tests. |
 | `assets/` | App icon and splash images from the Expo template. Replace before release. |
 | `src/app/_layout.tsx` | Root layout: session provider, error boundary, and the screen stack. |

@@ -1,5 +1,6 @@
 // Settings: which Threadbear this iPhone is paired with, the inbox layout, and how to sign out.
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import * as Updates from 'expo-updates';
 import { usePairedSession, useSession } from '../lib/session';
 import { useUiStyle } from '../lib/ui-style';
 import { theme, radius, space } from '../lib/theme';
@@ -25,6 +26,7 @@ export default function SettingsScreen() {
       <Row label="Server" value={host} />
       <Row label="Backend API version" value={String(session.apiVersion)} />
       <Row label="Token good until" value={new Date(session.expiresAt).toLocaleDateString()} />
+      <Row label="App update" value={updateLabel()} />
 
       <Text style={styles.section}>Layout</Text>
       <Choice
@@ -45,6 +47,13 @@ export default function SettingsScreen() {
       </Pressable>
     </View>
   );
+}
+
+// When the running code was published, so you can tell an over the air update
+// has landed. "Built in" means the code that shipped inside the installed build.
+function updateLabel(): string {
+  if (Updates.isEmbeddedLaunch || !Updates.createdAt) return 'Built in';
+  return Updates.createdAt.toLocaleString();
 }
 
 function Row({ label, value }: { label: string; value: string }) {

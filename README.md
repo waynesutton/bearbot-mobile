@@ -39,6 +39,17 @@ npm run typecheck
 4. Open Threadbear on your Mac, go to Settings, Phone and browser, and show the pairing code.
 5. In Bearbot, scan the code or paste its text. The code works once.
 
+## Update the phone without a cable
+
+Bearbot uses Expo's EAS Update. Code and UI changes go over the internet, and the phone picks them up when you open the app.
+
+1. Make your change and run `npm run typecheck` and `npm test`.
+2. Run `npm run update:phone -- --message "What changed"`.
+3. On the iPhone, close Bearbot and open it again, twice. The first open downloads the update, the second runs it.
+4. Settings, App update shows when the running code was published.
+
+A change to native code still needs a new release build and a cable install. That covers new packages with native code, the icon, the splash, and permissions in `app.json`. Updates only reach builds with the same `version` in `app.json`, so leave it alone unless you are shipping a new build.
+
 ## Scripts
 
 | Script | What it does |
@@ -48,6 +59,7 @@ npm run typecheck
 | `npm run typecheck` | Checks TypeScript across the app. |
 | `npm test` | Runs the pairing parser tests. |
 | `npm run doctor` | Checks Expo and dependency setup. |
+| `npm run update:phone` | Sends the current code to the phone over the air (EAS Update, `production` channel). |
 
 ## How it talks to Threadbear
 
