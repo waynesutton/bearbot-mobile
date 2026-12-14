@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0
+
+- Photos in messages. A + button in the thread composer opens Photo library or Take photo. Up to 6 photos per message, 10 MB each.
+- Photos upload as soon as you pick them (`phone:imageUploadUrl`), then go with the message as `images` on `phone:send`. Removing one takes the upload back (`phone:discardImage`).
+- The text gets `[Picture N]` markers when you don't type them, so the agent sees each photo in order. You can send photos with no words.
+- New thread button (a black + in the inbox header). Pick a Mac, with online status and the main Mac marked, or jump to a cloud machine. It starts the thread with `phone:create` and opens it once the Mac picks it up (`phone:command`). An offline Mac gets it when it wakes.
+- New native module (`expo-image-picker`). It loads only when the build has it (`src/lib/picker.ts`), so this ships over the air to older builds with the photo button hidden. A new build with a cable install turns photos on. The app version stays 1.0.0.
+
 ## 1.3.0
 
 - Over the air updates with Expo's EAS Update on the `production` channel. UI and code changes reach the phone without a cable (`npm run update:phone`).

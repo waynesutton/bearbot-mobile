@@ -50,6 +50,7 @@ function AppStack({ onSignOut }: { onSignOut: () => Promise<void> }) {
         <Stack.Screen name="thread/[id]" options={{ title: 'Thread' }} />
         <Stack.Screen name="runners" options={{ title: 'Runners' }} />
         <Stack.Screen name="cloud-new" options={{ title: 'New cloud thread' }} />
+        <Stack.Screen name="new-thread" options={{ title: 'New thread' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       </Stack>
     </AppErrorBoundary>

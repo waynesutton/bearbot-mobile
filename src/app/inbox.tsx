@@ -48,6 +48,9 @@ export default function InboxScreen() {
               <Pressable accessibilityRole="link" onPress={() => router.push('/settings')}>
                 <Text style={styles.headerLink}>Settings</Text>
               </Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="New thread" hitSlop={8} style={styles.newThread} onPress={() => router.push('/new-thread')}>
+                <Text style={styles.newThreadText}>+</Text>
+              </Pressable>
             </View>
           ),
         }}
@@ -66,7 +69,7 @@ export default function InboxScreen() {
           keyExtractor={(t) => t.threadId}
           contentContainerStyle={sorted.length ? undefined : styles.emptyWrap}
           ListEmptyComponent={
-            <Text style={styles.empty}>{project ? 'No threads in this project yet.' : 'No threads yet. Start one on your Mac.'}</Text>
+            <Text style={styles.empty}>{project ? 'No threads in this project yet.' : 'No threads yet. Tap + to start one.'}</Text>
           }
           renderItem={({ item }) => <ThreadItem thread={item} />}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -78,7 +81,9 @@ export default function InboxScreen() {
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: theme.bg },
-  headerLinks: { flexDirection: 'row', gap: space.md },
+  headerLinks: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  newThread: { width: 28, height: 28, borderRadius: 14, backgroundColor: theme.inverse, alignItems: 'center', justifyContent: 'center' },
+  newThreadText: { color: theme.inverseInk, fontSize: 20, lineHeight: 22, fontWeight: '500' },
   headerLink: { color: theme.ink, fontSize: 16 },
   empty: { color: theme.muted, textAlign: 'center', padding: space.lg, fontSize: 15 },
   emptyWrap: { flexGrow: 1, justifyContent: 'center' },

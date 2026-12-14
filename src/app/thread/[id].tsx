@@ -1,10 +1,22 @@
-// One thread: the newest messages, a composer, and Stop while the agent runs.
+// One thread: the newest messages, a composer with photos, and Stop while the agent runs.
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActionSheetIOS, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery } from 'convex/react';
-import { phoneInterrupt, phoneMarkSeen, phoneSend, phoneThread, type ThreadMessage } from '../../lib/api';
+import type { ImagePickerAsset } from 'expo-image-picker';
+import { loadPicker, photosAvailable } from '../../lib/picker';
+import {
+  phoneDiscardImage,
+  phoneImageUploadUrl,
+  phoneInterrupt,
+  phoneMarkSeen,
+  phoneSend,
+  phoneThread,
+  type ThreadMessage,
+} from '../../lib/api';
 import { usePairedSession } from '../../lib/session';
+import { MAX_PHOTOS, uploadPhoto, withPictureMarkers } from '../../lib/uploads';
+import { PhotoTray, type TrayPhoto } from '../../components/PhotoTray';
 import { theme, radius, space } from '../../lib/theme';
 
 export default function ThreadScreen() {
@@ -16,11 +28,17 @@ export default function ThreadScreen() {
   const markSeen = useMutation(phoneMarkSeen);
   const send = useMutation(phoneSend);
   const interrupt = useMutation(phoneInterrupt);
+  const getUploadUrl = useMutation(phoneImageUploadUrl);
+  const discardImage = useMutation(phoneDiscardImage);
 
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [photos, setPhotos] = useState<TrayPhoto[]>([]);
   const seenFor = useRef<string | null>(null);
+  const nextPhotoKey = useRef(0);
+  // Photos removed while still uploading: their upload is taken back when it finishes.
+  const removedPhotos = useRef(new Set<string>());
 
   // Mark the thread read once per visit, when it has unread activity.
   useEffect(() => {
@@ -31,14 +49,87 @@ export default function ThreadScreen() {
     });
   }, [data?.thread.unread, markSeen, session.token, threadId]);
 
+  // Each photo uploads as soon as it's picked, so Send doesn't wait on it later.
+  function addPhotos(assets: ImagePickerAsset[]) {
+    const room = MAX_PHOTOS - photos.length;
+    const added: TrayPhoto[] = assets.slice(0, room).map((a) => ({
+      key: String(nextPhotoKey.current++),
+      uri: a.uri,
+      mimeType: a.mimeType ?? 'image/jpeg',
+      status: 'uploading',
+    }));
+    if (assets.length > room) setError(`A message can carry ${MAX_PHOTOS} photos at most.`);
+    setPhotos((prev) => [...prev, ...added]);
+    for (const p of added) {
+      uploadPhoto(() => getUploadUrl({ token: session.token }), p.uri, p.mimeType)
+        .then((storageId) => {
+          if (removedPhotos.current.has(p.key)) {
+            discardImage({ token: session.token, storageId }).catch(() => {});
+            return;
+          }
+          setPhotos((prev) => prev.map((x) => (x.key === p.key ? { ...x, status: 'ready', storageId } : x)));
+        })
+        .catch((e) => {
+          setPhotos((prev) => prev.map((x) => (x.key === p.key ? { ...x, status: 'failed' } : x)));
+          setError(e instanceof Error ? e.message : 'Could not upload the photo.');
+        });
+    }
+  }
+
+  function removePhoto(key: string) {
+    const photo = photos.find((p) => p.key === key);
+    removedPhotos.current.add(key);
+    setPhotos((prev) => prev.filter((p) => p.key !== key));
+    if (photo?.storageId) discardImage({ token: session.token, storageId: photo.storageId }).catch(() => {});
+  }
+
+  async function pickFromLibrary() {
+    const ImagePicker = await loadPicker();
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsMultipleSelection: true,
+      selectionLimit: MAX_PHOTOS - photos.length,
+      quality: 0.8,
+      // Hands back JPEG instead of HEIC, which every agent can read.
+      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Compatible,
+    });
+    if (!result.canceled) addPhotos(result.assets);
+  }
+
+  async function takePhoto() {
+    const ImagePicker = await loadPicker();
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) {
+      setError('Bearbot needs camera access to take a photo. Turn it on in iPhone Settings, Bearbot.');
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 });
+    if (!result.canceled) addPhotos(result.assets);
+  }
+
+  function choosePhotos() {
+    setError(null);
+    ActionSheetIOS.showActionSheetWithOptions({ options: ['Cancel', 'Photo library', 'Take photo'], cancelButtonIndex: 0 }, (index) => {
+      if (index === 1) pickFromLibrary().catch((e) => setError(e instanceof Error ? e.message : 'Could not open your photos.'));
+      if (index === 2) takePhoto().catch((e) => setError(e instanceof Error ? e.message : 'Could not open the camera.'));
+    });
+  }
+
+  const uploading = photos.some((p) => p.status === 'uploading');
+  const failed = photos.some((p) => p.status === 'failed');
+  const ready = photos.filter((p) => p.status === 'ready' && p.storageId);
+  const canSend = !sending && !uploading && !failed && Boolean(draft.trim() || ready.length);
+
   async function onSend() {
-    const text = draft.trim();
-    if (!text || sending) return;
+    if (!canSend) return;
+    const images = ready.map((p) => p.storageId as string);
+    const text = withPictureMarkers(draft, images.length);
     setSending(true);
     setError(null);
     try {
-      await send({ token: session.token, threadId, text });
+      await send({ token: session.token, threadId, text, ...(images.length ? { images } : {}) });
       setDraft('');
+      setPhotos([]);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not send. Try again.');
     } finally {
@@ -77,8 +168,22 @@ export default function ThreadScreen() {
       )}
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
+      {failed ? <Text style={styles.error}>Remove the photo that failed to send this message.</Text> : null}
+
+      <PhotoTray photos={photos} onRemove={removePhoto} />
 
       <View style={styles.composer}>
+        {photosAvailable ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Add photos"
+            style={[styles.add, (sending || photos.length >= MAX_PHOTOS) && styles.disabled]}
+            onPress={choosePhotos}
+            disabled={sending || photos.length >= MAX_PHOTOS}
+          >
+            <Text style={styles.addText}>+</Text>
+          </Pressable>
+        ) : null}
         {running ? (
           <Pressable accessibilityRole="button" style={styles.stop} onPress={onStop}>
             <Text style={styles.stopText}>Stop</Text>
@@ -95,9 +200,9 @@ export default function ThreadScreen() {
         />
         <Pressable
           accessibilityRole="button"
-          style={[styles.send, (!draft.trim() || sending) && styles.disabled]}
+          style={[styles.send, !canSend && styles.disabled]}
           onPress={onSend}
-          disabled={!draft.trim() || sending}
+          disabled={!canSend}
         >
           <Text style={styles.sendText}>Send</Text>
         </Pressable>
@@ -152,6 +257,8 @@ const styles = StyleSheet.create({
   },
   send: { backgroundColor: theme.inverse, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: 12 },
   sendText: { color: theme.inverseInk, fontWeight: '600', fontSize: 15 },
+  add: { borderWidth: 1, borderColor: theme.line, borderRadius: radius.md, width: 44, alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
+  addText: { color: theme.ink, fontSize: 24, lineHeight: 28, fontWeight: '400' },
   stop: { borderWidth: 1, borderColor: theme.ink, borderRadius: radius.md, paddingHorizontal: space.sm, paddingVertical: 12 },
   stopText: { color: theme.ink, fontWeight: '600', fontSize: 15 },
   disabled: { opacity: 0.4 },

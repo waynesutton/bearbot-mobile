@@ -31,7 +31,15 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Bearbot uses the camera to read the pairing code shown on your Mac."
+          "cameraPermission": "Bearbot uses the camera to read the pairing code on your Mac and to take photos for your threads."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Bearbot opens your photos so you can add them to a thread.",
+          "cameraPermission": "Bearbot uses the camera to read the pairing code on your Mac and to take photos for your threads.",
+          "microphonePermission": false
         }
       ],
       [

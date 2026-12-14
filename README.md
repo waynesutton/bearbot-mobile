@@ -6,12 +6,14 @@ Your own iPhone app for Threadbear. It pairs with your Mac's Threadbear backend 
 
 - Pair the iPhone with your Mac by scanning the QR code or pasting the pairing text.
 - Inbox of your threads, with the ones that need you first.
+- New thread from the phone: tap + in the inbox, pick the Mac (or a cloud machine), and say what to do.
 - Layout in Settings: Classic (one list) or Bot view (a row of projects, each with its own threads).
 - Thread view with live messages, Send, and Stop while the agent runs.
+- Photos in messages: tap + in the composer to pick up to 6 from your library or take one with the camera. Each uploads as soon as you pick it.
 - Runners screen with online status for each Mac, plus your cloud machines (Fly, InstaBox) with a button to start a cloud thread from the phone.
 - Settings with the server, backend API version, and sign out.
 
-Not in this version yet: projects, tasks, prints, schedules, photos, approvals, and push notifications.
+Not in this version yet: projects, tasks, prints, schedules, approvals, push notifications, and file attachments (the Threadbear backend takes photos and videos from phones, not other files).
 
 ## Requirements
 
@@ -48,7 +50,7 @@ Bearbot uses Expo's EAS Update. Code and UI changes go over the internet, and th
 3. On the iPhone, close Bearbot and open it again, twice. The first open downloads the update, the second runs it.
 4. Settings, App update shows when the running code was published.
 
-A change to native code still needs a new release build and a cable install. That covers new packages with native code, the icon, the splash, and permissions in `app.json`. Updates only reach builds with the same `version` in `app.json`, so leave it alone unless you are shipping a new build.
+A change to native code still needs a new release build and a cable install. That covers new packages with native code, the icon, the splash, and permissions in `app.json`. Updates only reach builds with the same `version` in `app.json`, so leave it alone unless you are shipping a new build. A new native package can still ship over the air if the code checks for it first, the way `src/lib/picker.ts` does for photos.
 
 ## Scripts
 

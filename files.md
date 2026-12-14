@@ -11,7 +11,14 @@
 | `src/app/index.tsx` | Launch screen: paired goes to Inbox, unpaired goes to Pair. |
 | `src/app/pair.tsx` | Pairing: scan the Mac's QR code or paste its text. |
 | `src/app/inbox.tsx` | Inbox of threads, with needs-you threads first. In the bot view, adds the project row and the picked project's threads. |
-| `src/app/thread/[id].tsx` | One thread: live messages, Send, and Stop. |
+| `src/app/thread/[id].tsx` | One thread: live messages, photos, Send, and Stop. |
+| `src/app/new-thread.tsx` | New thread: pick a Mac or a cloud machine, write the task, and open the thread when it starts. |
+| `src/lib/runners.ts` | Online check and which Mac a new thread goes to by default. |
+| `src/lib/runners.test.ts` | Tests for the default Mac choice. |
+| `src/components/PhotoTray.tsx` | Photos waiting to send above the composer, with upload status and remove. |
+| `src/lib/picker.ts` | Loads the photo picker only when the build has its native code. |
+| `src/lib/uploads.ts` | Photo upload to the backend, upload limits, and `[Picture N]` markers. |
+| `src/lib/uploads.test.ts` | Tests for the photo markers and upload error text. |
 | `src/app/runners.tsx` | Runners: Macs with online status, plus cloud machines with a New thread button. |
 | `src/app/cloud-new.tsx` | Start a new thread on a cloud machine by picking a service, repo, and prompt. |
 | `src/app/settings.tsx` | Paired server, layout choice (Classic or Bot view), API version, token expiry, and sign out. |

@@ -103,7 +103,16 @@ export const phoneProjectThreads = makeFunctionReference<'query', { token: strin
   'phone:projectThreads',
 );
 
-export const phoneSend = makeFunctionReference<'mutation', { token: string; threadId: string; text: string }, string>('phone:send');
+// `images` are storage IDs from phone uploads, in the order of the text's [Picture N] markers.
+export const phoneSend = makeFunctionReference<'mutation', { token: string; threadId: string; text: string; images?: string[] }, string>(
+  'phone:send',
+);
+
+// A one-use link to POST one photo to. The answer is JSON with its `storageId`.
+export const phoneImageUploadUrl = makeFunctionReference<'mutation', { token: string }, string>('phone:imageUploadUrl');
+
+// Takes back a photo this phone uploaded but didn't send.
+export const phoneDiscardImage = makeFunctionReference<'mutation', { token: string; storageId: string }, null>('phone:discardImage');
 
 export const phoneInterrupt = makeFunctionReference<'mutation', { token: string; threadId: string }, string>('phone:interrupt');
 
@@ -111,6 +120,19 @@ export const phoneInterrupt = makeFunctionReference<'mutation', { token: string;
 export const phoneMarkSeen = makeFunctionReference<'mutation', { token: string; threadId: string; change: { markSeen: true } }, null>(
   'phone:update',
 );
+
+// Starts a new thread on a Mac. With no `runnerId` the backend picks the main
+// Mac. It answers with the queued command; phone:command gives the thread once
+// that Mac has made it.
+export const phoneCreate = makeFunctionReference<'mutation', { token: string; text: string; runnerId?: string }, string>('phone:create');
+
+export type CommandState = {
+  state: 'pending' | 'taken' | 'done' | 'failed';
+  note?: string;
+  threadId?: string;
+};
+
+export const phoneCommand = makeFunctionReference<'query', { token: string; commandId: string }, CommandState>('phone:command');
 
 // Cloud runners and repos available to start a cloud thread from the phone.
 export const phoneCloudChoices = makeFunctionReference<'query', { token: string }, CloudChoices>('phone:cloudChoices');
