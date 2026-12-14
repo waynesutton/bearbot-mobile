@@ -1,4 +1,5 @@
 // Runners: your Macs and your cloud machines, with a button to start a cloud thread.
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useQuery } from 'convex/react';
@@ -10,6 +11,12 @@ export default function RunnersScreen() {
   const session = usePairedSession();
   const runners = useQuery(phoneRunners, { token: session.token });
   const cloud = useQuery(phoneCloudChoices, { token: session.token });
+  // One clock for the screen, ticking so a Mac flips to offline without a reload.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
 
   if (runners === undefined && cloud === undefined) {
     return <Text style={styles.empty}>Loading runners</Text>;
@@ -24,7 +31,7 @@ export default function RunnersScreen() {
       {macs.length === 0 ? (
         <Text style={styles.emptyInline}>No Macs yet. Start Threadbear on your Mac.</Text>
       ) : (
-        macs.map((item) => <RunnerCard key={item.runnerId} runner={item} />)
+        macs.map((item) => <RunnerCard key={item.runnerId} runner={item} now={now} />)
       )}
 
       <Text style={[styles.section, styles.sectionGap]}>Cloud</Text>
@@ -47,9 +54,9 @@ export default function RunnersScreen() {
 }
 
 // A runner counts as online when it checked in recently, the same rule the backend uses.
-function RunnerCard({ runner }: { runner: RunnerRow }) {
+function RunnerCard({ runner, now }: { runner: RunnerRow; now: number }) {
   const seen = Date.parse(runner.lastSeenAt);
-  const online = !Number.isNaN(seen) && Date.now() - seen < RUNNER_ONLINE_MS;
+  const online = !Number.isNaN(seen) && now - seen < RUNNER_ONLINE_MS;
   return (
     <View style={styles.card}>
       <View style={styles.top}>
@@ -58,7 +65,7 @@ function RunnerCard({ runner }: { runner: RunnerRow }) {
           {runner.name}
           {runner.main ? '  (main)' : ''}
         </Text>
-        <Text style={styles.meta}>{online ? 'online' : `seen ${timeAgo(runner.lastSeenAt)} ago`}</Text>
+        <Text style={styles.meta}>{online ? 'online' : `seen ${timeAgo(runner.lastSeenAt, now)} ago`}</Text>
       </View>
       <Text style={styles.meta}>
         {[runner.version && `v${runner.version}`, runner.threadCount !== undefined && `${runner.threadCount} threads`, runner.pressure && `${runner.pressure} load`, runner.draining && 'draining']
