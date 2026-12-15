@@ -124,7 +124,9 @@ export const phoneMarkSeen = makeFunctionReference<'mutation', { token: string; 
 // Starts a new thread on a Mac. With no `runnerId` the backend picks the main
 // Mac. It answers with the queued command; phone:command gives the thread once
 // that Mac has made it.
-export const phoneCreate = makeFunctionReference<'mutation', { token: string; text: string; runnerId?: string }, string>('phone:create');
+export const phoneCreate = makeFunctionReference<'mutation', { token: string; text: string; runnerId?: string; images?: string[] }, string>(
+  'phone:create',
+);
 
 export type CommandState = {
   state: 'pending' | 'taken' | 'done' | 'failed';

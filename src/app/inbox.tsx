@@ -9,6 +9,7 @@ import { usePairedSession } from '../lib/session';
 import { useUiStyle } from '../lib/ui-style';
 import { BotProjectHeader, BotStrip, projectKey } from '../components/BotStrip';
 import { ThreadItem } from '../components/ThreadItem';
+import { Icon } from '../components/Icon';
 import { theme, space } from '../lib/theme';
 
 export default function InboxScreen() {
@@ -48,8 +49,17 @@ export default function InboxScreen() {
               <Pressable accessibilityRole="link" onPress={() => router.push('/settings')}>
                 <Text style={styles.headerLink}>Settings</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="New thread" hitSlop={8} style={styles.newThread} onPress={() => router.push('/new-thread')}>
-                <Text style={styles.newThreadText}>+</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="New thread" hitSlop={8} onPress={() => router.push('/new-thread')}>
+                <Icon
+                  name="square.and.pencil"
+                  size={22}
+                  color={theme.ink}
+                  fallback={
+                    <View style={styles.newThread}>
+                      <Text style={styles.newThreadText}>+</Text>
+                    </View>
+                  }
+                />
               </Pressable>
             </View>
           ),
@@ -69,7 +79,7 @@ export default function InboxScreen() {
           keyExtractor={(t) => t.threadId}
           contentContainerStyle={sorted.length ? undefined : styles.emptyWrap}
           ListEmptyComponent={
-            <Text style={styles.empty}>{project ? 'No threads in this project yet.' : 'No threads yet. Tap + to start one.'}</Text>
+            <Text style={styles.empty}>{project ? 'No threads in this project yet.' : 'No threads yet. Tap the new thread button at the top to start one.'}</Text>
           }
           renderItem={({ item }) => <ThreadItem thread={item} />}
           ItemSeparatorComponent={() => <View style={styles.separator} />}

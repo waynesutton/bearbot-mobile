@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0
+
+- Photos on a new thread. The new thread screen has the same photo button as the thread composer, and the photos go with the first message (`images` on `phone:create`).
+- iPhone system icons (SF Symbols through `expo-symbols`): compose for New thread in the inbox, and a photo icon for Add photos. Builds without `expo-symbols` keep the drawn + (`src/components/Icon.tsx`).
+- Photo picking and uploading now live in one hook (`src/lib/use-photos.ts`) shared by both screens.
+
 ## 1.4.0
 
 - Photos in messages. A + button in the thread composer opens Photo library or Take photo. Up to 6 photos per message, 10 MB each.

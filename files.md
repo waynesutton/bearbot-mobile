@@ -15,6 +15,9 @@
 | `src/app/new-thread.tsx` | New thread: pick a Mac or a cloud machine, write the task, and open the thread when it starts. |
 | `src/lib/runners.ts` | Online check and which Mac a new thread goes to by default. |
 | `src/lib/runners.test.ts` | Tests for the default Mac choice. |
+| `src/components/Icon.tsx` | iPhone system icons (SF Symbols), with a drawn fallback on builds without them. |
+| `src/components/AddPhotosButton.tsx` | The photo button next to a message box. |
+| `src/lib/use-photos.ts` | Picks, uploads and removes photos for the next message. |
 | `src/components/PhotoTray.tsx` | Photos waiting to send above the composer, with upload status and remove. |
 | `src/lib/picker.ts` | Loads the photo picker only when the build has its native code. |
 | `src/lib/uploads.ts` | Photo upload to the backend, upload limits, and `[Picture N]` markers. |

@@ -6,7 +6,12 @@ import { router } from 'expo-router';
 import { useMutation, useQuery } from 'convex/react';
 import { phoneCloudChoices, phoneCommand, phoneCreate, phoneRunners } from '../lib/api';
 import { defaultRunner, isOnline } from '../lib/runners';
+import { photosAvailable } from '../lib/picker';
 import { usePairedSession } from '../lib/session';
+import { usePhotos } from '../lib/use-photos';
+import { withPictureMarkers } from '../lib/uploads';
+import { AddPhotosButton } from '../components/AddPhotosButton';
+import { PhotoTray } from '../components/PhotoTray';
 import { theme, radius, space } from '../lib/theme';
 
 export default function NewThreadScreen() {
@@ -14,12 +19,13 @@ export default function NewThreadScreen() {
   const runners = useQuery(phoneRunners, { token: session.token });
   const cloud = useQuery(phoneCloudChoices, { token: session.token });
   const create = useMutation(phoneCreate);
+  const [error, setError] = useState<string | null>(null);
+  const photos = usePhotos(session.token, setError);
 
   const [now] = useState(() => Date.now());
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [starting, setStarting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [commandId, setCommandId] = useState<string | null>(null);
 
   const command = useQuery(phoneCommand, commandId ? { token: session.token, commandId } : 'skip');
@@ -59,14 +65,23 @@ export default function NewThreadScreen() {
     );
   }
 
-  const canStart = Boolean(runner && text.trim() && !starting);
+  const hasContent = Boolean(text.trim() || photos.storageIds.length);
+  const canStart = Boolean(runner && hasContent && !starting && !photos.uploading && !photos.failed);
 
   async function onStart() {
-    if (!runner || !text.trim() || starting) return;
+    if (!runner || !canStart) return;
+    const images = photos.storageIds;
     setStarting(true);
     setError(null);
     try {
-      setCommandId(await create({ token: session.token, text: text.trim(), runnerId: runner.runnerId }));
+      setCommandId(
+        await create({
+          token: session.token,
+          text: withPictureMarkers(text, images.length),
+          runnerId: runner.runnerId,
+          ...(images.length ? { images } : {}),
+        }),
+      );
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not start the thread. Try again.');
     } finally {
@@ -130,7 +145,21 @@ export default function NewThreadScreen() {
           editable={!starting}
         />
 
+        {photosAvailable ? (
+          <View style={styles.photoRow}>
+            <AddPhotosButton onPress={photos.choose} disabled={starting || photos.full} />
+            {photos.photos.length ? (
+              <View style={styles.tray}>
+                <PhotoTray photos={photos.photos} onRemove={photos.remove} />
+              </View>
+            ) : (
+              <Text style={styles.note}>Add photos (optional)</Text>
+            )}
+          </View>
+        ) : null}
+
         {error ? <Text style={styles.error}>{error}</Text> : null}
+        {photos.failed ? <Text style={styles.error}>Remove the photo that failed to start this thread.</Text> : null}
 
         <Pressable accessibilityRole="button" style={[styles.start, !canStart && styles.disabled]} onPress={onStart} disabled={!canStart}>
           {starting ? <ActivityIndicator color={theme.inverseInk} /> : <Text style={styles.startText}>Start thread</Text>}
@@ -168,6 +197,8 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   error: { color: theme.danger, fontSize: 14 },
+  photoRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  tray: { flex: 1, marginTop: -space.sm },
   start: { marginTop: space.sm, backgroundColor: theme.inverse, borderRadius: radius.md, paddingVertical: 14, alignItems: 'center' },
   startText: { color: theme.inverseInk, fontSize: 16, fontWeight: '600' },
   disabled: { opacity: 0.4 },
