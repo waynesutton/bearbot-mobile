@@ -25,12 +25,14 @@
 | `src/components/ThreadMenu.tsx` | The three dots menu on an open thread. |
 | `src/app/highlights.tsx` | A thread's highlights: task list, next steps, links and projects. |
 | `src/components/SearchResults.tsx` | The inbox search's results: threads (backend full text search) and projects by name. |
-| `src/components/ThreadTools.tsx` | The model pill and link buttons above a thread's message box. |
-| `src/components/ModelSheet.tsx` | The sheet behind the pill: login or pool, model and effort. |
+| `src/components/ThreadTools.tsx` | The model pill, and the row it shares with link buttons above a thread's message box. |
+| `src/components/ModelSheet.tsx` | The model picker behind the pill, for new and open threads: pools, providers, stars, search, effort and login. |
+| `src/components/ProviderMark.tsx` | A provider's logo, from `assets/providers`. |
 | `src/components/ProjectMenu.tsx` | A project's menu: the dots on its screen, or a hold on its bot. |
 | `src/components/SwipeRow.tsx` | Swipe a thread row left to archive or right to hibernate. |
 | `src/lib/thread-menu.ts` | Hibernate times, share links and labels for the thread menu. Tested. |
-| `src/lib/models.ts` | Works out a thread's login, model and effort, and their names. Tested. |
+| `src/lib/models.ts` | Model and effort names, and the effort levels a model takes. Tested. |
+| `src/lib/model-picker.ts` | What the model picker shows and what each tap changes, ported from Threadbear's iPhone app. Tested. |
 | `src/components/AskCard.tsx` | The agent's open questions with answers to pick and send. |
 | `src/components/Markdown.tsx` | Formatted agent replies. |
 | `src/lib/tasks.ts` | Groups tasks into columns and labels due dates. Tested. |

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.16.0
+
+- Pick a model before you start a thread. The new thread card has a pill with the pool, model and effort. Tap it to change any of them. It starts from what you last picked on any device.
+- The picker is now laid out like the one in Threadbear's own iPhone app: pools with the usage they have left, Starred and provider tabs, model search, an effort bar, and the login at the bottom. An open thread uses the same one, and can now move to another pool or provider.
+- Star a model to keep it on the Starred tab. Stars, and your last picks for new threads, are shared with the Mac.
+- A login shows its 5 hour and weekly usage, and when it resets.
+- A project whose folder may have its own pool leaves the choice to the Mac until you pick something.
+- Cloud threads still start on their default model.
+
 ## 1.15.1
 
 - Search opens on a list of your projects, each with its round bot, before you type. Tabs at the top switch between All, Projects and Threads. Typing still searches as before.

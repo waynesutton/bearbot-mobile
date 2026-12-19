@@ -1,17 +1,20 @@
 // Start a new thread: pick a Mac (or go to a cloud machine) and, if you like, a
 // project, say what to do, and open the thread once that Mac has made it.
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Keyboard, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PressableScale } from '../components/PressableScale';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery } from 'convex/react';
-import { phoneCloudChoices, phoneCommand, phoneCreate, phoneProject, phoneProjects, phoneRunners } from '../lib/api';
+import { phoneAccounts, phoneCloudChoices, phoneCommand, phoneCreate, phoneProject, phoneProjects, phoneRunners, phoneSetUserPrefs, phoneUserPrefs } from '../lib/api';
 import { defaultRunner, isOnline } from '../lib/runners';
 import { usePairedSession } from '../lib/session';
 import { usePhotos } from '../lib/use-photos';
 import { withPictureMarkers } from '../lib/uploads';
 import { haptic } from '../lib/motion';
 import { AddPhotosButton } from '../components/AddPhotosButton';
+import { ModelPill } from '../components/ThreadTools';
+import { ModelSheet } from '../components/ModelSheet';
+import { applyChange, applyToDraft, createArgs, newThreadContext, pillLabel, rememberPick, type Draft, type PickerChange } from '../lib/model-picker';
 import { PhotoTray } from '../components/PhotoTray';
 import { theme, radius, space } from '../lib/theme';
 
@@ -20,6 +23,15 @@ export default function NewThreadScreen() {
   const runners = useQuery(phoneRunners, { token: session.token });
   const cloud = useQuery(phoneCloudChoices, { token: session.token });
   const create = useMutation(phoneCreate);
+  // For the model picker: the logins and their models, and the last picks on any device.
+  const accounts = useQuery(phoneAccounts, { token: session.token });
+  const prefs = useQuery(phoneUserPrefs, { token: session.token });
+  const savePrefs = useMutation(phoneSetUserPrefs).withOptimisticUpdate((store, { token, patch }) => {
+    store.setQuery(phoneUserPrefs, { token }, { ...store.getQuery(phoneUserPrefs, { token }), ...patch });
+  });
+  const [pickerOpen, setPickerOpen] = useState(false);
+  // Picks belong to one Mac: another has its own pools and logins.
+  const [draft, setDraft] = useState<{ runnerId: string; picks: Draft } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const photos = usePhotos(session.token, setError);
 
@@ -62,6 +74,11 @@ export default function NewThreadScreen() {
   // project's goals. Threadbear then files the thread in the project itself.
   const folder = picked && runner?.runnerId === picked.runnerId ? pickedFull?.folders?.[0] : undefined;
   const loadingFolder = Boolean(picked && pickedFull === undefined);
+  const picks = draft && draft.runnerId === runner?.runnerId ? draft.picks : {};
+  const setup = accounts && prefs !== undefined && accounts.some((a) => a.runnerId === runner?.runnerId) ? newThreadContext(picks, runner, accounts, prefs?.lastPicker, now) : undefined;
+  // A project's folder can have a pool kept for it, which only the Mac can match.
+  // Until something is picked here, leave the choice to the Mac.
+  const macPicks = Boolean(folder && !Object.keys(picks).length && runner?.usagePools?.some((p) => p.folderKept));
   const hasCloud = Boolean(cloud?.services.length);
 
   // Sent: wait for the Mac to make the thread.
@@ -89,6 +106,16 @@ export default function NewThreadScreen() {
   const hasContent = Boolean(text.trim() || photos.storageIds.length);
   const canStart = Boolean(runner && hasContent && !starting && !loadingFolder && !photos.uploading && !photos.failed);
 
+  function onPick(change: PickerChange) {
+    if (!setup || !runner) return;
+    setDraft({ runnerId: runner.runnerId, picks: applyToDraft(setup, picks, change, now) });
+    // One pinned login is for this thread only, as in Threadbear's own app.
+    if (change.accountId && !change.model) return;
+    savePrefs({ token: session.token, patch: { lastPicker: rememberPick(prefs?.lastPicker, applyChange(setup, change, now), change) } }).catch(() => {
+      // Not critical: the thread still starts with what was picked.
+    });
+  }
+
   async function onStart() {
     if (!runner || !canStart) return;
     const images = photos.storageIds;
@@ -101,6 +128,7 @@ export default function NewThreadScreen() {
           text: withPictureMarkers(text, images.length),
           runnerId: runner.runnerId,
           ...(folder ? { cwd: folder } : {}),
+          ...(setup && !macPicks ? createArgs(setup) : {}),
           ...(images.length ? { images } : {}),
         }),
       );
@@ -222,6 +250,18 @@ export default function NewThreadScreen() {
               <PhotoTray photos={photos.photos} onRemove={photos.remove} />
             </View>
           ) : null}
+          {setup ? (
+            <View style={styles.model}>
+              <ModelPill
+                label={macPicks ? 'Default model' : pillLabel(setup)}
+                disabled={starting}
+                onOpen={() => {
+                  Keyboard.dismiss();
+                  setPickerOpen(true);
+                }}
+              />
+            </View>
+          ) : null}
           <View style={styles.cardFooter}>
             <AddPhotosButton onLibrary={photos.library} onCamera={photos.camera} onScan={photos.scan} onFiles={photos.files} disabled={starting || photos.full} />
             <PressableScale accessibilityRole="button" style={[styles.start, !canStart && styles.disabled]} onPress={onStart} disabled={!canStart}>
@@ -233,6 +273,7 @@ export default function NewThreadScreen() {
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {photos.failed ? <Text style={styles.error}>Remove the photo that failed to start this thread.</Text> : null}
       </ScrollView>
+      {setup ? <ModelSheet open={pickerOpen} onClose={() => setPickerOpen(false)} context={setup} token={session.token} now={now} onPick={onPick} /> : null}
     </View>
   );
 }
@@ -268,7 +309,7 @@ const styles = StyleSheet.create({
   dotOffPicked: { borderWidth: 1.5, borderColor: theme.inverseInk },
   card: { marginTop: space.xs, backgroundColor: theme.surface, borderRadius: radius.lg + 4, padding: 6 },
   input: {
-    minHeight: 120,
+    minHeight: 96,
     maxHeight: 260,
     paddingHorizontal: space.sm + 2,
     paddingTop: space.sm + 2,
@@ -280,6 +321,8 @@ const styles = StyleSheet.create({
   },
   tray: { marginBottom: space.xs },
   cardFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  // A row of its own: next to the buttons, the model's name was cut short.
+  model: { flexDirection: 'row', marginBottom: space.sm },
   error: { color: theme.danger, fontSize: 14, marginLeft: space.xs },
   // Stays on the right on builds with no photo button.
   start: { marginLeft: 'auto', minWidth: 124, height: 40, backgroundColor: theme.inverse, borderRadius: radius.pill, paddingHorizontal: space.md, alignItems: 'center', justifyContent: 'center' },

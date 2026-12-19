@@ -86,6 +86,8 @@ export type UsagePool = {
   defaultEfforts?: Record<string, string>;
   // True when threads in this pool can't change model.
   lockModels?: boolean;
+  // True when the pool is kept for certain folders, so it's never picked by itself.
+  folderKept?: boolean;
 };
 
 // One login on a Mac, with the models it offers.
@@ -101,6 +103,17 @@ export type PhoneAccount = {
   models?: { id: string; model?: string; title: string; description?: string; effortLevels?: string[]; defaultEffort?: string }[];
   signedOut?: boolean;
   planEnded?: boolean;
+  // What's left of its plan: a 5 hour and a weekly window.
+  usage?: { windows: { kind: string; title: string; remainingPercent: number; resetsAt?: string }[]; blocked?: boolean };
+};
+
+// The last pool, provider, model and effort picked for a new thread, shared
+// between the Mac and phones. The records are by pool id, or by provider.
+export type LastPicker = {
+  poolId?: string;
+  poolProviders?: Record<string, string>;
+  models?: Record<string, string>;
+  efforts?: Record<string, string>;
 };
 
 // Threads with these words, by Convex full text search: titles first, then the
@@ -108,6 +121,17 @@ export type PhoneAccount = {
 export const phoneSearch = makeFunctionReference<'query', { token: string; text: string; everywhere?: boolean }, ThreadRow[]>('phone:search');
 
 export const phoneAccounts = makeFunctionReference<'query', { token: string }, PhoneAccount[]>('phone:accounts');
+
+// Models starred in the picker ("<provider>:<id>"), shared with the Mac. Null until any are.
+export const phoneStarredModels = makeFunctionReference<'query', { token: string }, { models: string[]; rev: number } | null>('phone:starredModels');
+
+export const phoneSetStarredModels = makeFunctionReference<'mutation', { token: string; models: string[] }, { models: string[]; rev: number }>(
+  'phone:setStarredModels',
+);
+
+export const phoneUserPrefs = makeFunctionReference<'query', { token: string }, { lastPicker?: LastPicker } | null>('phone:userPrefs');
+
+export const phoneSetUserPrefs = makeFunctionReference<'mutation', { token: string; patch: { lastPicker: LastPicker } }, unknown>('phone:setUserPrefs');
 
 export type CloudService = {
   serviceId: string;
@@ -234,9 +258,12 @@ export const phoneMarkSeen = makeFunctionReference<'mutation', { token: string; 
 // Mac. It answers with the queued command; phone:command gives the thread once
 // that Mac has made it.
 // cwd is the folder on the Mac to start in. Left out, the Mac uses its usual one.
-export const phoneCreate = makeFunctionReference<'mutation', { token: string; text: string; runnerId?: string; cwd?: string; images?: string[] }, string>(
-  'phone:create',
-);
+// The pool or login, model and effort are the picker's; left out, the Mac uses its defaults.
+export const phoneCreate = makeFunctionReference<
+  'mutation',
+  { token: string; text: string; runnerId?: string; cwd?: string; images?: string[]; accountId?: string; poolId?: string; provider?: string; model?: string; effort?: string },
+  string
+>('phone:create');
 
 export type CommandState = {
   state: 'pending' | 'taken' | 'done' | 'failed';

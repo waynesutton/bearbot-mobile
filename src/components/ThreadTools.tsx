@@ -10,12 +10,7 @@ export function ThreadTools({ label, onOpen, links }: { label?: string; onOpen: 
     <View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.row}>
         {label ? (
-          <PressableScale accessibilityRole="button" accessibilityLabel={`Model and login: ${label}`} style={styles.pill} onPress={onOpen}>
-            <Text style={styles.label} numberOfLines={1}>
-              {label}
-            </Text>
-            <View style={styles.caret} />
-          </PressableScale>
+          <ModelPill label={label} onOpen={onOpen} />
         ) : null}
         {links?.map((l) => (
           <PressableScale key={l.url} accessibilityRole="link" accessibilityLabel={l.title} style={styles.link} onPress={() => Linking.openURL(l.url).catch(() => {})}>
@@ -30,6 +25,18 @@ export function ThreadTools({ label, onOpen, links }: { label?: string; onOpen: 
   );
 }
 
+// The pill that names the login, model and effort and opens the picker.
+export function ModelPill({ label, onOpen, disabled }: { label: string; onOpen: () => void; disabled?: boolean }) {
+  return (
+    <PressableScale accessibilityRole="button" accessibilityLabel={`Model and login: ${label}`} hitSlop={6} style={styles.pill} onPress={onOpen} disabled={disabled}>
+      <Text style={styles.label} numberOfLines={1}>
+        {label}
+      </Text>
+      <View style={styles.caret} />
+    </PressableScale>
+  );
+}
+
 const chip = {
   flexDirection: 'row',
   alignItems: 'center',
@@ -37,12 +44,12 @@ const chip = {
   borderRadius: radius.pill,
   paddingHorizontal: space.sm + 2,
   paddingVertical: 8,
-  maxWidth: 260,
+  maxWidth: 300,
 } as const;
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: space.xs, paddingHorizontal: space.sm, paddingBottom: space.xs },
-  pill: { ...chip, backgroundColor: theme.bg, borderWidth: 1, borderColor: theme.ink },
+  pill: { ...chip, flexShrink: 1, backgroundColor: theme.bg, borderWidth: 1, borderColor: theme.ink },
   link: { ...chip, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.surface },
   label: { flexShrink: 1, fontSize: 13, fontWeight: '500', color: theme.ink },
   linkArrow: { fontSize: 13, fontWeight: '600', color: theme.ink },

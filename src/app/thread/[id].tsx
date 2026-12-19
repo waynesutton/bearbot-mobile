@@ -5,7 +5,7 @@ import { PressableScale } from '../../components/PressableScale';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery } from 'convex/react';
-import { phoneAccounts, phoneInterrupt, phoneMarkSeen, phoneRunners, phoneSend, phoneThread, phoneUpdateThread, type ThreadChange, type ThreadMessage } from '../../lib/api';
+import { phoneAccounts, phoneInterrupt, phoneMarkSeen, phoneRunners, phoneSend, phoneThread, phoneUpdateThread, type ThreadMessage } from '../../lib/api';
 import { usePairedSession } from '../../lib/session';
 import { usePhotos } from '../../lib/use-photos';
 import { withPictureMarkers } from '../../lib/uploads';
@@ -17,8 +17,8 @@ import { WorkingPill } from '../../components/WorkingPill';
 import { AskCard } from '../../components/AskCard';
 import { ThreadMenu } from '../../components/ThreadMenu';
 import { ThreadTools } from '../../components/ThreadTools';
-import { ModelSheet, type Picked } from '../../components/ModelSheet';
-import { pillLabel, threadSetup } from '../../lib/models';
+import { ModelSheet } from '../../components/ModelSheet';
+import { applyChange, pillLabel, threadContext, type PickerChange, type PickerContext } from '../../lib/model-picker';
 import { Markdown } from '../../components/Markdown';
 import type { AskAnswer } from '../../lib/asks';
 import { Icon } from '../../components/Icon';
@@ -38,8 +38,10 @@ export default function ThreadScreen() {
   const runners = useQuery(phoneRunners, { token: session.token });
   const accounts = useQuery(phoneAccounts, { token: session.token });
   const [pickerOpen, setPickerOpen] = useState(false);
-  // What was picked on this visit, shown at once: the Mac takes a moment to apply it.
-  const [picked, setPicked] = useState<Picked>({});
+  // What was picked here, shown at once: the Mac takes a moment to apply it.
+  // `on` is the thread's setup when it was picked, so the Mac's answer takes over once it changes.
+  const [picked, setPicked] = useState<{ on: string; as: PickerContext } | null>(null);
+  const [now] = useState(() => Date.now());
 
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -110,28 +112,23 @@ export default function ThreadScreen() {
     }
   }
 
-  function onPick(next: Picked, change: ThreadChange) {
+  // What the Mac says the thread is set to, then that with any pick made here on top.
+  const saved = data && accounts && runners ? threadContext(data.thread, runners.find((r) => r.runnerId === data.thread.runnerId), accounts) : undefined;
+  const savedKey = saved ? JSON.stringify([saved.poolId, saved.accountId, saved.provider, saved.model, saved.effort]) : '';
+  const setup = saved && picked?.on === savedKey ? { ...picked.as, accounts: saved.accounts, pools: saved.pools } : saved;
+
+  function onPick(change: PickerChange) {
+    if (!setup) return;
     setError(null);
-    setPicked((p) => ({ ...p, ...next }));
+    setPicked({ on: savedKey, as: applyChange(setup, change, now) });
     update({ token: session.token, threadId, change }).catch((e) => {
       haptic.error();
-      setPicked({});
+      setPicked(null);
       setError(e instanceof Error ? e.message : 'Could not change the model.');
     });
   }
 
   const running = data?.thread.status === 'running';
-  // The thread as it will be once the Mac applies what was picked here.
-  const shown = data
-    ? {
-        ...data.thread,
-        ...(picked.accountId ? { accountId: picked.accountId } : {}),
-        ...(picked.poolId !== undefined ? { poolId: picked.poolId ?? undefined } : {}),
-        ...(picked.model ? { model: picked.model } : {}),
-        ...(picked.effort ? { effort: picked.effort } : {}),
-      }
-    : undefined;
-  const setup = shown && accounts ? threadSetup(shown, runners?.find((r) => r.runnerId === shown.runnerId), accounts) : undefined;
   const asks = data?.thread.asks;
   const card = data?.thread.asksSeq;
   // The card shows while the agent waits, until it's answered from here.
@@ -214,7 +211,7 @@ export default function ThreadScreen() {
 
       <WorkingPill running={running} working={data?.thread.working} />
 
-      <ThreadTools label={shown && setup ? pillLabel(shown, setup) : undefined} onOpen={() => setPickerOpen(true)} links={data?.thread.links} />
+      <ThreadTools label={setup ? pillLabel(setup) : undefined} onOpen={() => setPickerOpen(true)} links={data?.thread.links} />
 
       <PhotoTray photos={photos.photos} onRemove={photos.remove} />
 
@@ -246,7 +243,7 @@ export default function ThreadScreen() {
           <Icon name="arrow.up" size={18} color={theme.inverseInk} fallback={<Text style={styles.sendText}>↑</Text>} />
         </PressableScale>
       </View>
-      {shown && setup ? <ModelSheet open={pickerOpen} onClose={() => setPickerOpen(false)} setup={setup} accountId={shown.accountId} onPick={onPick} /> : null}
+      {setup ? <ModelSheet open={pickerOpen} onClose={() => setPickerOpen(false)} context={setup} token={session.token} now={now} onPick={onPick} /> : null}
     </KeyboardView>
   );
 }

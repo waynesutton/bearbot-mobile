@@ -1,6 +1,6 @@
-// The model, effort and login a thread runs on, worked out the way Threadbear's
-// own apps do it, so the pill above the message box reads the same as on the Mac.
-import type { PhoneAccount, RunnerRow, ThreadRow, UsagePool } from './api';
+// Model and effort names and levels, worked out the way Threadbear's own apps do
+// it. What the model picker shows and changes is in model-picker.ts.
+import type { PhoneAccount } from './api';
 
 export type ModelChoice = NonNullable<PhoneAccount['models']>[number];
 
@@ -41,10 +41,6 @@ export function findChoice(id: string | undefined, choices: ModelChoice[]): Mode
   return choices.find((c) => c.id === id) ?? choices.find((c) => c.model === id);
 }
 
-export function choiceTitle(id: string | undefined, choices: ModelChoice[]): string {
-  return findChoice(id, choices)?.title ?? modelTitle(id);
-}
-
 // The effort levels a model takes. A model that lists none, among ones that do, takes none.
 export function effortLevels(model: string | undefined, choices: ModelChoice[], provider: string): string[] {
   const found = findChoice(model, choices);
@@ -55,56 +51,4 @@ export function effortLevels(model: string | undefined, choices: ModelChoice[], 
   if (provider === 'codex') return CODEX_EFFORTS;
   if (provider === 'claude' || provider === '') return CLAUDE_EFFORTS;
   return [];
-}
-
-// A login's short name: its note or title, or the part of its email before the @.
-export function loginName(account: PhoneAccount | undefined, fallback: string): string {
-  if (!account) return fallback;
-  const name = account.title || account.email || account.id;
-  return name.includes('@') ? name.split('@')[0] : name;
-}
-
-export type ThreadSetup = {
-  provider: string;
-  account?: PhoneAccount;
-  pool?: UsagePool;
-  // The pools and logins this thread could move to, on its own Mac and provider.
-  pools: UsagePool[];
-  logins: PhoneAccount[];
-  choices: ModelChoice[];
-  // What the thread is set to, or what it falls back to when it's set to nothing.
-  model?: string;
-  effort?: string;
-  efforts: string[];
-  locked: boolean;
-};
-
-export function threadSetup(thread: ThreadRow, runner: RunnerRow | undefined, accounts: PhoneAccount[]): ThreadSetup {
-  const mine = accounts.filter((a) => a.runnerId === thread.runnerId);
-  const account = mine.find((a) => a.id === thread.accountId);
-  const provider = thread.provider ?? account?.provider ?? 'claude';
-  const logins = mine.filter((a) => a.provider === provider);
-  const ids = new Set(logins.map((a) => a.id));
-  const pools = (runner?.usagePools ?? []).filter((p) => p.accountIds.some((id) => ids.has(id)));
-  const pool = thread.poolId ? pools.find((p) => p.id === thread.poolId) : undefined;
-  const choices = account?.models ?? [];
-  const model = thread.model || thread.modelInUse || pool?.defaultModels?.[provider] || runner?.defaults?.models?.[provider] || account?.defaultModel || undefined;
-  const efforts = effortLevels(model, choices, provider);
-  const set =
-    thread.effort ||
-    thread.effortInUse ||
-    pool?.defaultEfforts?.[provider] ||
-    runner?.defaults?.efforts?.[provider] ||
-    account?.defaultEffort ||
-    findChoice(model, choices)?.defaultEffort ||
-    undefined;
-  const effort = set && efforts.includes(set) ? set : undefined;
-  return { provider, account, pool, pools, logins, choices, model, effort, efforts, locked: Boolean(pool?.lockModels) };
-}
-
-// "all · Opus 5.5 · Medium": the pool or login, the model, then the effort.
-export function pillLabel(thread: ThreadRow, setup: ThreadSetup): string {
-  const who = setup.pool?.title ?? (thread.accountId ? loginName(setup.account, thread.accountId) : undefined);
-  const model = setup.model ? choiceTitle(setup.model, setup.choices) : undefined;
-  return [who, model, effortTitle(setup.effort) || undefined].filter(Boolean).join(' · ') || 'Model';
 }
