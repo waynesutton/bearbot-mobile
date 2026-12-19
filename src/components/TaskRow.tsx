@@ -8,6 +8,8 @@ import { PressableScale } from './PressableScale';
 import { Icon } from './Icon';
 
 const PRIORITY: Record<string, string> = { urgent: 'Urgent', high: 'High', low: 'Low' };
+// Done and dropped both read as finished: struck through, with the box filled.
+export const isClosed = (task: Pick<Task, 'state'>) => task.state === 'done' || task.state === 'dropped';
 
 export function TaskRow({
   task,
@@ -15,7 +17,6 @@ export function TaskRow({
   today,
   onOpen,
   onToggle,
-  onLongPress,
 }: {
   task: Task;
   // Drawn as a filled card (board) instead of a flat row (list).
@@ -23,15 +24,14 @@ export function TaskRow({
   today: Date;
   onOpen: () => void;
   onToggle: () => void;
-  onLongPress?: () => void;
 }) {
-  const done = task.status === 'done';
-  const due = task.dueDate ? dueLabel(task.dueDate, today) : null;
+  const done = isClosed(task);
+  const due = task.due ? dueLabel(task.due, today) : null;
   const priority = task.priority ? PRIORITY[task.priority] : undefined;
-  const meta = [task.parentId ? 'Sub-task' : null, priority, task.commentCount ? `${task.commentCount} ${task.commentCount === 1 ? 'comment' : 'comments'}` : null].filter(Boolean);
+  const meta = [task.type === 'question' ? 'Question' : null, task.parentId ? 'Sub-task' : null, priority, ...(task.tags ?? []).slice(0, 2).map((t) => `#${t}`)].filter(Boolean);
 
   return (
-    <PressableScale accessibilityRole="button" accessibilityLabel={task.title} style={[styles.row, card && styles.card]} onPress={onOpen} onLongPress={onLongPress}>
+    <PressableScale accessibilityRole="button" accessibilityLabel={task.title} style={[styles.row, card && styles.card]} onPress={onOpen}>
       <PressableScale
         accessibilityRole="checkbox"
         accessibilityState={{ checked: done }}

@@ -13,7 +13,7 @@ Your own iPhone app for Threadbear. It pairs with your Mac's Threadbear backend 
 - Light motion and haptics: buttons respond to a press, photos and inbox rows move into place, and a tap of feedback when a thread starts or something fails. Reduce Motion is respected.
 - Runners screen with online status for each Mac, plus your cloud machines (Fly, InstaBox) with a button to start a cloud thread from the phone.
 - Settings with the server, backend API version, and sign out.
-- Tasks as a list or a board: add, edit, tick off, move between columns, and delete.
+- Tasks as a list or a board: read, add, and tick off.
 - Answer an agent's questions with buttons, and read its replies formatted.
 
 Not in this version yet: projects, tasks, prints, schedules, approvals, push notifications, and file attachments (the Threadbear backend takes photos and videos from phones, not other files).

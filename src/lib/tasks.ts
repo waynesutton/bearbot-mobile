@@ -1,44 +1,58 @@
-// Sorting tasks into their columns, and due dates. Kept free of React so node can test it.
-import type { Task, TaskColumn, TaskPreferences } from './api';
+// Sorting tasks into board columns, and due dates. Kept free of React so node
+// can test it. The column rules match Threadbear's own (convex/taskForkFields.ts).
+import type { RunnerRow, Task, TaskBoard, TaskColumn } from './api';
 
-// The backend added board columns at this API version.
-export const TASKS_API = 89;
+const listKey = (list: string | undefined | null) => (list ?? '').trim().toLowerCase();
 
-// Only used when the backend sends no columns, which it shouldn't.
-const FALLBACK: TaskColumn[] = [
-  { id: 'backlog', name: 'Backlog', status: 'backlog' },
-  { id: 'todo', name: 'To do', status: 'todo' },
-  { id: 'doing', name: 'Doing', status: 'doing' },
-  { id: 'done', name: 'Done', status: 'done' },
-];
-
-// The columns to draw, in the given order, without archived ones.
-export function orderedColumns(prefs: TaskPreferences | undefined, order: 'board' | 'list'): TaskColumn[] {
-  const columns = (prefs?.columns?.length ? prefs.columns : FALLBACK).filter((c) => !c.archived);
-  const ids = (order === 'board' ? prefs?.boardColumnOrder : prefs?.sectionOrder) ?? [];
-  const rank = (c: TaskColumn) => {
-    const at = ids.indexOf(c.id);
-    return at === -1 ? ids.length + columns.indexOf(c) : at;
-  };
-  return [...columns].sort((a, b) => rank(a) - rank(b));
+// The column a task shows in: its exact state and list, then a plain column of
+// its state, then the first of its state, then the first column.
+export function columnOf(task: Pick<Task, 'state' | 'list'>, columns: TaskColumn[]): string | undefined {
+  const exact = columns.find((c) => c.state === task.state && listKey(c.list) === listKey(task.list));
+  const plain = columns.find((c) => c.state === task.state && !c.list);
+  const same = columns.find((c) => c.state === task.state);
+  return (exact ?? plain ?? same ?? columns.find((c) => c.id === 'building') ?? columns[0])?.id;
 }
 
-export function columnOf(task: Pick<Task, 'columnId' | 'status'>): string {
-  return task.columnId ?? task.status;
+// The board's columns left to right, without archived ones.
+export function boardColumns(board: TaskBoard): TaskColumn[] {
+  const active = board.columns.filter((c) => !c.archived);
+  const rank = (c: TaskColumn) => {
+    const at = board.order.indexOf(c.id);
+    return at === -1 ? board.order.length + active.indexOf(c) : at;
+  };
+  return [...active].sort((a, b) => rank(a) - rank(b));
+}
+
+// The list reads top to bottom with active work first, then what's waiting, then what's closed.
+const LIST_RANK: Record<Task['state'], number> = { doing: 0, todo: 1, waiting: 2, done: 3, dropped: 4 };
+
+export function listColumns(board: TaskBoard): TaskColumn[] {
+  return boardColumns(board)
+    .map((c, i) => ({ c, i }))
+    .sort((a, b) => LIST_RANK[a.c.state] - LIST_RANK[b.c.state] || a.i - b.i)
+    .map((x) => x.c);
 }
 
 export type TaskGroup = { column: TaskColumn; tasks: Task[] };
 
-// Every column with its tasks in their saved order. A task in a column that
-// isn't drawn goes to the first column with its status, so none is lost.
+// Every column with its tasks. Open work keeps its saved order; closed work is newest first.
 export function groupTasks(tasks: Task[], columns: TaskColumn[]): TaskGroup[] {
   const groups = columns.map((column) => ({ column, tasks: [] as Task[] }));
   for (const task of tasks) {
-    const group = groups.find((g) => g.column.id === columnOf(task)) ?? groups.find((g) => g.column.status === task.status) ?? groups[0];
-    group?.tasks.push(task);
+    const id = columnOf(task, columns);
+    groups.find((g) => g.column.id === id)?.tasks.push(task);
   }
-  for (const g of groups) g.tasks.sort((a, b) => a.position - b.position);
+  for (const g of groups) {
+    const closed = g.column.state === 'done' || g.column.state === 'dropped';
+    g.tasks.sort((a, b) => (closed ? (b.closedAt ?? b.updatedAt).localeCompare(a.closedAt ?? a.updatedAt) : a.order - b.order || a.number - b.number));
+  }
   return groups;
+}
+
+// The Mac whose tasks the phone shows: the main one when it has Tasks on, else the first that does.
+export function tasksRunner(runners: RunnerRow[]): RunnerRow | undefined {
+  const on = runners.filter((r) => r.taskWorkspace);
+  return on.find((r) => r.main) ?? on[0];
 }
 
 // A local calendar date as YYYY-MM-DD.
@@ -47,24 +61,17 @@ export function ymd(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-export function addDays(date: Date, days: number): Date {
-  const next = new Date(date);
-  next.setDate(next.getDate() + days);
-  return next;
-}
-
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-// "Today", "Tomorrow" or "Dec 20", and whether the date has passed.
-export function dueLabel(due: string, today: Date): { text: string; late: boolean } {
+// "Today", "Tomorrow" or "Dec 20", and whether the date has passed. A time after the date is ignored.
+export function dueLabel(dueAt: string, today: Date): { text: string; late: boolean } {
+  const due = dueAt.slice(0, 10);
   const now = ymd(today);
+  const next = new Date(today);
+  next.setDate(next.getDate() + 1);
   if (due === now) return { text: 'Today', late: false };
-  if (due === ymd(addDays(today, 1))) return { text: 'Tomorrow', late: false };
+  if (due === ymd(next)) return { text: 'Tomorrow', late: false };
   const [y, m, d] = due.split('-').map(Number);
-  const text = MONTHS[m - 1] ? `${MONTHS[m - 1]} ${d}${y !== today.getFullYear() ? `, ${y}` : ''}` : due;
+  const text = MONTHS[m - 1] && d ? `${MONTHS[m - 1]} ${d}${y !== today.getFullYear() ? `, ${y}` : ''}` : dueAt;
   return { text, late: due < now };
-}
-
-export function newTaskId(): string {
-  return `t_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }

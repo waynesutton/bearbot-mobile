@@ -42,6 +42,8 @@ export type RunnerRow = {
   pressure?: string;
   threadCount?: number;
   main?: boolean;
+  // True when this Mac has Tasks turned on.
+  taskWorkspace?: boolean;
 };
 
 export type CloudService = {
@@ -163,71 +165,56 @@ export const phoneStartCloudThread = makeFunctionReference<
   StartCloudThreadResult
 >('phone:startCloudThread');
 
-// ---- Tasks (convex/tasks.ts on the backend). These take the phone token as `auth`.
+// ---- Tasks. These are Threadbear's project tasks (phone:allTasks), which each
+// Mac owns and mirrors to the backend, with the board's columns on top
+// (taskExtras:board).
 
-export type TaskStatus = 'backlog' | 'todo' | 'doing' | 'done';
-export type TaskPriority = 'urgent' | 'high' | 'normal' | 'low';
+export type TaskState = 'todo' | 'doing' | 'waiting' | 'done' | 'dropped';
 
 export type Task = {
   id: string;
+  number: number;
+  projectId: string;
+  type: 'task' | 'question';
   title: string;
-  notes: string;
-  status: TaskStatus;
-  // The board column it sits in. Older rows only have a status.
-  columnId?: string;
-  project: { runnerId: string; id: string } | null;
-  position: number;
-  createdAt: number;
-  updatedAt: number;
-  priority?: TaskPriority | null;
-  // A calendar date, YYYY-MM-DD.
-  dueDate?: string | null;
-  dueTime?: string | null;
-  parentId?: string | null;
-  commentCount?: number;
-  favorite?: boolean;
+  state: TaskState;
+  details?: string;
+  // A date, YYYY-MM-DD, sometimes with a time after it.
+  due?: string;
+  // A free-text list name. With the state, it says which board column the task is in.
+  list?: string;
+  priority?: 'urgent' | 'high' | 'medium' | 'low';
+  parentId?: string;
+  tags?: string[];
+  order: number;
+  by: 'you' | 'agent' | 'librarian';
+  // Goes up by one on every change. A change sent with an old rev is refused.
+  rev: number;
+  createdAt: string;
+  updatedAt: string;
+  closedAt?: string;
 };
 
-export type TaskColumn = { id: string; name: string; status: TaskStatus; archived?: boolean };
+// A board column is a task state plus an optional list name.
+export type TaskColumn = { id: string; name: string; state: TaskState; list?: string; archived?: boolean };
 
-export type TaskPreferences = {
-  defaultView?: 'board' | 'list';
-  columns?: TaskColumn[];
-  // Column ids, left to right on the board.
-  boardColumnOrder?: string[];
-  // Column ids, top to bottom in the list: active work first.
-  sectionOrder?: string[];
-};
+export type TaskBoard = { columns: TaskColumn[]; order: string[]; defaultView: 'list' | 'board' };
 
-type TaskAuth = { token: string };
+// Every open task on one Mac, plus the ones closed in the last 30 days.
+export const phoneAllTasks = makeFunctionReference<'query', { token: string; runnerId: string }, Task[]>('phone:allTasks');
 
-// One page of tasks, in id order. `next` is the `after` for the following page.
-export const tasksList = makeFunctionReference<'query', { auth: TaskAuth; after?: string; limit?: number }, { items: Task[]; next: string | null }>(
-  'tasks:list',
-);
+export const taskBoard = makeFunctionReference<'query', { auth: { token: string } }, TaskBoard>('taskExtras:board');
 
-export const tasksPreferences = makeFunctionReference<'query', { auth: TaskAuth }, TaskPreferences>('tasks:preferences');
-
-// The phone makes the id, so a retry never makes the task twice.
-export const tasksCreate = makeFunctionReference<
+// Adds a task with no project. The backend puts those in Backlog.
+export const phoneCreateTask = makeFunctionReference<
   'mutation',
-  { auth: TaskAuth; id: string; title: string; notes?: string; columnId?: string; priority?: TaskPriority | null; dueDate?: string | null },
-  string
->('tasks:create');
+  { token: string; runnerId: string; projectId: 'unfiled'; projectIds: string[]; tags: string[]; title: string },
+  Task
+>('phone:createTask');
 
-export const tasksUpdate = makeFunctionReference<
+// Ticks a task off or opens it again. Null means the task changed elsewhere first.
+export const phoneSetTaskState = makeFunctionReference<
   'mutation',
-  {
-    auth: TaskAuth;
-    id: string;
-    title?: string;
-    notes?: string;
-    status?: TaskStatus;
-    columnId?: string;
-    priority?: TaskPriority | null;
-    dueDate?: string | null;
-  },
-  null
->('tasks:update');
-
-export const tasksRemove = makeFunctionReference<'mutation', { auth: TaskAuth; id: string }, null>('tasks:remove');
+  { token: string; runnerId: string; taskId: string; rev: number; state: 'todo' | 'done' },
+  { rev: number } | null
+>('phone:setTaskState');

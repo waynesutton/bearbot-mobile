@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.10.1
+
+- Fix: Tasks opened on a "Something went wrong" screen. 1.10.0 called `tasks:list` and `tasks:preferences`, which the live backend doesn't run. Tasks now read Threadbear's project tasks (`phone:allTasks`) from the Mac that has Tasks on, with the board's columns from `taskExtras:board`.
+- Adding a task uses `phone:createTask`. It has no project, so it lands in Backlog.
+- Ticking a task off or reopening it uses `phone:setTaskState`.
+- A task opens to a read view: title, details, column, due date, priority and tags, with Mark done or Reopen.
+- Taken out, because the backend has no phone function for them: editing a task's words, moving it between columns, setting a due date or priority, and deleting.
+
 ## 1.10.0
 
 - Tasks: a Tasks button on the inbox opens every task from Threadbear's Tasks (`tasks:list`), as a List or a Board. It starts on the view saved in Threadbear.

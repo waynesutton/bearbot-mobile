@@ -1,93 +1,73 @@
-// Tasks: every task from Threadbear's Tasks, as a list or a board. Tap one to
-// edit it, tick it to finish it, or hold it to move it to another column.
+// Tasks: Threadbear's tasks from your Mac, as a list or a board. Tick one to
+// finish it, tap it to read it, or add a new one.
 import { useState } from 'react';
-import { ActionSheetIOS, ScrollView, SectionList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, SectionList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { useMutation } from 'convex/react';
-import { tasksUpdate, type Task, type TaskColumn } from '../lib/api';
+import { phoneSetTaskState, type Task } from '../lib/api';
 import { usePairedSession } from '../lib/session';
 import { useTasks } from '../lib/use-tasks';
-import { groupTasks, orderedColumns, TASKS_API } from '../lib/tasks';
+import { boardColumns, groupTasks, listColumns } from '../lib/tasks';
 import { haptic } from '../lib/motion';
 import { PressableScale } from '../components/PressableScale';
-import { TaskRow } from '../components/TaskRow';
+import { TaskRow, isClosed } from '../components/TaskRow';
 import { theme, radius, space } from '../lib/theme';
 
-type View_ = 'list' | 'board';
+type Layout = 'list' | 'board';
 
 export default function TasksScreen() {
   const session = usePairedSession();
-  const supported = session.apiVersion >= TASKS_API;
-  const { tasks, prefs, more } = useTasks(session.token, supported);
-  const update = useMutation(tasksUpdate);
+  const { available, runner, tasks, board } = useTasks(session.token);
+  const setState = useMutation(phoneSetTaskState);
   // Starts on the view saved in Threadbear, until you switch here.
-  const [picked, setPicked] = useState<View_ | null>(null);
+  const [picked, setPicked] = useState<Layout | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [today] = useState(() => new Date());
   const { width } = useWindowDimensions();
 
-  const view: View_ = picked ?? prefs?.defaultView ?? 'list';
+  const layout: Layout = picked ?? board?.defaultView ?? 'list';
 
-  function change(id: string, patch: { status?: Task['status']; columnId?: string }) {
+  function toggle(task: Task) {
+    if (!runner) return;
+    haptic.select();
     setError(null);
-    update({ auth: { token: session.token }, id, ...patch }).catch((e) => {
+    // A null answer means the task changed on the Mac first. The live list already shows the newer one.
+    setState({ token: session.token, runnerId: runner.runnerId, taskId: task.id, rev: task.rev, state: isClosed(task) ? 'todo' : 'done' }).catch((e) => {
       haptic.error();
       setError(e instanceof Error ? e.message : 'Could not change the task.');
     });
   }
 
-  function toggle(task: Task) {
-    haptic.select();
-    change(task.id, { status: task.status === 'done' ? 'todo' : 'done' });
-  }
-
-  // Hold a task to move it: the phone's own menu lists the columns.
-  function move(task: Task, columns: TaskColumn[]) {
-    const names = columns.map((c) => c.name);
-    ActionSheetIOS.showActionSheetWithOptions({ title: task.title, message: 'Move to', options: [...names, 'Cancel'], cancelButtonIndex: names.length }, (i) => {
-      const column = columns[i];
-      if (column && column.id !== (task.columnId ?? task.status)) {
-        haptic.select();
-        change(task.id, { columnId: column.id });
-      }
-    });
-  }
-
   const open = (task: Task) => router.push({ pathname: '/task', params: { id: task.id } });
-  const add = (columnId?: string) => router.push({ pathname: '/task', params: columnId ? { columnId } : {} });
 
-  const header = (
-    <Stack.Screen
-      options={{
-        headerRight: () => (
-          <PressableScale accessibilityRole="button" accessibilityLabel="New task" hitSlop={12} onPress={() => add()}>
-            <View style={styles.newTask}>
-              <Text style={styles.newTaskText}>+</Text>
-            </View>
-          </PressableScale>
-        ),
-      }}
-    />
-  );
-
-  if (!supported) {
+  if (!available) {
     return (
       <View style={styles.wrap}>
-        <Text style={styles.empty}>Tasks need a newer Threadbear backend. Update Threadbear on your Mac, then pair again.</Text>
+        <Text style={styles.empty}>Tasks is off on your Macs. Turn it on in Threadbear on your Mac, and your tasks show here.</Text>
       </View>
     );
   }
 
-  const columns = orderedColumns(prefs, view);
-  const groups = tasks && prefs ? groupTasks(tasks, columns) : undefined;
+  const columns = board ? (layout === 'board' ? boardColumns(board) : listColumns(board)) : [];
+  const groups = tasks && board ? groupTasks(tasks, columns) : undefined;
   const columnWidth = Math.min(width * 0.8, 340);
 
   return (
     <View style={styles.wrap}>
-      {header}
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <PressableScale accessibilityRole="button" accessibilityLabel="New task" hitSlop={12} onPress={() => router.push('/task')}>
+              <View style={styles.newTask}>
+                <Text style={styles.newTaskText}>+</Text>
+              </View>
+            </PressableScale>
+          ),
+        }}
+      />
       <View style={styles.tabs} accessibilityRole="tablist">
         {(['list', 'board'] as const).map((v) => {
-          const on = view === v;
+          const on = layout === v;
           return (
             <PressableScale
               key={v}
@@ -105,11 +85,10 @@ export default function TasksScreen() {
         })}
       </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      {more ? <Text style={styles.note}>Showing the first 1,000 tasks.</Text> : null}
 
       {groups === undefined ? (
         <Text style={styles.empty}>Loading tasks</Text>
-      ) : view === 'list' ? (
+      ) : layout === 'list' ? (
         <SectionList
           // Empty columns are left out of the list, so it stays short.
           sections={groups.filter((g) => g.tasks.length).map((g) => ({ column: g.column, data: g.tasks }))}
@@ -123,7 +102,7 @@ export default function TasksScreen() {
               <Text style={styles.sectionCount}>{section.data.length}</Text>
             </View>
           )}
-          renderItem={({ item }) => <TaskRow task={item} today={today} onOpen={() => open(item)} onToggle={() => toggle(item)} onLongPress={() => move(item, columns)} />}
+          renderItem={({ item }) => <TaskRow task={item} today={today} onOpen={() => open(item)} onToggle={() => toggle(item)} />}
         />
       ) : (
         // One column at a time, with the next one peeking in. Swipe sideways to change column.
@@ -133,13 +112,10 @@ export default function TasksScreen() {
               <View style={styles.columnHead}>
                 <Text style={styles.sectionName}>{g.column.name}</Text>
                 <Text style={styles.sectionCount}>{g.tasks.length}</Text>
-                <PressableScale accessibilityRole="button" accessibilityLabel={`New task in ${g.column.name}`} hitSlop={10} style={styles.columnAdd} onPress={() => add(g.column.id)}>
-                  <Text style={styles.columnAddText}>+</Text>
-                </PressableScale>
               </View>
               <ScrollView contentContainerStyle={styles.columnBody} showsVerticalScrollIndicator={false}>
                 {g.tasks.length ? (
-                  g.tasks.map((t) => <TaskRow key={t.id} card task={t} today={today} onOpen={() => open(t)} onToggle={() => toggle(t)} onLongPress={() => move(t, columns)} />)
+                  g.tasks.map((t) => <TaskRow key={t.id} card task={t} today={today} onOpen={() => open(t)} onToggle={() => toggle(t)} />)
                 ) : (
                   <Text style={styles.columnEmpty}>Nothing here</Text>
                 )}
@@ -157,7 +133,6 @@ const styles = StyleSheet.create({
   empty: { color: theme.muted, textAlign: 'center', padding: space.lg, fontSize: 15, lineHeight: 21 },
   emptyWrap: { flexGrow: 1, justifyContent: 'center' },
   error: { color: theme.danger, fontSize: 14, paddingHorizontal: space.md, paddingBottom: space.xs },
-  note: { color: theme.muted, fontSize: 13, paddingHorizontal: space.md, paddingBottom: space.xs },
   newTask: { width: 28, height: 28, borderRadius: 14, backgroundColor: theme.inverse, alignItems: 'center', justifyContent: 'center' },
   newTaskText: { color: theme.inverseInk, fontSize: 20, lineHeight: 22, fontWeight: '500' },
   // The List and Board switch: two small tabs in one capsule.
@@ -171,10 +146,8 @@ const styles = StyleSheet.create({
   sectionName: { fontSize: 13, fontWeight: '600', color: theme.muted },
   sectionCount: { fontSize: 13, color: theme.muted, fontVariant: ['tabular-nums'] },
   board: { paddingHorizontal: space.md, paddingBottom: space.md, gap: space.sm },
-  column: { backgroundColor: theme.surface, borderRadius: radius.lg, paddingTop: space.sm, overflow: 'hidden' },
+  column: { backgroundColor: theme.surface, borderRadius: radius.lg, paddingTop: space.sm + 2, overflow: 'hidden' },
   columnHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingBottom: space.sm },
-  columnAdd: { marginLeft: 'auto', width: 26, height: 26, borderRadius: 13, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center' },
-  columnAddText: { color: theme.ink, fontSize: 18, lineHeight: 20 },
   columnBody: { paddingHorizontal: space.sm, paddingBottom: space.md, gap: space.xs + 2 },
   columnEmpty: { color: theme.muted, fontSize: 14, textAlign: 'center', paddingVertical: space.lg },
 });
