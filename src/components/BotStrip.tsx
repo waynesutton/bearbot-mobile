@@ -1,7 +1,9 @@
 // The bot view's row of projects. Each project is a bot with its own threads.
 // "All" shows every thread, the same as the classic list.
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { ProjectRow } from '../lib/api';
+import { haptic } from '../lib/motion';
+import { PressableScale } from './PressableScale';
 import { theme, space, timeAgo } from '../lib/theme';
 
 // A project id can repeat across runners, so the runner is part of the key.
@@ -37,7 +39,15 @@ function Bot({ label, imageUrl, selected, onPress }: { label: string; imageUrl?:
   // The All bot shows its word, not a letter.
   const glyph = label === 'All' ? 'All' : (label.trim().charAt(0) || '?').toUpperCase();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected }} style={styles.bot} onPress={onPress}>
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      style={styles.bot}
+      onPress={() => {
+        if (!selected) haptic.select();
+        onPress();
+      }}
+    >
       <View style={[styles.avatar, selected && styles.avatarOn]}>
         {imageUrl ? (
           <Image source={{ uri: imageUrl }} style={styles.avatarImage} />
@@ -48,7 +58,7 @@ function Bot({ label, imageUrl, selected, onPress }: { label: string; imageUrl?:
       <Text style={[styles.botName, selected && styles.botNameOn]} numberOfLines={1}>
         {label}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 

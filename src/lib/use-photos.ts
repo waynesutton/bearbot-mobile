@@ -6,6 +6,7 @@ import { useMutation } from 'convex/react';
 import type { ImagePickerAsset } from 'expo-image-picker';
 import { phoneDiscardImage, phoneImageUploadUrl } from './api';
 import { loadPicker } from './picker';
+import { haptic } from './motion';
 import { MAX_PHOTOS, uploadPhoto } from './uploads';
 import type { TrayPhoto } from '../components/PhotoTray';
 
@@ -37,6 +38,7 @@ export function usePhotos(token: string, onError: (message: string | null) => vo
           setPhotos((prev) => prev.map((x) => (x.key === p.key ? { ...x, status: 'ready', storageId } : x)));
         })
         .catch((e) => {
+          haptic.error();
           setPhotos((prev) => prev.map((x) => (x.key === p.key ? { ...x, status: 'failed' } : x)));
           onError(e instanceof Error ? e.message : 'Could not upload the photo.');
         });

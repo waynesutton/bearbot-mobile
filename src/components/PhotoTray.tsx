@@ -1,7 +1,15 @@
 // Photos waiting to go with the next message, above the composer. Each one
 // uploads as soon as it's picked, so it shows a spinner until it's ready.
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { theme, radius, space } from '../lib/theme';
+import { EASE_IN_OUT_FN, EASE_OUT_FN } from '../lib/motion';
+
+// A picked photo fades in, a removed one fades out, and the rest slide over to
+// close the gap. Reduce Motion turns these off (Reanimated's default).
+const photoIn = FadeIn.duration(180).easing(EASE_OUT_FN);
+const photoOut = FadeOut.duration(150).easing(EASE_OUT_FN);
+const photoMove = LinearTransition.duration(200).easing(EASE_IN_OUT_FN);
 
 export type TrayPhoto = {
   key: string;
@@ -16,7 +24,13 @@ export function PhotoTray({ photos, onRemove }: { photos: TrayPhoto[]; onRemove:
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tray} contentContainerStyle={styles.content}>
       {photos.map((p, i) => (
-        <View key={p.key} style={[styles.item, p.status === 'failed' && styles.itemFailed]}>
+        <Animated.View
+          key={p.key}
+          entering={photoIn}
+          exiting={photoOut}
+          layout={photoMove}
+          style={[styles.item, p.status === 'failed' && styles.itemFailed]}
+        >
           <Image source={{ uri: p.uri }} style={styles.thumb} accessibilityLabel={`Picture ${i + 1}`} />
           {p.status === 'uploading' ? (
             <View style={styles.overlay}>
@@ -31,7 +45,7 @@ export function PhotoTray({ photos, onRemove }: { photos: TrayPhoto[]; onRemove:
           <Pressable accessibilityRole="button" accessibilityLabel={`Remove picture ${i + 1}`} hitSlop={8} style={styles.remove} onPress={() => onRemove(p.key)}>
             <Text style={styles.removeText}>×</Text>
           </Pressable>
-        </View>
+        </Animated.View>
       ))}
     </ScrollView>
   );

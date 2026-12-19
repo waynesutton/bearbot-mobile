@@ -1,7 +1,8 @@
 // Start a new thread: pick a Mac (or go to a cloud machine), say what to do, and
 // open the thread once that Mac has made it.
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { PressableScale } from '../components/PressableScale';
 import { router } from 'expo-router';
 import { useMutation, useQuery } from 'convex/react';
 import { phoneCloudChoices, phoneCommand, phoneCreate, phoneRunners } from '../lib/api';
@@ -10,6 +11,7 @@ import { photosAvailable } from '../lib/picker';
 import { usePairedSession } from '../lib/session';
 import { usePhotos } from '../lib/use-photos';
 import { withPictureMarkers } from '../lib/uploads';
+import { haptic } from '../lib/motion';
 import { AddPhotosButton } from '../components/AddPhotosButton';
 import { PhotoTray } from '../components/PhotoTray';
 import { theme, radius, space } from '../lib/theme';
@@ -31,9 +33,16 @@ export default function NewThreadScreen() {
   const command = useQuery(phoneCommand, commandId ? { token: session.token, commandId } : 'skip');
 
   // Replace this screen with the thread, so Back goes to the inbox.
+  // The haptic lands with the screen change, not when the request was queued.
   useEffect(() => {
-    if (command?.threadId) router.replace(`/thread/${encodeURIComponent(command.threadId)}`);
+    if (!command?.threadId) return;
+    haptic.success();
+    router.replace(`/thread/${encodeURIComponent(command.threadId)}`);
   }, [command?.threadId]);
+
+  useEffect(() => {
+    if (command?.state === 'failed') haptic.error();
+  }, [command?.state]);
 
   if (runners === undefined) {
     return <Text style={styles.empty}>Loading your Macs</Text>;
@@ -58,9 +67,9 @@ export default function NewThreadScreen() {
               ? 'That Mac is offline. The thread starts when it wakes up, and shows in your inbox.'
               : 'It opens here as soon as the Mac picks it up.'}
         </Text>
-        <Pressable accessibilityRole="button" style={styles.secondary} onPress={() => router.back()}>
+        <PressableScale accessibilityRole="button" style={styles.secondary} onPress={() => router.back()}>
           <Text style={styles.secondaryText}>Back to inbox</Text>
-        </Pressable>
+        </PressableScale>
       </View>
     );
   }
@@ -83,6 +92,7 @@ export default function NewThreadScreen() {
         }),
       );
     } catch (e) {
+      haptic.error();
       setError(e instanceof Error ? e.message : 'Could not start the thread. Try again.');
     } finally {
       setStarting(false);
@@ -100,12 +110,15 @@ export default function NewThreadScreen() {
             const on = r.runnerId === runner?.runnerId;
             const online = isOnline(r, now);
             return (
-              <Pressable
+              <PressableScale
                 key={r.runnerId}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on }}
                 style={[styles.row, on && styles.rowOn]}
-                onPress={() => setPickedId(r.runnerId)}
+                onPress={() => {
+                  if (!on) haptic.select();
+                  setPickedId(r.runnerId);
+                }}
               >
                 <View style={[styles.dot, online && styles.dotOn]} />
                 <View style={styles.rowText}>
@@ -118,18 +131,18 @@ export default function NewThreadScreen() {
                   </Text>
                 </View>
                 <View style={[styles.radio, on && styles.radioOn]} />
-              </Pressable>
+              </PressableScale>
             );
           })}
           {hasCloud ? (
-            <Pressable accessibilityRole="link" style={styles.row} onPress={() => router.replace('/cloud-new')}>
+            <PressableScale accessibilityRole="link" style={styles.row} onPress={() => router.replace('/cloud-new')}>
               <View style={[styles.dot, styles.dotOn]} />
               <View style={styles.rowText}>
                 <Text style={styles.rowTitle}>Cloud machine</Text>
                 <Text style={styles.rowMeta}>Runs in the cloud, even with your Macs asleep</Text>
               </View>
               <Text style={styles.chevron}>›</Text>
-            </Pressable>
+            </PressableScale>
           ) : null}
         </View>
 
@@ -161,9 +174,9 @@ export default function NewThreadScreen() {
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {photos.failed ? <Text style={styles.error}>Remove the photo that failed to start this thread.</Text> : null}
 
-        <Pressable accessibilityRole="button" style={[styles.start, !canStart && styles.disabled]} onPress={onStart} disabled={!canStart}>
+        <PressableScale accessibilityRole="button" style={[styles.start, !canStart && styles.disabled]} onPress={onStart} disabled={!canStart}>
           {starting ? <ActivityIndicator color={theme.inverseInk} /> : <Text style={styles.startText}>Start thread</Text>}
-        </Pressable>
+        </PressableScale>
       </ScrollView>
     </View>
   );

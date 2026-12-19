@@ -1,12 +1,14 @@
 // One thread: the newest messages, a composer with photos, and Stop while the agent runs.
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { PressableScale } from '../../components/PressableScale';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery } from 'convex/react';
 import { phoneInterrupt, phoneMarkSeen, phoneSend, phoneThread, type ThreadMessage } from '../../lib/api';
 import { usePairedSession } from '../../lib/session';
 import { usePhotos } from '../../lib/use-photos';
 import { withPictureMarkers } from '../../lib/uploads';
+import { haptic } from '../../lib/motion';
 import { PhotoTray } from '../../components/PhotoTray';
 import { AddPhotosButton } from '../../components/AddPhotosButton';
 import { KeyboardView } from '../../components/KeyboardView';
@@ -50,6 +52,7 @@ export default function ThreadScreen() {
       setDraft('');
       photos.clear();
     } catch (e) {
+      haptic.error();
       setError(e instanceof Error ? e.message : 'Could not send. Try again.');
     } finally {
       setSending(false);
@@ -58,9 +61,11 @@ export default function ThreadScreen() {
 
   async function onStop() {
     setError(null);
+    haptic.stop();
     try {
       await interrupt({ token: session.token, threadId });
     } catch (e) {
+      haptic.error();
       setError(e instanceof Error ? e.message : 'Could not stop the thread.');
     }
   }
@@ -94,9 +99,9 @@ export default function ThreadScreen() {
       <View style={styles.composer}>
         <AddPhotosButton onPress={photos.choose} disabled={sending || photos.full} />
         {running ? (
-          <Pressable accessibilityRole="button" style={styles.stop} onPress={onStop}>
+          <PressableScale accessibilityRole="button" style={styles.stop} onPress={onStop}>
             <Text style={styles.stopText}>Stop</Text>
-          </Pressable>
+          </PressableScale>
         ) : null}
         <TextInput
           style={styles.input}
@@ -107,14 +112,14 @@ export default function ThreadScreen() {
           multiline
           editable={!sending}
         />
-        <Pressable
+        <PressableScale
           accessibilityRole="button"
           style={[styles.send, !canSend && styles.disabled]}
           onPress={onSend}
           disabled={!canSend}
         >
           <Text style={styles.sendText}>Send</Text>
-        </Pressable>
+        </PressableScale>
       </View>
     </KeyboardView>
   );

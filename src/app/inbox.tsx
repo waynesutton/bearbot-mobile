@@ -1,7 +1,8 @@
 // Inbox: your threads, live from the Mac's mirror. Threads that need you come first.
 // In the bot view, a row of projects sits on top and the list shows the picked project's threads.
 import { useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { LinearTransition } from 'react-native-reanimated';
 import { Stack, router } from 'expo-router';
 import { useQuery } from 'convex/react';
 import { phoneProjects, phoneProjectThreads, phoneThreads } from '../lib/api';
@@ -10,7 +11,11 @@ import { useUiStyle } from '../lib/ui-style';
 import { BotProjectHeader, BotStrip, projectKey } from '../components/BotStrip';
 import { ThreadItem } from '../components/ThreadItem';
 import { Icon } from '../components/Icon';
+import { PressableScale } from '../components/PressableScale';
+import { EASE_IN_OUT_FN } from '../lib/motion';
 import { theme, space } from '../lib/theme';
+
+const rowMove = LinearTransition.duration(220).easing(EASE_IN_OUT_FN);
 
 export default function InboxScreen() {
   const session = usePairedSession();
@@ -49,7 +54,7 @@ export default function InboxScreen() {
               <Pressable accessibilityRole="link" onPress={() => router.push('/settings')}>
                 <Text style={styles.headerLink}>Settings</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityLabel="New thread" hitSlop={8} onPress={() => router.push('/new-thread')}>
+              <PressableScale accessibilityRole="button" accessibilityLabel="New thread" hitSlop={12} onPress={() => router.push('/new-thread')}>
                 <Icon
                   name="square.and.pencil"
                   size={22}
@@ -60,7 +65,7 @@ export default function InboxScreen() {
                     </View>
                   }
                 />
-              </Pressable>
+              </PressableScale>
             </View>
           ),
         }}
@@ -74,9 +79,12 @@ export default function InboxScreen() {
       {source === undefined ? (
         <Text style={styles.empty}>Loading threads</Text>
       ) : (
-        <FlatList
+        <Animated.FlatList
           data={sorted}
           keyExtractor={(t) => t.threadId}
+          // A thread that moves (it needs you now, or just got a reply) slides
+          // to its new place instead of jumping, so you can follow it.
+          itemLayoutAnimation={rowMove}
           contentContainerStyle={sorted.length ? undefined : styles.emptyWrap}
           ListEmptyComponent={
             <Text style={styles.empty}>{project ? 'No threads in this project yet.' : 'No threads yet. Tap the new thread button at the top to start one.'}</Text>

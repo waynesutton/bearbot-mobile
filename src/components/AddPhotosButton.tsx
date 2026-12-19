@@ -1,5 +1,6 @@
 // The photo button next to a message box. Hidden on builds without the photo picker.
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import { PressableScale } from './PressableScale';
 import { photosAvailable } from '../lib/picker';
 import { theme, radius } from '../lib/theme';
 import { Icon } from './Icon';
@@ -7,9 +8,9 @@ import { Icon } from './Icon';
 export function AddPhotosButton({ onPress, disabled }: { onPress: () => void; disabled: boolean }) {
   if (!photosAvailable) return null;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Add photos" style={[styles.add, disabled && styles.disabled]} onPress={onPress} disabled={disabled}>
+    <PressableScale accessibilityRole="button" accessibilityLabel="Add photos" style={[styles.add, disabled && styles.disabled]} onPress={onPress} disabled={disabled}>
       <Icon name="photo.badge.plus" size={22} color={theme.ink} fallback={<Text style={styles.plus}>+</Text>} />
-    </Pressable>
+    </PressableScale>
   );
 }
 

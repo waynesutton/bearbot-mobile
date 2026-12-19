@@ -1,10 +1,12 @@
 // Start a new thread on a cloud machine (Fly, InstaBox, etc.) right from the phone.
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { PressableScale } from '../components/PressableScale';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useAction, useQuery } from 'convex/react';
 import { phoneCloudChoices, phoneStartCloudThread } from '../lib/api';
 import { usePairedSession } from '../lib/session';
+import { haptic } from '../lib/motion';
 import { theme, radius, space } from '../lib/theme';
 
 export default function CloudNewScreen() {
@@ -43,8 +45,10 @@ export default function CloudNewScreen() {
         text: text.trim(),
       });
       // Replace this screen with the new thread so Back returns to Runners.
+      haptic.success();
       router.replace(`/thread/${encodeURIComponent(result.threadId)}`);
     } catch (e) {
+      haptic.error();
       setError(e instanceof Error ? e.message : 'Could not start the cloud thread. Try again.');
     } finally {
       setStarting(false);
@@ -68,9 +72,9 @@ export default function CloudNewScreen() {
           {cloud.services.map((s) => {
             const on = s.serviceId === serviceId;
             return (
-              <Pressable key={s.serviceId} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[styles.chip, on && styles.chipOn]} onPress={() => setPickedServiceId(s.serviceId)}>
+              <PressableScale key={s.serviceId} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[styles.chip, on && styles.chipOn]} onPress={() => setPickedServiceId(s.serviceId)}>
                 <Text style={[styles.chipText, on && styles.chipTextOn]}>{s.name}</Text>
-              </Pressable>
+              </PressableScale>
             );
           })}
         </View>
@@ -80,7 +84,7 @@ export default function CloudNewScreen() {
           {cloud.repos.map((r) => {
             const on = r.repoId === repoId;
             return (
-              <Pressable key={r.repoId} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[styles.row, on && styles.rowOn]} onPress={() => setPickedRepoId(r.repoId)}>
+              <PressableScale key={r.repoId} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[styles.row, on && styles.rowOn]} onPress={() => setPickedRepoId(r.repoId)}>
                 <View style={styles.rowText}>
                   <Text style={styles.rowTitle} numberOfLines={1}>
                     {r.label}
@@ -91,7 +95,7 @@ export default function CloudNewScreen() {
                   </Text>
                 </View>
                 <View style={[styles.radio, on && styles.radioOn]} />
-              </Pressable>
+              </PressableScale>
             );
           })}
         </View>
@@ -103,9 +107,9 @@ export default function CloudNewScreen() {
               {cloud.logins.map((l) => {
                 const on = l === login;
                 return (
-                  <Pressable key={l} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[styles.chip, on && styles.chipOn]} onPress={() => setPickedLogin(l)}>
+                  <PressableScale key={l} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[styles.chip, on && styles.chipOn]} onPress={() => setPickedLogin(l)}>
                     <Text style={[styles.chipText, on && styles.chipTextOn]}>{l}</Text>
-                  </Pressable>
+                  </PressableScale>
                 );
               })}
             </View>
@@ -125,9 +129,9 @@ export default function CloudNewScreen() {
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
-        <Pressable accessibilityRole="button" style={[styles.start, !canStart && styles.disabled]} onPress={onStart} disabled={!canStart}>
+        <PressableScale accessibilityRole="button" style={[styles.start, !canStart && styles.disabled]} onPress={onStart} disabled={!canStart}>
           {starting ? <ActivityIndicator color={theme.inverseInk} /> : <Text style={styles.startText}>Start cloud thread</Text>}
-        </Pressable>
+        </PressableScale>
       </ScrollView>
     </View>
   );

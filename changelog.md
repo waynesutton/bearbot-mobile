@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.0
+
+- Motion and haptics following the animate-expo skill (aiforui.dev/skills/animate-expo). Everything runs on Reanimated 4 and expo-haptics, which were already in the build, so this ships over the air.
+- Press feedback: buttons and cards dip to 97% in 120ms on press (`PressableScale`). With Reduce Motion on they dim instead.
+- Photo tray: picked photos fade in, removed ones fade out, and the rest slide over to close the gap.
+- Inbox: a thread that changes place (needs you, or new activity) slides to its new spot instead of jumping.
+- Haptics, one per moment: a tick when you pick a project or a runner, a firm tap on Stop, success when a thread opens or the phone pairs, and an error buzz when a send, upload or start fails.
+- Left alone on purpose: screen transitions (native iOS), message bubbles (they arrive dozens of times a day), and the keyboard lift.
+
 ## 1.5.0
 
 - Photos on a new thread. The new thread screen has the same photo button as the thread composer, and the photos go with the first message (`images` on `phone:create`).

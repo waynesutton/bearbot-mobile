@@ -15,6 +15,8 @@
 | `src/app/new-thread.tsx` | New thread: pick a Mac or a cloud machine, write the task, and open the thread when it starts. |
 | `src/lib/runners.ts` | Online check and which Mac a new thread goes to by default. |
 | `src/lib/runners.test.ts` | Tests for the default Mac choice. |
+| `src/lib/motion.ts` | Shared easing curves, press timing and the app's haptic moments. |
+| `src/components/PressableScale.tsx` | A button that dips to 97% on press, or dims with Reduce Motion on. |
 | `src/components/Icon.tsx` | iPhone system icons (SF Symbols), with a drawn fallback on builds without them. |
 | `src/components/AddPhotosButton.tsx` | The photo button next to a message box. |
 | `src/lib/use-photos.ts` | Picks, uploads and removes photos for the next message. |

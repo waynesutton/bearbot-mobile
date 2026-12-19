@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useSession } from '../lib/session';
 import { parsePairingText } from '../lib/pairing';
+import { haptic } from '../lib/motion';
 import { theme, radius, space } from '../lib/theme';
 
 const HOW_TO = 'On your Mac, open Threadbear Settings, go to Phone and browser, and show the pairing code.';
@@ -33,7 +34,9 @@ export default function PairScreen() {
     setError(null);
     try {
       await pair(pairing);
+      haptic.success();
     } catch (e) {
+      haptic.error();
       // A code that fails is used up, so a new one is needed from the Mac.
       setError(e instanceof Error ? `${e.message} Show a new code on your Mac and try again.` : 'Pairing failed. Show a new code on your Mac.');
     } finally {

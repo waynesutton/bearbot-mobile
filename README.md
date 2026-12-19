@@ -10,6 +10,7 @@ Your own iPhone app for Threadbear. It pairs with your Mac's Threadbear backend 
 - Layout in Settings: Classic (one list) or Bot view (a row of projects, each with its own threads).
 - Thread view with live messages, Send, and Stop while the agent runs.
 - Photos in messages: tap + in the composer to pick up to 6 from your library or take one with the camera. Each uploads as soon as you pick it.
+- Light motion and haptics: buttons respond to a press, photos and inbox rows move into place, and a tap of feedback when a thread starts or something fails. Reduce Motion is respected.
 - Runners screen with online status for each Mac, plus your cloud machines (Fly, InstaBox) with a button to start a cloud thread from the phone.
 - Settings with the server, backend API version, and sign out.
 
