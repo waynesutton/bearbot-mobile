@@ -1,11 +1,11 @@
-// The bot view's home: every project as a bot in a three-column grid, plus a
+// The bot view's home: every project as a bot in a grid or list, plus a
 // "No project" bot for threads that aren't in one. Tapping a bot opens its threads.
 import { FlatList, Image, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import type { ProjectRow, ThreadRow } from '../lib/api';
 import { PressableScale } from './PressableScale';
 import { useProjectMenu } from './ProjectMenu';
-import { theme, radius, space, timeAgo } from '../lib/theme';
+import { theme, radius, space } from '../lib/theme';
 
 // The id the project screen uses for threads that are in no project.
 export const NO_PROJECT = 'none';
@@ -24,7 +24,7 @@ type Tile = {
   id: string;
 };
 
-export function BotGrid({ projects, threads, bottomSpace = 0, topSpace = 0 }: { projects: ProjectRow[] | undefined; threads: ThreadRow[] | undefined; bottomSpace?: number; topSpace?: number }) {
+export function BotGrid({ projects, threads, list = false, bottomSpace = 0, topSpace = 0 }: { list?: boolean; projects: ProjectRow[] | undefined; threads: ThreadRow[] | undefined; bottomSpace?: number; topSpace?: number }) {
   if (projects === undefined || threads === undefined) return <Text style={styles.empty}>Loading projects</Text>;
 
   // A project id can repeat across runners, so count per runner and id.
@@ -48,19 +48,20 @@ export function BotGrid({ projects, threads, bottomSpace = 0, topSpace = 0 }: { 
 
   return (
     <FlatList
+      key={list ? 'list' : 'grid'}
       data={tiles}
       keyExtractor={(t) => t.key}
-      numColumns={3}
-      contentContainerStyle={tiles.length ? [styles.grid, { paddingTop: topSpace, paddingBottom: space.lg + bottomSpace }] : styles.emptyWrap}
-      columnWrapperStyle={styles.gridRow}
+      numColumns={list ? 1 : 3}
+      contentContainerStyle={tiles.length ? [styles.grid, list && styles.list, { paddingTop: topSpace, paddingBottom: space.lg + bottomSpace }] : styles.emptyWrap}
+      columnWrapperStyle={list ? undefined : styles.gridRow}
       ListEmptyComponent={<Text style={styles.empty}>No projects yet. Start a thread with the new thread button at the top.</Text>}
-      renderItem={({ item }) => <Bot tile={item} />}
+      renderItem={({ item }) => <Bot list={list} tile={item} />}
     />
   );
 }
 
 // The round bot: the project's picture when it has one, otherwise its first letter.
-function Bot({ tile }: { tile: Tile }) {
+function Bot({ tile, list }: { tile: Tile; list: boolean }) {
   const loose = tile.id === NO_PROJECT;
   const glyph = (tile.title.trim().charAt(0) || '?').toUpperCase();
   const openMenu = useProjectMenu();
@@ -68,7 +69,7 @@ function Bot({ tile }: { tile: Tile }) {
     <PressableScale
       accessibilityRole="button"
       accessibilityLabel={tile.needsYou ? `${tile.title}, ${tile.needsYou} need you` : tile.title}
-      style={styles.bot}
+      style={list ? styles.row : styles.bot}
       // Hold a bot for its menu. The No project bot has none.
       onLongPress={tile.runnerId ? () => openMenu({ id: tile.id, runnerId: tile.runnerId!, title: tile.title }) : undefined}
       onPress={() =>
@@ -76,8 +77,8 @@ function Bot({ tile }: { tile: Tile }) {
       }
     >
       <View>
-        <View style={[styles.avatar, loose && styles.avatarLoose]}>
-          {tile.imageUrl ? <Image source={{ uri: tile.imageUrl }} style={styles.avatarImage} /> : <Text style={[styles.avatarText, loose && styles.avatarTextLoose]}>{loose ? '···' : glyph}</Text>}
+        <View style={[styles.avatar, list && styles.small, loose && styles.avatarLoose]}>
+          {tile.imageUrl ? <Image source={{ uri: tile.imageUrl }} style={list ? styles.small : styles.avatarImage} /> : <Text style={[styles.avatarText, list && styles.smallText, loose && styles.avatarTextLoose]}>{loose ? '···' : glyph}</Text>}
         </View>
         {tile.needsYou ? (
           <View style={styles.badge}>
@@ -85,23 +86,10 @@ function Bot({ tile }: { tile: Tile }) {
           </View>
         ) : null}
       </View>
-      <Text style={styles.botName} numberOfLines={1}>
+      <Text style={list ? styles.rowName : styles.botName} numberOfLines={list ? 2 : 1}>
         {tile.title}
       </Text>
     </PressableScale>
-  );
-}
-
-// Title and activity for a project, above its threads.
-export function BotProjectHeader({ project }: { project: ProjectRow }) {
-  const last = project.lastActivityAt ?? project.updatedAt;
-  const count = project.threadCount;
-  return (
-    <View style={styles.header}>
-      <Text style={styles.headerMeta}>
-        {count} {count === 1 ? 'thread' : 'threads'}  ·  Last activity {timeAgo(last)}
-      </Text>
-    </View>
   );
 }
 
@@ -109,6 +97,11 @@ const AVATAR = 76;
 
 const styles = StyleSheet.create({
   grid: { paddingHorizontal: space.sm, paddingTop: space.lg, paddingBottom: space.lg, gap: space.lg },
+  list: { gap: 0, paddingHorizontal: space.md },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
+  rowName: { flex: 1, fontSize: 17, fontWeight: '500', color: theme.ink },
+  small: { width: 44, height: 44, borderRadius: 22 },
+  smallText: { fontSize: 18 },
   gridRow: { justifyContent: 'flex-start' },
   empty: { color: theme.muted, textAlign: 'center', padding: space.lg, fontSize: 15 },
   emptyWrap: { flexGrow: 1, justifyContent: 'center' },
@@ -143,6 +136,4 @@ const styles = StyleSheet.create({
   },
   badgeText: { color: theme.inverseInk, fontSize: 12, fontWeight: '700' },
   botName: { fontSize: 14, color: theme.ink, textAlign: 'center' },
-  header: { paddingHorizontal: space.md, paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.line },
-  headerMeta: { fontSize: 13, color: theme.muted },
 });

@@ -1,4 +1,4 @@
-// The inbox's look: the classic list, or the bot view with a grid of projects.
+// The inbox's look: the classic list, or the bot view with projects.
 // Saved in the Keychain beside the session. expo-secure-store is already in the
 // app, so this needs no new native module.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -9,7 +9,11 @@ export type UiStyle = 'classic' | 'bot';
 // Keychain key. Versioned like the session key, so a new layout can read it safely.
 const UI_STYLE_KEY = 'bearbot.ui.v1';
 
+const LIST_KEY = 'bearbot.projectList.v1';
+
 type UiStyleValue = {
+  projectList: boolean;
+  setProjectList: (list: boolean) => void;
   style: UiStyle;
   setStyle: (next: UiStyle) => void;
 };
@@ -17,6 +21,7 @@ type UiStyleValue = {
 const UiStyleContext = createContext<UiStyleValue | null>(null);
 
 export function UiStyleProvider({ children }: { children: ReactNode }) {
+  const [projectList, setList] = useState(false);
   const [style, setStyleState] = useState<UiStyle>('classic');
   // False until the saved choice is read, so the inbox never flashes the wrong look.
   const [ready, setReady] = useState(false);
@@ -26,8 +31,9 @@ export function UiStyleProvider({ children }: { children: ReactNode }) {
       try {
         const raw = await SecureStore.getItemAsync(UI_STYLE_KEY);
         if (raw === 'classic' || raw === 'bot') setStyleState(raw);
+        setList((await SecureStore.getItemAsync(LIST_KEY)) === 'list');
       } catch {
-        // An unreadable choice falls back to the classic list.
+        // Keep defaults for unreadable preferences.
       } finally {
         setReady(true);
       }
@@ -41,7 +47,12 @@ export function UiStyleProvider({ children }: { children: ReactNode }) {
     SecureStore.setItemAsync(UI_STYLE_KEY, next).catch(() => {});
   }, []);
 
-  const value = useMemo(() => ({ style, setStyle }), [style, setStyle]);
+  const setProjectList = useCallback((list: boolean) => {
+    setList(list);
+    SecureStore.setItemAsync(LIST_KEY, list ? 'list' : 'grid').catch(() => {});
+  }, []);
+
+  const value = useMemo(() => ({ style, setStyle, projectList, setProjectList }), [style, setStyle, projectList, setProjectList]);
 
   if (!ready) return null;
   return <UiStyleContext.Provider value={value}>{children}</UiStyleContext.Provider>;

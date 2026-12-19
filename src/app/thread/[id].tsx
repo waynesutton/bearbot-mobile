@@ -1,3 +1,4 @@
+import { ThreadMentions } from '../../components/ThreadMentions';
 // One thread: the newest messages, a composer with photos, and Stop while the agent runs.
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -25,6 +26,7 @@ import { Icon } from '../../components/Icon';
 import { theme, radius, space } from '../../lib/theme';
 
 export default function ThreadScreen() {
+  const [caret, setCaret] = useState<number>();
   const session = usePairedSession();
   const { id } = useLocalSearchParams<{ id: string }>();
   const threadId = String(id);
@@ -216,9 +218,11 @@ export default function ThreadScreen() {
       <PhotoTray photos={photos.photos} onRemove={photos.remove} />
 
       {/* One capsule holds the photo button, the message and the round buttons. */}
-      <View style={styles.composer}>
+      <ThreadMentions caret={caret} token={session.token} value={draft} onChange={setDraft} current={id} />
+        <View style={styles.composer}>
         <AddPhotosButton onLibrary={photos.library} onCamera={photos.camera} onScan={photos.scan} onFiles={photos.files} disabled={sending || photos.full} />
         <TextInput
+            onSelectionChange={event => setCaret(event.nativeEvent.selection.end)}
           style={styles.input}
           value={draft}
           onChangeText={setDraft}
@@ -256,7 +260,10 @@ function Bubble({ message }: { message: ThreadMessage }) {
     <View style={[styles.bubbleRow, mine ? styles.rowEnd : styles.rowStart]}>
       <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]}>
         {/* Your own words show as you typed them. The agent's replies are formatted. */}
-        {mine ? <Text style={[styles.bubbleText, styles.bubbleTextMine]}>{message.text}</Text> : <Markdown text={message.text} />}
+        {mine ? <Text style={[styles.bubbleText, styles.bubbleTextMine]}>{message.text.split(/(\[[^\]\n]+\]\(thread:[\w-]+\))/g).map((part, i) => {
+          const link = /^\[([^\]]+)\]\(thread:([\w-]+)\)$/.exec(part);
+          return link ? <Text key={i} accessibilityRole="link" style={{ textDecorationLine: 'underline' }} onPress={() => router.push({ pathname: '/thread/[id]', params: { id: link[2] } })}>#{link[1]}</Text> : part;
+        })}</Text> : <Markdown text={message.text} />}
       </View>
     </View>
   );

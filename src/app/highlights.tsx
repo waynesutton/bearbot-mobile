@@ -9,7 +9,7 @@ import { usePairedSession } from '../lib/session';
 import { PressableScale } from '../components/PressableScale';
 import { costLabel, shortFolder } from '../lib/thread-menu';
 import { modelTitle } from '../lib/models';
-import { theme, radius, space } from '../lib/theme';
+import { theme, space } from '../lib/theme';
 
 export default function HighlightsScreen() {
   const session = usePairedSession();
@@ -43,7 +43,7 @@ export default function HighlightsScreen() {
       ) : null}
 
       {tasks.length ? (
-        <Section label={`Task list  ·  ${done} of ${tasks.length} completed`}>
+        <Section label={open.length ? `Task list  ·  ${done} of ${tasks.length} completed` : 'Task list'}>
           {open.map((x) => (
             <View key={x.id} style={styles.line}>
               <View style={[styles.box, x.status === 'blocked' && styles.boxBlocked]} />
@@ -53,7 +53,7 @@ export default function HighlightsScreen() {
               </Text>
             </View>
           ))}
-          {done ? <Text style={styles.note}>{open.length ? `${done} completed` : 'All completed'}</Text> : null}
+          {!open.length ? <Text style={styles.text}>{done === 1 ? 'Task completed' : `All ${done} tasks completed`}</Text> : null}
         </Section>
       ) : null}
 
@@ -125,27 +125,27 @@ export default function HighlightsScreen() {
 function Section({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <View style={styles.group}>
-      <Text style={styles.label}>{label}</Text>
-      <View style={styles.card}>{children}</View>
+      <Text accessibilityRole="header" style={styles.label}>{label}</Text>
+      <View style={styles.body}>{children}</View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: theme.bg },
-  content: { padding: space.md, gap: space.md, paddingBottom: space.lg * 2 },
-  title: { fontSize: 22, lineHeight: 28, fontWeight: '600', color: theme.ink, letterSpacing: -0.3 },
-  group: { gap: space.xs },
-  label: { fontSize: 13, fontWeight: '600', color: theme.muted, marginLeft: space.xs },
-  card: { backgroundColor: theme.surface, borderRadius: radius.md, padding: space.md, gap: space.sm },
-  text: { flex: 1, fontSize: 15, lineHeight: 21, color: theme.ink },
+  content: { padding: space.md, gap: space.lg, paddingBottom: space.lg * 2 },
+  title: { fontSize: 24, lineHeight: 30, fontWeight: '600', color: theme.ink, letterSpacing: -0.3 },
+  group: { gap: space.sm },
+  label: { fontSize: 17, lineHeight: 22, fontWeight: '600', color: theme.ink },
+  body: { gap: space.sm },
+  text: { flexShrink: 1, fontSize: 16, lineHeight: 23, color: theme.ink },
   note: { fontSize: 13, lineHeight: 18, color: theme.muted },
   line: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   bullet: { fontSize: 15, lineHeight: 21, color: theme.muted },
   box: { width: 14, height: 14, marginTop: 3, borderRadius: 4, borderWidth: 1.5, borderColor: theme.ink },
   boxBlocked: { borderColor: theme.danger },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  row: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   rowText: { flexShrink: 1, fontSize: 15, fontWeight: '500', color: theme.ink },
   rowArrow: { fontSize: 16, color: theme.muted },
-  muted: { color: theme.muted, fontSize: 13, lineHeight: 18, paddingHorizontal: space.xs },
+  muted: { color: theme.muted, fontSize: 13, lineHeight: 18 },
 });

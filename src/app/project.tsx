@@ -1,16 +1,17 @@
 // One project's threads, opened from a bot in the bot view. The "No project"
 // bot opens the inbox threads that aren't in any project.
 import { StyleSheet, Text, View } from 'react-native';
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from 'convex/react';
 import { phoneProjects, phoneProjectThreads, phoneThreads } from '../lib/api';
 import { usePairedSession } from '../lib/session';
-import { BotProjectHeader, NO_PROJECT, inNoProject } from '../components/BotGrid';
+import { NO_PROJECT, inNoProject } from '../components/BotGrid';
 import { ThreadList } from '../components/ThreadList';
+import { Icon } from '../components/Icon';
 import { ProjectMenuButton } from '../components/ProjectMenu';
 import { PressableScale } from '../components/PressableScale';
-import { theme, radius, space } from '../lib/theme';
+import { theme, radius, space, timeAgo } from '../lib/theme';
 
 export default function ProjectScreen() {
   const session = usePairedSession();
@@ -29,19 +30,30 @@ export default function ProjectScreen() {
   // The backend lists a project's archived threads too. Leave them out, so an archived row goes away.
   const threads = loose ? inbox?.filter(inNoProject) : projectThreads?.filter((t) => !t.archivedAt);
 
+  const title = project?.title ?? params.title ?? (loose ? 'No project' : 'Project');
+
   return (
     <View style={styles.wrap}>
-      <Stack.Screen
-        options={{
-          title: params.title ? String(params.title) : loose ? 'No project' : 'Project',
-          headerRight: loose || !runnerId ? undefined : () => <ProjectMenuButton project={{ id, runnerId, title: project?.title ?? String(params.title ?? 'Project') }} />,
-        }}
-      />
+      <View style={[styles.header, { paddingTop: insets.top + space.xs }]}>
+        <PressableScale accessibilityRole="button" accessibilityLabel="Back" style={styles.action} onPress={() => router.back()}>
+          <Icon name="chevron.left" size={20} color={theme.ink} fallback={<Text style={styles.arrow}>‹</Text>} />
+        </PressableScale>
+        <View style={styles.heading}>
+          <Text accessibilityRole="header" numberOfLines={2} style={styles.title}>{title}</Text>
+          {project && (
+            <Text style={styles.meta}>
+              {project.threadCount} {project.threadCount === 1 ? 'thread' : 'threads'}  ·  Last activity {timeAgo(project.lastActivityAt ?? project.updatedAt)}
+            </Text>
+          )}
+        </View>
+        <View style={styles.action}>
+          {!loose && runnerId && <ProjectMenuButton project={{ id, runnerId, title }} />}
+        </View>
+      </View>
       <ThreadList
         threads={threads}
         swipeToken={session.token}
         bottomSpace={88}
-        header={project ? <BotProjectHeader project={project} /> : undefined}
         empty={loose ? 'Every thread is in a project.' : 'No threads in this project yet.'}
       />
       {/* Starts a thread in this project. From "No project" it opens with no project picked. */}
@@ -60,6 +72,12 @@ export default function ProjectScreen() {
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: theme.bg },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm, paddingBottom: space.sm },
+  action: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  arrow: { fontSize: 30, color: theme.ink },
+  heading: { flex: 1, gap: 3 },
+  title: { textAlign: 'center', fontSize: 17, fontWeight: '600', color: theme.ink },
+  meta: { textAlign: 'center', fontSize: 13, color: theme.muted },
   fab: {
     position: 'absolute',
     right: space.md,

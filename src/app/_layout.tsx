@@ -45,9 +45,9 @@ function AppStack({ onSignOut }: { onSignOut: () => Promise<void> }) {
         <Stack.Screen name="pair" options={{ title: 'Pair with your Mac', headerBackVisible: false }} />
         <Stack.Screen name="inbox" options={{ title: 'Bearbot', headerShown: false }} />
         {/* iOS 26 lets a swipe right anywhere go back, which took the row's swipe to hibernate. Here, back is from the left edge only. */}
-        <Stack.Screen name="project" options={{ title: 'Project', fullScreenGestureEnabled: false }} />
-        <Stack.Screen name="project-info" options={{ title: 'Highlights', headerShadowVisible: false }} />
-        <Stack.Screen name="highlights" options={{ title: 'Highlights', headerShadowVisible: false }} />
+        <Stack.Screen name="project" options={{ title: 'Project', headerShown: false, fullScreenGestureEnabled: false }} />
+        <Stack.Screen name="project-info" options={{ title: 'Highlights', headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }} />
+        <Stack.Screen name="highlights" options={{ title: 'Highlights', headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false }} />
         <Stack.Screen name="tasks" options={{ title: 'Tasks', headerShadowVisible: false }} />
         <Stack.Screen name="task" options={{ title: 'Task', headerShadowVisible: false }} />
         <Stack.Screen name="thread/[id]" options={{ title: 'Thread', headerShown: false }} />

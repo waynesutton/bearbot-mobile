@@ -1,3 +1,4 @@
+import { ThreadMentions } from '../components/ThreadMentions';
 // Start a new thread: pick a Mac (or go to a cloud machine) and, if you like, a
 // project, say what to do, and open the thread once that Mac has made it.
 import { useEffect, useState } from 'react';
@@ -19,6 +20,7 @@ import { PhotoTray } from '../components/PhotoTray';
 import { theme, radius, space } from '../lib/theme';
 
 export default function NewThreadScreen() {
+  const [caret, setCaret] = useState<number>();
   const session = usePairedSession();
   const runners = useQuery(phoneRunners, { token: session.token });
   const cloud = useQuery(phoneCloudChoices, { token: session.token });
@@ -235,7 +237,9 @@ export default function NewThreadScreen() {
 
         {/* One card holds the task, its photos, and the buttons. */}
         <View style={styles.card}>
-          <TextInput
+          <ThreadMentions caret={caret} token={session.token} value={text} onChange={setText} />
+        <TextInput
+            onSelectionChange={event => setCaret(event.nativeEvent.selection.end)}
             style={styles.input}
             value={text}
             onChangeText={setText}

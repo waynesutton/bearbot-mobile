@@ -1,5 +1,5 @@
 // Inbox: your threads, live from the Mac's mirror. Threads that need you come first.
-// In the bot view, the screen is a grid of projects instead, and each one opens its own threads.
+// In the bot view, the screen is a grid or list of projects instead, and each one opens its own threads.
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Image, Keyboard, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -9,6 +9,7 @@ import { useQuery } from 'convex/react';
 import { phoneProjects, phoneThreads } from '../lib/api';
 import { usePairedSession } from '../lib/session';
 import { useUiStyle } from '../lib/ui-style';
+import { HomeShortcuts } from '../components/HomeShortcuts';
 import { BotGrid } from '../components/BotGrid';
 import { ThreadList } from '../components/ThreadList';
 import { SearchResults } from '../components/SearchResults';
@@ -19,11 +20,11 @@ import { theme, radius, space } from '../lib/theme';
 
 export default function InboxScreen() {
   const session = usePairedSession();
-  const { style } = useUiStyle();
+  const { style, projectList, setProjectList } = useUiStyle();
   const bot = style === 'bot';
   const insets = useSafeAreaInsets();
   // Room for the top bar the lists scroll under.
-  const top = insets.top + space.xs + LOGO + space.sm;
+  const top = insets.top + space.xs + (bot ? 44 : LOGO) + space.sm;
 
   // Search starts as a round button at the bottom left and opens into a bar to type in.
   const window = useWindowDimensions();
@@ -62,16 +63,19 @@ export default function InboxScreen() {
     token: session.token,
     view: 'inbox',
   });
-  // Projects are only asked for in the bot view, so the classic list makes no extra calls.
-  const projects = useQuery(phoneProjects, bot ? { token: session.token } : 'skip');
+  const sleeping = useQuery(phoneThreads, { token: session.token, view: 'hibernating' });
+  const archived = useQuery(phoneThreads, { token: session.token, view: 'den' });
+  const projects = useQuery(phoneProjects, { token: session.token });
 
   return (
     <View style={styles.wrap}>
       {/* The lists run the full height and scroll under the top bar. */}
+      <View style={{ height: top, flexShrink: 0 }} />
+      <HomeShortcuts projects={projects ?? []} threads={[...(threads ?? []), ...(sleeping ?? []), ...(archived ?? [])]} />
       {bot ? (
-        <BotGrid projects={projects} threads={threads} topSpace={top} bottomSpace={FAB + space.lg * 2} />
+        <BotGrid list={projectList} projects={projects} threads={threads} topSpace={0} bottomSpace={FAB + space.lg * 2} />
       ) : (
-        <ThreadList threads={threads} topSpace={top} bottomSpace={FAB + space.lg * 2} empty="No threads yet. Tap the new thread button at the top to start one." />
+        <ThreadList threads={threads} topSpace={0} bottomSpace={FAB + space.lg * 2} empty="No threads yet. Tap the new thread button at the top to start one." />
       )}
       {/* The top bar has no background: the app's icon on the left, the buttons on the right. */}
       {searching ? null : (
@@ -80,6 +84,24 @@ export default function InboxScreen() {
             <Image source={require('../../assets/icon.png')} style={styles.logo} />
           </View>
           <View style={styles.headerButtons}>
+            {bot && (
+              <PressableScale
+                accessibilityRole="button"
+                accessibilityLabel={projectList ? 'Show project grid' : 'Show project list'}
+                style={styles.layoutButton}
+                onPress={() => {
+                  haptic.select();
+                  setProjectList(!projectList);
+                }}
+              >
+                <Icon
+                  name={projectList ? 'square.grid.2x2' : 'list.bullet'}
+                  size={22}
+                  color={theme.ink}
+                  fallback={<Text style={{ color: theme.ink, fontSize: 24 }}>{projectList ? '⊞' : '☰'}</Text>}
+                />
+              </PressableScale>
+            )}
             <PressableScale accessibilityRole="button" style={styles.tasks} onPress={() => router.push('/tasks')}>
               <Text style={styles.tasksText}>Tasks</Text>
             </PressableScale>
@@ -292,6 +314,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.ink,
     transform: [{ rotate: '45deg' }],
   },
+  layoutButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   headerButtons: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   // The buttons float over the list, so each has its own backing and a light shadow.
   tasks: {

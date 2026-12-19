@@ -1,3 +1,4 @@
+import { ThreadMentions } from '../components/ThreadMentions';
 // Start a new thread on a cloud machine (Fly, InstaBox, etc.) right from the phone.
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -10,6 +11,7 @@ import { haptic } from '../lib/motion';
 import { theme, radius, space } from '../lib/theme';
 
 export default function CloudNewScreen() {
+  const [caret, setCaret] = useState<number>();
   const session = usePairedSession();
   const params = useLocalSearchParams<{ serviceId?: string }>();
   const cloud = useQuery(phoneCloudChoices, { token: session.token });
@@ -117,7 +119,9 @@ export default function CloudNewScreen() {
         ) : null}
 
         <Text style={styles.label}>What should it do?</Text>
+        <ThreadMentions caret={caret} token={session.token} value={text} onChange={setText} />
         <TextInput
+            onSelectionChange={event => setCaret(event.nativeEvent.selection.end)}
           style={styles.input}
           value={text}
           onChangeText={setText}
