@@ -1,6 +1,6 @@
 {
   "name": "bearbot-mobile",
-  "version": "1.13.0",
+  "version": "1.13.1",
   "main": "expo-router/entry",
   "dependencies": {
     "convex": "^1.51.2",

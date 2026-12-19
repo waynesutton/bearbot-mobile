@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.1
+
+- Fix: swiping a thread right in a project went back a screen instead of hibernating. On iOS 26 and later a swipe right anywhere goes back. Inside a project, back is now a swipe from the left edge only, so the row gets the swipe.
+
 ## 1.13.0
 
 - Swipe a thread inside a project: left archives it, right hibernates it (2 hours, tomorrow at 9, a week, or until you message it). Swiping right on a hibernating thread wakes it. The row follows your finger, and finishes on distance or a flick.
