@@ -7,7 +7,7 @@ Your own iPhone app for Threadbear. It pairs with your Mac's Threadbear backend 
 - Pair the iPhone with your Mac by scanning the QR code or pasting the pairing text.
 - Inbox of your threads, with the ones that need you first.
 - New thread from the phone: tap the compose button in the inbox, pick the Mac (or a cloud machine), say what to do, and add photos if you like.
-- Layout in Settings: Classic (one list) or Bot view (a row of projects, each with its own threads).
+- Layout in Settings: Classic (one list) or Bot view (a grid of projects that each open their own threads, plus No project for the rest).
 - Thread view with live messages, Send, and Stop while the agent runs.
 - Photos in messages: tap + in the composer to pick up to 6 from your library or take one with the camera. Each uploads as soon as you pick it.
 - Light motion and haptics: buttons respond to a press, photos and inbox rows move into place, and a tap of feedback when a thread starts or something fails. Reduce Motion is respected.

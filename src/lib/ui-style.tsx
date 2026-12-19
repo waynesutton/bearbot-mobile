@@ -1,4 +1,4 @@
-// The inbox's look: the classic list, or the bot view with a row of projects.
+// The inbox's look: the classic list, or the bot view with a grid of projects.
 // Saved in the Keychain beside the session. expo-secure-store is already in the
 // app, so this needs no new native module.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';

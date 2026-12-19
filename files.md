@@ -10,7 +10,8 @@
 | `src/app/_layout.tsx` | Root layout: session provider, error boundary, and the screen stack. |
 | `src/app/index.tsx` | Launch screen: paired goes to Inbox, unpaired goes to Pair. |
 | `src/app/pair.tsx` | Pairing: scan the Mac's QR code or paste its text. |
-| `src/app/inbox.tsx` | Inbox of threads, with needs-you threads first. In the bot view, adds the project row and the picked project's threads. |
+| `src/app/inbox.tsx` | Inbox of threads, with needs-you threads first. In the bot view, shows the grid of projects instead. |
+| `src/app/project.tsx` | One project's threads, opened from the bot view. Also shows the threads in no project. |
 | `src/app/thread/[id].tsx` | One thread: live messages, photos, Send, and Stop. |
 | `src/app/new-thread.tsx` | New thread: pick a Mac or a cloud machine, write the task, and open the thread when it starts. |
 | `src/lib/runners.ts` | Online check and which Mac a new thread goes to by default. |
@@ -30,7 +31,8 @@
 | `src/app/cloud-new.tsx` | Start a new thread on a cloud machine by picking a service, repo, and prompt. |
 | `src/app/settings.tsx` | Paired server, layout choice (Classic or Bot view), API version, token expiry, and sign out. |
 | `src/components/AppErrorBoundary.tsx` | Shows errors from live queries. A revoked token offers to pair again. |
-| `src/components/BotStrip.tsx` | Bot view's row of project avatars, and the header for the picked project. |
+| `src/components/BotGrid.tsx` | Bot view's three-column grid of projects, the No project bot, and a project's header line. |
+| `src/components/ThreadList.tsx` | The sorted thread list, shared by the inbox and a project's screen. |
 | `src/components/ThreadItem.tsx` | One thread row, shared by the classic list and the bot view. |
 | `src/lib/api.ts` | Typed references to the backend's `phone:*` and `tokens:claim` functions. |
 | `src/lib/pairing.ts` | Reads the Mac's pairing text and checks it before any network call. |

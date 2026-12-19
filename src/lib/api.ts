@@ -16,6 +16,8 @@ export type ThreadRow = {
   lastActivityAt: string;
   lastActivityMs: number;
   working?: string;
+  // The projects this thread is in. Missing when it's in none.
+  projects?: { id: string; title: string }[];
   view: 'inbox' | 'hibernating' | 'den';
 };
 

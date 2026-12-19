@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0
+
+- Bot view opens on a three-column grid of projects instead of the All list. Tapping a bot opens that project's threads on its own screen (`src/app/project.tsx`), with the usual back swipe.
+- Threads that aren't in a project sit under a No project bot. It reads `projects` on each thread row from `phone:threads`, so it needs no backend change.
+- A bot shows a count badge when threads in it need you.
+- The classic list is unchanged. The thread list is now one component (`src/components/ThreadList.tsx`) shared by both.
+
 ## 1.7.0
 
 - Working pill: while an agent runs, a capsule above the message box shows what it's doing right now (`working` from `phone:thread`). The line rolls over as the step changes, and the capsule shows Done for two seconds when the run ends. The idea comes from affectUI's Thinking Loader, rebuilt in React Native (`src/components/WorkingPill.tsx`).

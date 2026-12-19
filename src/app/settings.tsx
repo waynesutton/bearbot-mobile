@@ -37,7 +37,7 @@ export default function SettingsScreen() {
       />
       <Choice
         title="Bot view"
-        detail="A row of projects. Each project is its own bot with its own threads."
+        detail="A grid of projects. Tap one to see its threads."
         selected={style === 'bot'}
         onPress={() => setStyle('bot')}
       />
