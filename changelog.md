@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.1
+
+- The inbox draws its own top bar: Bearbot on the left in regular weight, the new thread button on the right, and no line under it.
+
 ## 1.9.0
 
 - The inbox title is Bearbot, so the back button on every screen says Bearbot too.

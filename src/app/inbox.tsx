@@ -2,7 +2,7 @@
 // In the bot view, the screen is a grid of projects instead, and each one opens its own threads.
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Stack, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useQuery } from 'convex/react';
 import { phoneProjects, phoneThreads } from '../lib/api';
 import { usePairedSession } from '../lib/session';
@@ -25,26 +25,25 @@ export default function InboxScreen() {
 
   return (
     <View style={styles.wrap}>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <View style={styles.headerLinks}>
-              <PressableScale accessibilityRole="button" accessibilityLabel="New thread" hitSlop={12} onPress={() => router.push('/new-thread')}>
-                <Icon
-                  name="square.and.pencil"
-                  size={22}
-                  color={theme.ink}
-                  fallback={
-                    <View style={styles.newThread}>
-                      <Text style={styles.newThreadText}>+</Text>
-                    </View>
-                  }
-                />
-              </PressableScale>
-            </View>
-          ),
-        }}
-      />
+      {/* The inbox draws its own top bar: the name on the left, no line under it.
+          The system one centers and bolds the title. */}
+      <View style={[styles.header, { paddingTop: insets.top + space.xs }]}>
+        <Text style={styles.headerTitle} accessibilityRole="header">
+          Bearbot
+        </Text>
+        <PressableScale accessibilityRole="button" accessibilityLabel="New thread" hitSlop={12} onPress={() => router.push('/new-thread')}>
+          <Icon
+            name="square.and.pencil"
+            size={24}
+            color={theme.ink}
+            fallback={
+              <View style={styles.newThread}>
+                <Text style={styles.newThreadText}>+</Text>
+              </View>
+            }
+          />
+        </PressableScale>
+      </View>
       {bot ? (
         <BotGrid projects={projects} threads={threads} bottomSpace={FAB + space.lg * 2} />
       ) : (
@@ -100,7 +99,8 @@ const styles = StyleSheet.create({
   sliderLine: { height: 2, borderRadius: 1, backgroundColor: theme.inverseInk, justifyContent: 'center' },
   sliderKnob: { position: 'absolute', width: 7, height: 7, borderRadius: 3.5, backgroundColor: theme.inverseInk },
   wrap: { flex: 1, backgroundColor: theme.bg },
-  headerLinks: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  newThread: { width: 28, height: 28, borderRadius: 14, backgroundColor: theme.inverse, alignItems: 'center', justifyContent: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.md, paddingBottom: space.sm },
+  headerTitle: { fontSize: 22, fontWeight: '400', color: theme.ink, letterSpacing: -0.3 },
+  newThread: { width: 34, height: 34, borderRadius: 17, backgroundColor: theme.inverse, alignItems: 'center', justifyContent: 'center' },
   newThreadText: { color: theme.inverseInk, fontSize: 20, lineHeight: 22, fontWeight: '500' },
 });
