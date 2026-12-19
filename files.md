@@ -21,6 +21,8 @@
 | `src/app/tasks.tsx` | Tasks as a list or a board, with tick and add. |
 | `src/app/task.tsx` | Add a task, or read one and tick it off. |
 | `src/components/TaskRow.tsx` | One task, as a list row or a board card. |
+| `src/components/ThreadMenu.tsx` | The three dots menu on an open thread. |
+| `src/lib/thread-menu.ts` | Hibernate times, share links and labels for the thread menu. Tested. |
 | `src/components/AskCard.tsx` | The agent's open questions with answers to pick and send. |
 | `src/components/Markdown.tsx` | Formatted agent replies. |
 | `src/lib/tasks.ts` | Groups tasks into columns and labels due dates. Tested. |

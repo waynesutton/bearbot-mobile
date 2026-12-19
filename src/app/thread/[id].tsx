@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PressableScale } from '../../components/PressableScale';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery } from 'convex/react';
 import { phoneInterrupt, phoneMarkSeen, phoneSend, phoneThread, type ThreadMessage } from '../../lib/api';
 import { usePairedSession } from '../../lib/session';
@@ -14,6 +15,7 @@ import { AddPhotosButton } from '../../components/AddPhotosButton';
 import { KeyboardView } from '../../components/KeyboardView';
 import { WorkingPill } from '../../components/WorkingPill';
 import { AskCard } from '../../components/AskCard';
+import { ThreadMenu } from '../../components/ThreadMenu';
 import { Markdown } from '../../components/Markdown';
 import type { AskAnswer } from '../../lib/asks';
 import { Icon } from '../../components/Icon';
@@ -34,6 +36,8 @@ export default function ThreadScreen() {
   const [error, setError] = useState<string | null>(null);
   const photos = usePhotos(session.token, setError);
   const seenFor = useRef<string | null>(null);
+  const insets = useSafeAreaInsets();
+  const [menuOpen, setMenuOpen] = useState(false);
   // The card of questions answered from this screen (its asksSeq, or -1 for one without).
   const [answeredCard, setAnsweredCard] = useState<number | null>(null);
 
@@ -106,7 +110,47 @@ export default function ThreadScreen() {
 
   return (
     <KeyboardView style={styles.wrap}>
-      <Stack.Screen options={{ title: data?.thread.title || 'Thread' }} />
+      {/* The thread draws its own top bar: a plain back arrow, the title, and the three dots menu. */}
+      <View style={[styles.bar, { paddingTop: insets.top + space.xs }]}>
+        <PressableScale accessibilityRole="button" accessibilityLabel="Back" hitSlop={8} style={styles.barButton} onPress={() => router.back()}>
+          <Icon name="chevron.left" size={18} color={theme.ink} fallback={<View style={styles.chevron} />} />
+        </PressableScale>
+        <Text style={styles.barTitle} numberOfLines={1} accessibilityRole="header">
+          {data?.thread.title || 'Thread'}
+        </Text>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="Thread menu"
+          hitSlop={8}
+          style={[styles.barButton, !data && styles.disabled]}
+          disabled={!data}
+          onPress={() => setMenuOpen(true)}
+        >
+          <Icon
+            name="ellipsis"
+            size={18}
+            color={theme.ink}
+            fallback={
+              <View style={styles.dots}>
+                <View style={styles.dot} />
+                <View style={styles.dot} />
+                <View style={styles.dot} />
+              </View>
+            }
+          />
+        </PressableScale>
+      </View>
+      {data ? (
+        <ThreadMenu
+          open={menuOpen}
+          onClose={() => setMenuOpen(false)}
+          thread={data.thread}
+          token={session.token}
+          deploymentURL={session.deploymentURL}
+          top={insets.top + space.xs + BAR + space.xs}
+          onError={setError}
+        />
+      ) : null}
 
       {data === undefined ? (
         <Text style={styles.empty}>Loading thread</Text>
@@ -183,10 +227,19 @@ function Bubble({ message }: { message: ThreadMessage }) {
 
 // The round buttons in the composer, and the tight corner on a bubble.
 const ROUND = 40;
+// The round buttons in the top bar.
+const BAR = 40;
 const TAIL = 6;
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: theme.bg },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.sm, paddingBottom: space.xs },
+  barButton: { width: BAR, height: BAR, borderRadius: BAR / 2, backgroundColor: theme.surface, alignItems: 'center', justifyContent: 'center' },
+  barTitle: { flex: 1, textAlign: 'center', fontSize: 16, fontWeight: '600', color: theme.ink },
+  // A drawn back arrow: two sides of a small square, turned.
+  chevron: { width: 10, height: 10, marginLeft: 4, borderLeftWidth: 2, borderBottomWidth: 2, borderColor: theme.ink, transform: [{ rotate: '45deg' }] },
+  dots: { flexDirection: 'row', gap: 3 },
+  dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: theme.ink },
   list: { padding: space.md, gap: space.sm },
   empty: { color: theme.muted, textAlign: 'center', padding: space.lg, fontSize: 15 },
   bubbleRow: { flexDirection: 'row' },

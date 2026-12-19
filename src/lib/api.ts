@@ -17,6 +17,18 @@ export type ThreadRow = {
   lastActivityAt: string;
   lastActivityMs: number;
   working?: string;
+  // The folder on the Mac, the login and model, and what the thread has cost.
+  cwd?: string;
+  accountId?: string;
+  model?: string;
+  modelInUse?: string;
+  costUsd?: number;
+  // Set while the thread is starred, or hibernating.
+  starredAt?: string;
+  snoozedUntil?: string;
+  snoozedUntilRestart?: boolean;
+  // A shared thread has a link: <site>/s/<slug>.
+  share?: { access: 'off' | 'link' | 'people'; slug: string };
   // The projects this thread is in. Missing when it's in none.
   projects?: { id: string; title: string }[];
   // The agent's open questions under its last reply, and which card they are.
@@ -128,6 +140,19 @@ export const phoneImageUploadUrl = makeFunctionReference<'mutation', { token: st
 export const phoneDiscardImage = makeFunctionReference<'mutation', { token: string; storageId: string }, null>('phone:discardImage');
 
 export const phoneInterrupt = makeFunctionReference<'mutation', { token: string; threadId: string }, string>('phone:interrupt');
+
+// One change to a thread, queued for its Mac (phone:update).
+export type ThreadChange =
+  | { snooze: { until?: string; untilRestart?: boolean } }
+  | { wake: true }
+  | { archive: true }
+  | { title: string }
+  | { star: boolean };
+
+export const phoneUpdateThread = makeFunctionReference<'mutation', { token: string; threadId: string; change: ThreadChange }, string>('phone:update');
+
+// Turns a thread's share link on or off. The Mac makes the link, so it shows on the thread a moment later.
+export const phoneShare = makeFunctionReference<'mutation', { token: string; threadId: string; access: 'off' | 'link' }, string>('phone:share');
 
 // Marks a thread as seen on this phone (the `markSeen` change in phone:update).
 export const phoneMarkSeen = makeFunctionReference<'mutation', { token: string; threadId: string; change: { markSeen: true } }, null>(

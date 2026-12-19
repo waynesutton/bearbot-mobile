@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.11.0
+
+- An open thread draws its own top bar: a plain round back arrow with no label, the thread's title, and a three dots button.
+- The three dots menu, like Threadbear's own app: Hibernate (2 hours, tomorrow at 9, a week, or until you message it) or Wake, Archive, Star or Remove star, Rename, Share, and Copy thread ID. Below those it shows the thread's folder, login and model, and cost so far.
+- Share asks first, then your Mac makes a web link and the iPhone's share sheet opens with it. A shared thread offers Send link or Stop sharing.
+- Every action is a function the live backend already has (`phone:update`, `phone:share`), checked before this was built.
+
 ## 1.10.1
 
 - Fix: Tasks opened on a "Something went wrong" screen. 1.10.0 called `tasks:list` and `tasks:preferences`, which the live backend doesn't run. Tasks now read Threadbear's project tasks (`phone:allTasks`) from the Mac that has Tasks on, with the board's columns from `taskExtras:board`.
