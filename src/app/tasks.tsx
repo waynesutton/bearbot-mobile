@@ -1,10 +1,10 @@
 // Tasks: Threadbear's tasks from your Mac, as a list or a board. Tick one to
 // finish it, tap it to edit it, hold it to move it, or add a new one.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActionSheetIOS, ScrollView, SectionList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { useMutation } from 'convex/react';
-import { phoneSetTaskState, tasksWebUpdate, type Task, type TaskColumn } from '../lib/api';
+import { phoneAllTasks, phoneSetTaskState, tasksWebUpdate, type Task, type TaskColumn } from '../lib/api';
 import { usePairedSession } from '../lib/session';
 import { useTasks } from '../lib/use-tasks';
 import { boardColumns, columnOf, groupTasks, listColumns, placeIn } from '../lib/tasks';
@@ -18,8 +18,26 @@ type Layout = 'list' | 'board';
 export default function TasksScreen() {
   const session = usePairedSession();
   const { available, runner, tasks, board } = useTasks(session.token);
-  const setState = useMutation(phoneSetTaskState);
-  const update = useMutation(tasksWebUpdate);
+  // Both show on the tap: the list changes at once and the backend's answer
+  // replaces it, or puts it back if the change was refused.
+  const setState = useMutation(phoneSetTaskState).withOptimisticUpdate((store, a) => {
+    const q = { token: a.token, runnerId: a.runnerId };
+    const list = store.getQuery(phoneAllTasks, q);
+    if (list) store.setQuery(phoneAllTasks, q, list.map((t) => (t.id === a.taskId ? { ...t, state: a.state } : t)));
+  });
+  const update = useMutation(tasksWebUpdate).withOptimisticUpdate((store, a) => {
+    const q = { token: a.token, runnerId: a.runnerId };
+    const list = store.getQuery(phoneAllTasks, q);
+    if (!list) return;
+    store.setQuery(
+      phoneAllTasks,
+      q,
+      list.map((t) => (t.id === a.taskId ? { ...t, ...(a.state ? { state: a.state } : {}), ...(a.list !== undefined ? { list: a.list ?? undefined } : {}) } : t)),
+    );
+  });
+  // Each task's ticks go to the backend one after another, each with the
+  // version the one before it made, so quick taps all count and the last wins.
+  const ticks = useRef(new Map<string, Promise<number>>());
   // Starts on the view saved in Threadbear, until you switch here.
   const [picked, setPicked] = useState<Layout | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -32,11 +50,23 @@ export default function TasksScreen() {
     if (!runner) return;
     haptic.select();
     setError(null);
-    // A null answer means the task changed on the Mac first. The live list already shows the newer one.
-    setState({ token: session.token, runnerId: runner.runnerId, taskId: task.id, rev: task.rev, state: isClosed(task) ? 'todo' : 'done' }).catch((e) => {
-      haptic.error();
-      setError(e instanceof Error ? e.message : 'Could not change the task.');
+    const state = isClosed(task) ? 'todo' : 'done';
+    const args = { token: session.token, runnerId: runner.runnerId, taskId: task.id };
+    const before = ticks.current.get(task.id) ?? Promise.resolve(task.rev);
+    const sent = before.then(async (rev) => {
+      const from = Math.max(rev, task.rev);
+      // A null answer means the task changed on the Mac first. The live list already shows the newer one.
+      const saved = await setState({ ...args, rev: from, state });
+      return saved?.rev ?? from;
     });
+    ticks.current.set(
+      task.id,
+      sent.catch((e) => {
+        haptic.error();
+        setError(e instanceof Error ? e.message : 'Could not change the task.');
+        return task.rev;
+      }),
+    );
   }
 
   // Hold a task to move it: the phone's own menu lists the columns.

@@ -24,6 +24,7 @@
 | `src/components/TaskRow.tsx` | One task, as a list row or a board card. |
 | `src/components/ThreadMenu.tsx` | The three dots menu on an open thread. |
 | `src/components/ProjectMenu.tsx` | A project's menu: the dots on its screen, or a hold on its bot. |
+| `src/components/SwipeRow.tsx` | Swipe a thread row left to archive or right to hibernate. |
 | `src/lib/thread-menu.ts` | Hibernate times, share links and labels for the thread menu. Tested. |
 | `src/components/AskCard.tsx` | The agent's open questions with answers to pick and send. |
 | `src/components/Markdown.tsx` | Formatted agent replies. |

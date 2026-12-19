@@ -49,7 +49,7 @@ export default function ProjectInfoScreen() {
         </View>
       ) : null}
       {project && !sections.length ? <Text style={styles.muted}>No goals, state or notes yet.</Text> : null}
-      {project ? <Text style={styles.muted}>To rename or change this project, use Threadbear on your Mac.</Text> : null}
+      {project ? <Text style={styles.muted}>Goals, state and notes are edited in Threadbear on your Mac.</Text> : null}
     </ScrollView>
   );
 }

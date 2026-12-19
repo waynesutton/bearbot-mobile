@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.13.0
+
+- Swipe a thread inside a project: left archives it, right hibernates it (2 hours, tomorrow at 9, a week, or until you message it). Swiping right on a hibernating thread wakes it. The row follows your finger, and finishes on distance or a flick.
+- A project's list no longer shows archived threads, and a hibernating thread says so.
+- The thread menu grows out of the three dots and can be turned round halfway. It no longer blocks taps while it closes, and its actions run on the tap.
+- Ticking or moving a task shows at once. Quick ticks on the same task are sent in order, so the last one wins.
+- Project menu: Rename and Archive appear once the backend has `phone:updateProject` (API 166). That function is written in the Threadbear fork but not live yet.
+
 ## 1.12.0
 
 - Edit a task: tap it to change its title, notes, column, due date (None, Today, Tomorrow, In a week) and priority, then Save. Only what you changed is sent.

@@ -15,6 +15,7 @@ Your own iPhone app for Threadbear. It pairs with your Mac's Threadbear backend 
 - Settings with the server, backend API version, and sign out.
 - Tasks as a list or a board: add, edit, move between columns, and tick off.
 - Project details (goals, state, notes) from a project's three dots, or by holding its bot.
+- Swipe a thread in a project: left to archive, right to hibernate.
 - Answer an agent's questions with buttons, and read its replies formatted.
 
 Not in this version yet: projects, tasks, prints, schedules, approvals, push notifications, and file attachments (the Threadbear backend takes photos and videos from phones, not other files).

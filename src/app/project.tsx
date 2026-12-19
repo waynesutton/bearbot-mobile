@@ -23,7 +23,8 @@ export default function ProjectScreen() {
   const projects = useQuery(phoneProjects, loose ? 'skip' : { token: session.token });
   const project = projects?.find((p) => p.runnerId === runnerId && p.id === id);
 
-  const threads = loose ? inbox?.filter(inNoProject) : projectThreads;
+  // The backend lists a project's archived threads too. Leave them out, so an archived row goes away.
+  const threads = loose ? inbox?.filter(inNoProject) : projectThreads?.filter((t) => !t.archivedAt);
 
   return (
     <View style={styles.wrap}>
@@ -35,6 +36,7 @@ export default function ProjectScreen() {
       />
       <ThreadList
         threads={threads}
+        swipeToken={session.token}
         header={project ? <BotProjectHeader project={project} /> : undefined}
         empty={loose ? 'Every thread is in a project.' : 'No threads in this project yet.'}
       />

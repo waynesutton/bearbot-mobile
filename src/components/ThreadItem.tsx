@@ -31,6 +31,7 @@ export function ThreadItem({ thread }: { thread: ThreadRow }) {
           <Text style={styles.time}>{timeAgo(thread.lastActivityAt)}</Text>
         </View>
         <Text style={[styles.preview, running && styles.previewRunning]} numberOfLines={2}>
+          {thread.snoozedUntil || thread.snoozedUntilRestart ? 'Hibernating. ' : ''}
           {thread.working || plainPreview(thread.preview)}
         </Text>
         {thread.needsYou ? <Text style={styles.badge}>Needs you</Text> : null}

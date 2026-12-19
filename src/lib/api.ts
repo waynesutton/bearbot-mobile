@@ -25,6 +25,8 @@ export type ThreadRow = {
   costUsd?: number;
   // Set while the thread is starred, or hibernating.
   starredAt?: string;
+  // Set once the thread is archived. A project's list still carries those.
+  archivedAt?: string;
   snoozedUntil?: string;
   snoozedUntilRestart?: boolean;
   // A shared thread has a link: <site>/s/<slug>.
@@ -125,6 +127,16 @@ export const phoneProjects = makeFunctionReference<'query', { token: string }, P
 
 // One project whole, with its goals, state and notes. Null when it's gone.
 export const phoneProject = makeFunctionReference<'query', { token: string; runnerId: string; id: string }, ProjectRow | null>('phone:project');
+
+// The backend version that first has phone:updateProject.
+export const PROJECT_EDIT_API = 166;
+
+// Renames a project, or archives or restores it. The project's Mac applies it.
+export const phoneUpdateProject = makeFunctionReference<
+  'mutation',
+  { token: string; runnerId: string; projectId: string; title?: string; archived?: boolean },
+  string
+>('phone:updateProject');
 
 // A project's threads. A project belongs to one runner, so both ids are needed.
 export const phoneProjectThreads = makeFunctionReference<'query', { token: string; runnerId: string; projectId: string }, ThreadRow[]>(

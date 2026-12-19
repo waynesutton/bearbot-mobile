@@ -4,7 +4,7 @@ import { FlatList, Image, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import type { ProjectRow, ThreadRow } from '../lib/api';
 import { PressableScale } from './PressableScale';
-import { openProjectMenu } from './ProjectMenu';
+import { useProjectMenu } from './ProjectMenu';
 import { theme, radius, space, timeAgo } from '../lib/theme';
 
 // The id the project screen uses for threads that are in no project.
@@ -63,13 +63,14 @@ export function BotGrid({ projects, threads, bottomSpace = 0 }: { projects: Proj
 function Bot({ tile }: { tile: Tile }) {
   const loose = tile.id === NO_PROJECT;
   const glyph = (tile.title.trim().charAt(0) || '?').toUpperCase();
+  const openMenu = useProjectMenu();
   return (
     <PressableScale
       accessibilityRole="button"
       accessibilityLabel={tile.needsYou ? `${tile.title}, ${tile.needsYou} need you` : tile.title}
       style={styles.bot}
       // Hold a bot for its menu. The No project bot has none.
-      onLongPress={tile.runnerId ? () => openProjectMenu({ id: tile.id, runnerId: tile.runnerId!, title: tile.title }) : undefined}
+      onLongPress={tile.runnerId ? () => openMenu({ id: tile.id, runnerId: tile.runnerId!, title: tile.title }) : undefined}
       onPress={() =>
         router.push({ pathname: '/project', params: { id: tile.id, title: tile.title, ...(tile.runnerId ? { runnerId: tile.runnerId } : {}) } })
       }

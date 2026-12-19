@@ -7,6 +7,7 @@ import type { ThreadRow } from '../lib/api';
 import { EASE_IN_OUT_FN } from '../lib/motion';
 import { theme, space } from '../lib/theme';
 import { ThreadItem, THREAD_GUTTER } from './ThreadItem';
+import { SwipeRow } from './SwipeRow';
 
 const rowMove = LinearTransition.duration(220).easing(EASE_IN_OUT_FN);
 
@@ -18,7 +19,8 @@ export function sortThreads(threads: ThreadRow[]): ThreadRow[] {
 }
 
 // bottomSpace leaves room under the last row for a button that floats over the list.
-export function ThreadList({ threads, empty, header, bottomSpace = 0 }: { threads: ThreadRow[] | undefined; empty: string; header?: ReactElement; bottomSpace?: number }) {
+// swipeToken turns on swipe left to archive and swipe right to hibernate.
+export function ThreadList({ threads, empty, header, bottomSpace = 0, swipeToken }: { threads: ThreadRow[] | undefined; empty: string; header?: ReactElement; bottomSpace?: number; swipeToken?: string }) {
   if (threads === undefined) return <Text style={styles.empty}>Loading threads</Text>;
   const sorted = sortThreads(threads);
   return (
@@ -31,7 +33,15 @@ export function ThreadList({ threads, empty, header, bottomSpace = 0 }: { thread
       ListHeaderComponent={header}
       contentContainerStyle={sorted.length || header ? { paddingBottom: bottomSpace } : styles.emptyWrap}
       ListEmptyComponent={<Text style={styles.empty}>{empty}</Text>}
-      renderItem={({ item }) => <ThreadItem thread={item} />}
+      renderItem={({ item }) =>
+        swipeToken ? (
+          <SwipeRow thread={item} token={swipeToken}>
+            <ThreadItem thread={item} />
+          </SwipeRow>
+        ) : (
+          <ThreadItem thread={item} />
+        )
+      }
       ItemSeparatorComponent={Separator}
     />
   );

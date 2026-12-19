@@ -1,17 +1,19 @@
 // The three dots menu on an open thread: hibernate, archive, star, rename,
 // share and copy its ID, then what it's working in and what it has cost.
 import { useEffect, useRef, useState } from 'react';
-import { ActionSheetIOS, Alert, Clipboard, Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { ActionSheetIOS, Alert, Clipboard, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { router } from 'expo-router';
 import { useMutation } from 'convex/react';
 import { phoneShare, phoneUpdateThread, type ThreadChange, type ThreadRow } from '../lib/api';
 import { costLabel, hibernateChoices, shareLink, shortFolder } from '../lib/thread-menu';
-import { EASE_OUT_FN, haptic } from '../lib/motion';
+import { EASE_OUT, haptic } from '../lib/motion';
 import { theme, radius, space } from '../lib/theme';
 
-const menuIn = FadeIn.duration(140).easing(EASE_OUT_FN);
-const menuOut = FadeOut.duration(110).easing(EASE_OUT_FN);
+// Closing is quicker than opening. Both are transitions, so a tap halfway
+// turns the menu round from where it is instead of restarting it.
+const IN_MS = 160;
+const OUT_MS = 110;
 
 export function ThreadMenu({
   open,
@@ -36,6 +38,25 @@ export function ThreadMenu({
   // True from asking the Mac for a link until the link shows on the thread.
   const [wantLink, setWantLink] = useState(false);
   const sharing = useRef(false);
+  const reduced = useReducedMotion();
+  // In the tree while open and while it closes. `painted` turns true a frame
+  // after it mounts, so the first open has a closed state to grow from.
+  const [mounted, setMounted] = useState(false);
+  const [painted, setPainted] = useState(false);
+  if (open && !mounted) setMounted(true);
+
+  useEffect(() => {
+    if (open) {
+      const frame = requestAnimationFrame(() => setPainted(true));
+      return () => cancelAnimationFrame(frame);
+    }
+    // Reopening before this fires cancels it, and the menu grows back from where it was.
+    const gone = setTimeout(() => {
+      setMounted(false);
+      setPainted(false);
+    }, OUT_MS + 30);
+    return () => clearTimeout(gone);
+  }, [open]);
 
   const threadId = thread.threadId;
   const starred = Boolean(thread.starredAt);
@@ -63,10 +84,10 @@ export function ThreadMenu({
     });
   }
 
-  // Close first, so the system sheet or prompt doesn't open over the menu.
+  // The action runs on the tap, not after the menu has finished closing.
   function act(run: () => void) {
     onClose();
-    setTimeout(run, 160);
+    run();
   }
 
   function hibernate() {
@@ -141,11 +162,29 @@ export function ThreadMenu({
   const model = thread.modelInUse ?? thread.model;
   const facts = [shortFolder(thread.cwd), [thread.accountId, model].filter(Boolean).join(' · ') || undefined, costLabel(thread.costUsd)].filter(Boolean) as string[];
 
+  if (!mounted) return null;
+  const visible = open && painted;
+
   return (
-    <Modal visible={open} transparent animationType="none" onRequestClose={onClose}>
+    // Not a Modal: the moment it starts closing, taps go through to the thread behind it.
+    <View style={styles.layer} pointerEvents={open ? 'auto' : 'none'}>
       <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="Close menu" onPress={onClose} />
-      {open ? (
-        <Animated.View entering={menuIn} exiting={menuOut} style={[styles.menu, { top }]} accessibilityViewIsModal>
+      <Animated.View
+        accessibilityViewIsModal
+        style={[
+          styles.menu,
+          { top },
+          {
+            opacity: visible ? 1 : 0,
+            // It grows out of the three dots, at its top right corner.
+            transform: [{ scale: visible || reduced ? 1 : 0.9 }],
+            transformOrigin: 'top right',
+            transitionProperty: ['opacity', 'transform'],
+            transitionDuration: visible ? IN_MS : OUT_MS,
+            transitionTimingFunction: EASE_OUT,
+          },
+        ]}
+      >
           <Row label={asleep ? 'Wake' : 'Hibernate…'} onPress={() => act(hibernate)} />
           <Row label="Archive" onPress={() => act(archive)} />
           <Row
@@ -167,9 +206,8 @@ export function ThreadMenu({
               {f}
             </Text>
           ))}
-        </Animated.View>
-      ) : null}
-    </Modal>
+      </Animated.View>
+    </View>
   );
 }
 
@@ -182,6 +220,7 @@ function Row({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  layer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 20 },
   menu: {
     position: 'absolute',
     right: space.sm,
