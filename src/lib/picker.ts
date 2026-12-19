@@ -4,6 +4,10 @@
 import { requireOptionalNativeModule } from 'expo';
 
 export const photosAvailable = requireOptionalNativeModule('ExponentImagePicker') != null;
+// Choosing a file and scanning a document each need native code this build may
+// not have. Their rows in the attach menu stay dimmed until a build has it.
+export const filePickerAvailable = false;
+export const documentScanAvailable = false;
 
 export function loadPicker() {
   return import('expo-image-picker');

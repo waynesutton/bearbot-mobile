@@ -24,7 +24,7 @@ type Tile = {
   id: string;
 };
 
-export function BotGrid({ projects, threads, bottomSpace = 0 }: { projects: ProjectRow[] | undefined; threads: ThreadRow[] | undefined; bottomSpace?: number }) {
+export function BotGrid({ projects, threads, bottomSpace = 0, topSpace = 0 }: { projects: ProjectRow[] | undefined; threads: ThreadRow[] | undefined; bottomSpace?: number; topSpace?: number }) {
   if (projects === undefined || threads === undefined) return <Text style={styles.empty}>Loading projects</Text>;
 
   // A project id can repeat across runners, so count per runner and id.
@@ -51,7 +51,7 @@ export function BotGrid({ projects, threads, bottomSpace = 0 }: { projects: Proj
       data={tiles}
       keyExtractor={(t) => t.key}
       numColumns={3}
-      contentContainerStyle={tiles.length ? [styles.grid, { paddingBottom: space.lg + bottomSpace }] : styles.emptyWrap}
+      contentContainerStyle={tiles.length ? [styles.grid, { paddingTop: topSpace, paddingBottom: space.lg + bottomSpace }] : styles.emptyWrap}
       columnWrapperStyle={styles.gridRow}
       ListEmptyComponent={<Text style={styles.empty}>No projects yet. Start a thread with the new thread button at the top.</Text>}
       renderItem={({ item }) => <Bot tile={item} />}

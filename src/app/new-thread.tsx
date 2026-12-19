@@ -1,11 +1,11 @@
-// Start a new thread: pick a Mac (or go to a cloud machine), say what to do, and
-// open the thread once that Mac has made it.
+// Start a new thread: pick a Mac (or go to a cloud machine) and, if you like, a
+// project, say what to do, and open the thread once that Mac has made it.
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PressableScale } from '../components/PressableScale';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQuery } from 'convex/react';
-import { phoneCloudChoices, phoneCommand, phoneCreate, phoneRunners } from '../lib/api';
+import { phoneCloudChoices, phoneCommand, phoneCreate, phoneProject, phoneProjects, phoneRunners } from '../lib/api';
 import { defaultRunner, isOnline } from '../lib/runners';
 import { usePairedSession } from '../lib/session';
 import { usePhotos } from '../lib/use-photos';
@@ -25,6 +25,13 @@ export default function NewThreadScreen() {
 
   const [now] = useState(() => Date.now());
   const [pickedId, setPickedId] = useState<string | null>(null);
+  // Opened from a project, that project is picked already.
+  const params = useLocalSearchParams<{ projectId?: string; runnerId?: string }>();
+  const [projectKey, setProjectKey] = useState<string | null>(params.projectId && params.runnerId ? `${params.runnerId}/${params.projectId}` : null);
+  const projects = useQuery(phoneProjects, { token: session.token });
+  const picked = projects?.find((p) => `${p.runnerId}/${p.id}` === projectKey && !p.archived);
+  // The list leaves a project's folders out, so ask for the picked one's.
+  const pickedFull = useQuery(phoneProject, picked ? { token: session.token, runnerId: picked.runnerId, id: picked.id } : 'skip');
   const [text, setText] = useState('');
   const [starting, setStarting] = useState(false);
   const [commandId, setCommandId] = useState<string | null>(null);
@@ -48,7 +55,13 @@ export default function NewThreadScreen() {
   }
 
   const macs = runners.filter((r) => !r.draining);
-  const runner = macs.find((r) => r.runnerId === pickedId) ?? defaultRunner(macs, now);
+  // A project lives on one Mac, so picking a project picks its Mac.
+  const runner = (picked ? macs.find((r) => r.runnerId === picked.runnerId) : undefined) ?? macs.find((r) => r.runnerId === pickedId) ?? defaultRunner(macs, now);
+  const open = (projects ?? []).filter((p) => !p.archived);
+  // The thread starts in the project's first folder, where the agent gets the
+  // project's goals. Threadbear then files the thread in the project itself.
+  const folder = picked && runner?.runnerId === picked.runnerId ? pickedFull?.folders?.[0] : undefined;
+  const loadingFolder = Boolean(picked && pickedFull === undefined);
   const hasCloud = Boolean(cloud?.services.length);
 
   // Sent: wait for the Mac to make the thread.
@@ -74,7 +87,7 @@ export default function NewThreadScreen() {
   }
 
   const hasContent = Boolean(text.trim() || photos.storageIds.length);
-  const canStart = Boolean(runner && hasContent && !starting && !photos.uploading && !photos.failed);
+  const canStart = Boolean(runner && hasContent && !starting && !loadingFolder && !photos.uploading && !photos.failed);
 
   async function onStart() {
     if (!runner || !canStart) return;
@@ -87,6 +100,7 @@ export default function NewThreadScreen() {
           token: session.token,
           text: withPictureMarkers(text, images.length),
           runnerId: runner.runnerId,
+          ...(folder ? { cwd: folder } : {}),
           ...(images.length ? { images } : {}),
         }),
       );
@@ -119,6 +133,8 @@ export default function NewThreadScreen() {
                 onPress={() => {
                   if (!on) haptic.select();
                   setPickedId(r.runnerId);
+                  // A project on another Mac no longer fits.
+                  if (picked && picked.runnerId !== r.runnerId) setProjectKey(null);
                 }}
               >
                 <View style={[styles.dot, online ? (on ? styles.dotOnPicked : styles.dotOn) : on ? styles.dotOffPicked : styles.dotOff]} />
@@ -141,6 +157,54 @@ export default function NewThreadScreen() {
             : 'No Macs paired yet. Open Threadbear on a Mac first.'}
         </Text>
 
+        {open.length ? (
+          <>
+            <Text style={styles.label}>Project</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.tabs} contentContainerStyle={styles.tabsContent}>
+              <PressableScale
+                accessibilityRole="radio"
+                accessibilityState={{ checked: !picked }}
+                style={[styles.tab, !picked && styles.tabOn]}
+                onPress={() => {
+                  if (picked) haptic.select();
+                  setProjectKey(null);
+                }}
+              >
+                <Text style={[styles.tabText, !picked && styles.tabTextOn]}>Auto</Text>
+              </PressableScale>
+              {open.map((p) => {
+                const key = `${p.runnerId}/${p.id}`;
+                const on = picked ? key === projectKey : false;
+                return (
+                  <PressableScale
+                    key={key}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on }}
+                    style={[styles.tab, on && styles.tabOn]}
+                    onPress={() => {
+                      if (!on) haptic.select();
+                      setProjectKey(key);
+                    }}
+                  >
+                    <Text style={[styles.tabText, on && styles.tabTextOn]} numberOfLines={1}>
+                      {p.title}
+                    </Text>
+                  </PressableScale>
+                );
+              })}
+            </ScrollView>
+            <Text style={styles.note}>
+              {!picked
+                ? 'Threadbear files the thread in a project by itself when it fits one.'
+                : loadingFolder
+                  ? 'Finding the project folder'
+                  : folder
+                    ? `Starts in the ${folder.split('/').filter(Boolean).pop()} folder`
+                    : 'This project has no folder, so Threadbear files the thread by what it is about.'}
+            </Text>
+          </>
+        ) : null}
+
         {/* One card holds the task, its photos, and the buttons. */}
         <View style={styles.card}>
           <TextInput
@@ -159,7 +223,7 @@ export default function NewThreadScreen() {
             </View>
           ) : null}
           <View style={styles.cardFooter}>
-            <AddPhotosButton onPress={photos.choose} disabled={starting || photos.full} />
+            <AddPhotosButton onLibrary={photos.library} onCamera={photos.camera} disabled={starting || photos.full} />
             <PressableScale accessibilityRole="button" style={[styles.start, !canStart && styles.disabled]} onPress={onStart} disabled={!canStart}>
               {starting ? <ActivityIndicator color={theme.inverseInk} /> : <Text style={styles.startText}>Start thread</Text>}
             </PressableScale>
@@ -178,6 +242,7 @@ const styles = StyleSheet.create({
   content: { padding: space.md, gap: space.sm },
   empty: { color: theme.muted, textAlign: 'center', padding: space.lg, fontSize: 15 },
   note: { color: theme.muted, fontSize: 13, marginLeft: space.xs },
+  label: { color: theme.muted, fontSize: 13, fontWeight: '600', marginLeft: space.xs, marginTop: space.xs },
   // The row bleeds to the screen edges so tabs scroll under them, not into a margin.
   tabs: { flexGrow: 0, marginHorizontal: -space.md },
   tabsContent: { paddingHorizontal: space.md, gap: space.xs + 2 },

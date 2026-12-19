@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.14.0
+
+- Model pill on an open thread, above the message box: it names the thread's pool or login, model and effort, like Threadbear's own app. Tap it to change any of the three. Each tap goes to the thread's Mac (`phone:update`) and applies on the next turn.
+- The picker lists the pools and logins on the thread's Mac for the thread's provider, the models its login offers, and the effort levels the picked model takes. A pool that sets its models shows them greyed out.
+- Link buttons next to the pill, such as a project's Website, open in the browser.
+- New thread button inside a project. It opens the new thread screen with that project picked.
+- The new thread screen has a Project row: Auto, or one of your projects. Picking a project picks its Mac and starts the thread in the project's first folder. With Auto, Threadbear files the thread by itself.
+- Project Rename and Archive now wait for backend API 173, the number the function has after merging with Threadbear's newer code.
+- Not here yet: starring models, usage left on each login, and switching a thread to another provider.
+- Attach menu: the + next to a message box opens a menu that grows out of the button at the bottom left, with Photo, Take photo, Scan document and Choose file. Photo and Take photo work. Scan document and Choose file are dimmed: each needs native code the phone's build doesn't have, and files other than pictures also need a backend upload the backend doesn't offer yet. Video isn't here either.
+- Search: a round search button at the bottom left of the inbox opens into a bar to type in, and the results show in place of the lists. Threads are found by the backend's Convex full text search (`phone:search` with `everywhere`): titles, the thread's search words, its last reply, and any message in it. Projects are matched by name on the phone.
+- Inbox top bar: no background and no name. The app icon sits on the left with a light shadow, and the lists scroll under the bar.
+
 ## 1.13.1
 
 - Fix: swiping a thread right in a project went back a screen instead of hibernating. On iOS 26 and later a swipe right anywhere goes back. Inside a project, back is now a swipe from the left edge only, so the row gets the swipe.

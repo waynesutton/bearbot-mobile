@@ -5,7 +5,7 @@ import { PressableScale } from '../../components/PressableScale';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery } from 'convex/react';
-import { phoneInterrupt, phoneMarkSeen, phoneSend, phoneThread, type ThreadMessage } from '../../lib/api';
+import { phoneAccounts, phoneInterrupt, phoneMarkSeen, phoneRunners, phoneSend, phoneThread, phoneUpdateThread, type ThreadChange, type ThreadMessage } from '../../lib/api';
 import { usePairedSession } from '../../lib/session';
 import { usePhotos } from '../../lib/use-photos';
 import { withPictureMarkers } from '../../lib/uploads';
@@ -16,6 +16,9 @@ import { KeyboardView } from '../../components/KeyboardView';
 import { WorkingPill } from '../../components/WorkingPill';
 import { AskCard } from '../../components/AskCard';
 import { ThreadMenu } from '../../components/ThreadMenu';
+import { ThreadTools } from '../../components/ThreadTools';
+import { ModelSheet, type Picked } from '../../components/ModelSheet';
+import { pillLabel, threadSetup } from '../../lib/models';
 import { Markdown } from '../../components/Markdown';
 import type { AskAnswer } from '../../lib/asks';
 import { Icon } from '../../components/Icon';
@@ -30,6 +33,13 @@ export default function ThreadScreen() {
   const markSeen = useMutation(phoneMarkSeen);
   const send = useMutation(phoneSend);
   const interrupt = useMutation(phoneInterrupt);
+  const update = useMutation(phoneUpdateThread);
+  // The Mac's logins, pools and models, for the pill above the message box.
+  const runners = useQuery(phoneRunners, { token: session.token });
+  const accounts = useQuery(phoneAccounts, { token: session.token });
+  const [pickerOpen, setPickerOpen] = useState(false);
+  // What was picked on this visit, shown at once: the Mac takes a moment to apply it.
+  const [picked, setPicked] = useState<Picked>({});
 
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -100,7 +110,28 @@ export default function ThreadScreen() {
     }
   }
 
+  function onPick(next: Picked, change: ThreadChange) {
+    setError(null);
+    setPicked((p) => ({ ...p, ...next }));
+    update({ token: session.token, threadId, change }).catch((e) => {
+      haptic.error();
+      setPicked({});
+      setError(e instanceof Error ? e.message : 'Could not change the model.');
+    });
+  }
+
   const running = data?.thread.status === 'running';
+  // The thread as it will be once the Mac applies what was picked here.
+  const shown = data
+    ? {
+        ...data.thread,
+        ...(picked.accountId ? { accountId: picked.accountId } : {}),
+        ...(picked.poolId !== undefined ? { poolId: picked.poolId ?? undefined } : {}),
+        ...(picked.model ? { model: picked.model } : {}),
+        ...(picked.effort ? { effort: picked.effort } : {}),
+      }
+    : undefined;
+  const setup = shown && accounts ? threadSetup(shown, runners?.find((r) => r.runnerId === shown.runnerId), accounts) : undefined;
   const asks = data?.thread.asks;
   const card = data?.thread.asksSeq;
   // The card shows while the agent waits, until it's answered from here.
@@ -177,11 +208,13 @@ export default function ThreadScreen() {
 
       <WorkingPill running={running} working={data?.thread.working} />
 
+      <ThreadTools label={shown && setup ? pillLabel(shown, setup) : undefined} onOpen={() => setPickerOpen(true)} links={data?.thread.links} />
+
       <PhotoTray photos={photos.photos} onRemove={photos.remove} />
 
       {/* One capsule holds the photo button, the message and the round buttons. */}
       <View style={styles.composer}>
-        <AddPhotosButton onPress={photos.choose} disabled={sending || photos.full} />
+        <AddPhotosButton onLibrary={photos.library} onCamera={photos.camera} disabled={sending || photos.full} />
         <TextInput
           style={styles.input}
           value={draft}
@@ -207,6 +240,7 @@ export default function ThreadScreen() {
           <Icon name="arrow.up" size={18} color={theme.inverseInk} fallback={<Text style={styles.sendText}>↑</Text>} />
         </PressableScale>
       </View>
+      {shown && setup ? <ModelSheet open={pickerOpen} onClose={() => setPickerOpen(false)} setup={setup} accountId={shown.accountId} onPick={onPick} /> : null}
     </KeyboardView>
   );
 }

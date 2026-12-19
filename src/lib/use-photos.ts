@@ -1,7 +1,6 @@
 // Photos for the next message, shared by the thread composer and the new thread
 // screen. Each photo uploads as soon as it's picked, so sending never waits on it.
 import { useRef, useState } from 'react';
-import { ActionSheetIOS } from 'react-native';
 import { useMutation } from 'convex/react';
 import type { ImagePickerAsset } from 'expo-image-picker';
 import { phoneDiscardImage, phoneImageUploadUrl } from './api';
@@ -76,18 +75,22 @@ export function usePhotos(token: string, onError: (message: string | null) => vo
     if (!result.canceled) add(result.assets);
   }
 
-  function choose() {
+  // The two choices in the attach menu that this build can do.
+  function library() {
     onError(null);
-    ActionSheetIOS.showActionSheetWithOptions({ options: ['Cancel', 'Photo library', 'Take photo'], cancelButtonIndex: 0 }, (index) => {
-      if (index === 1) pickFromLibrary().catch((e) => onError(e instanceof Error ? e.message : 'Could not open your photos.'));
-      if (index === 2) takePhoto().catch((e) => onError(e instanceof Error ? e.message : 'Could not open the camera.'));
-    });
+    pickFromLibrary().catch((e) => onError(e instanceof Error ? e.message : 'Could not open your photos.'));
+  }
+
+  function camera() {
+    onError(null);
+    takePhoto().catch((e) => onError(e instanceof Error ? e.message : 'Could not open the camera.'));
   }
 
   const ready = photos.filter((p) => p.status === 'ready' && p.storageId);
   return {
     photos,
-    choose,
+    library,
+    camera,
     remove,
     clear: () => setPhotos([]),
     full: photos.length >= MAX_PHOTOS,

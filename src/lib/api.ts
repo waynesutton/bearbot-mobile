@@ -22,6 +22,13 @@ export type ThreadRow = {
   accountId?: string;
   model?: string;
   modelInUse?: string;
+  // The pool it draws logins from, its provider, and its effort level.
+  poolId?: string;
+  provider?: string;
+  effort?: string;
+  effortInUse?: string;
+  // Link buttons the thread's folder gives it, such as its website.
+  links?: { title: string; url: string }[];
   costUsd?: number;
   // Set while the thread is starred, or hibernating.
   starredAt?: string;
@@ -58,7 +65,42 @@ export type RunnerRow = {
   main?: boolean;
   // True when this Mac has Tasks turned on.
   taskWorkspace?: boolean;
+  // Its pools of logins and what a thread falls back to, for the model picker.
+  usagePools?: UsagePool[];
+  defaults?: { poolId?: string; accountId?: string; models?: Record<string, string>; efforts?: Record<string, string> };
 };
+
+// A group of logins a thread can draw from. The pool picks which one.
+export type UsagePool = {
+  id: string;
+  title: string;
+  accountIds: string[];
+  defaultModels?: Record<string, string>;
+  defaultEfforts?: Record<string, string>;
+  // True when threads in this pool can't change model.
+  lockModels?: boolean;
+};
+
+// One login on a Mac, with the models it offers.
+export type PhoneAccount = {
+  runnerId: string;
+  id: string;
+  provider: string;
+  title: string;
+  note?: string;
+  email?: string;
+  defaultModel?: string;
+  defaultEffort?: string;
+  models?: { id: string; model?: string; title: string; description?: string; effortLevels?: string[]; defaultEffort?: string }[];
+  signedOut?: boolean;
+  planEnded?: boolean;
+};
+
+// Threads with these words, by Convex full text search: titles first, then the
+// thread's search words, its last reply, and with `everywhere` any message in it.
+export const phoneSearch = makeFunctionReference<'query', { token: string; text: string; everywhere?: boolean }, ThreadRow[]>('phone:search');
+
+export const phoneAccounts = makeFunctionReference<'query', { token: string }, PhoneAccount[]>('phone:accounts');
 
 export type CloudService = {
   serviceId: string;
@@ -129,7 +171,7 @@ export const phoneProjects = makeFunctionReference<'query', { token: string }, P
 export const phoneProject = makeFunctionReference<'query', { token: string; runnerId: string; id: string }, ProjectRow | null>('phone:project');
 
 // The backend version that first has phone:updateProject.
-export const PROJECT_EDIT_API = 166;
+export const PROJECT_EDIT_API = 173;
 
 // Renames a project, or archives or restores it. The project's Mac applies it.
 export const phoneUpdateProject = makeFunctionReference<
@@ -167,7 +209,9 @@ export type ThreadChange =
   | { wake: true }
   | { archive: true }
   | { title: string }
-  | { star: boolean };
+  | { star: boolean }
+  // The model picker: null puts the model or effort back to the default, or takes the thread out of its pool.
+  | { accountId?: string; poolId?: string | null; provider?: string; model?: string | null; effort?: string | null };
 
 export const phoneUpdateThread = makeFunctionReference<'mutation', { token: string; threadId: string; change: ThreadChange }, string>('phone:update');
 
@@ -182,7 +226,8 @@ export const phoneMarkSeen = makeFunctionReference<'mutation', { token: string; 
 // Starts a new thread on a Mac. With no `runnerId` the backend picks the main
 // Mac. It answers with the queued command; phone:command gives the thread once
 // that Mac has made it.
-export const phoneCreate = makeFunctionReference<'mutation', { token: string; text: string; runnerId?: string; images?: string[] }, string>(
+// cwd is the folder on the Mac to start in. Left out, the Mac uses its usual one.
+export const phoneCreate = makeFunctionReference<'mutation', { token: string; text: string; runnerId?: string; cwd?: string; images?: string[] }, string>(
   'phone:create',
 );
 
