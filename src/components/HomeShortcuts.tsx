@@ -1,97 +1,84 @@
-import { useState } from 'react';
-import { FlatList, Modal, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Alert, Image, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import type { ThreadRow, ProjectRow } from '../lib/api';
-import { useHomePins, useProjectStars } from '../lib/home-pins';
-import { homeGroups } from '../lib/home-groups';
 import { theme, space } from '../lib/theme';
+import { haptic } from '../lib/motion';
+import { useUiStyle } from '../lib/ui-style';
 import { Icon } from './Icon';
 import { PressableScale } from './PressableScale';
 
-const shortcuts = [
-  { name: 'Pinned', icon: 'pin.fill', empty: 'Pin a thread or project from its menu to find it here.' },
-  { name: 'Starred', icon: 'star.fill', empty: 'Star a thread or project from its menu to find it here.' },
-  { name: 'Running', icon: 'play.fill', empty: 'No threads are running.' },
+const tabs = [
+  ['Projects', null], ['Inbox', 'tray'], ['Hibernating', 'moon'],
+  ['Archive', 'archivebox'], ['Stars', 'star'],
 ] as const;
+export type HomeView = typeof tabs[number][0] | 'Running';
 
-type Shortcut = typeof shortcuts[number];
-type Item = ReturnType<typeof homeGroups>['Pinned'][number];
-
-export function HomeShortcuts({ projects, threads }: { projects: ProjectRow[]; threads: ThreadRow[] }) {
-  const { pins } = useHomePins();
-  const { stars } = useProjectStars();
-  const [selected, setSelected] = useState<Shortcut | null>(null);
-  const { width, fontScale } = useWindowDimensions();
-  const groups = homeGroups(projects, threads, pins, stars);
-  const stacked = width / fontScale < 380;
-
-  function open(item: Item) {
-    setSelected(null);
-    if ('project' in item) {
-      const { id, title, runnerId } = item.project;
-      router.push({ pathname: '/project', params: { id, title, runnerId } });
-    } else {
-      router.push({ pathname: '/thread/[id]', params: { id: item.thread.threadId } });
-    }
+function fallback(view: HomeView, color: string) {
+  if (view === 'Archive' || view === 'Inbox') {
+    return <View style={{ width: 21, height: 16, borderWidth: 2, borderRadius: 3, borderColor: color, alignItems: 'center' }}>
+      <View style={{ width: 7, height: 2, backgroundColor: color, marginTop: view === 'Inbox' ? 7 : 4 }} />
+      <View style={{ position: 'absolute', width: 21, height: 2, backgroundColor: color, top: view === 'Inbox' ? 5 : 1 }} />
+    </View>;
   }
+  return <Text style={{ fontSize: 25, color }}>{view === 'Stars' ? '☆' : '☾'}</Text>;
+}
 
-  return (
-    <View style={styles.strip}>
-      {shortcuts.map(shortcut => {
-        const count = groups[shortcut.name].length;
-        return (
-          <PressableScale key={shortcut.name} accessibilityRole="button" accessibilityLabel={`${shortcut.name}, ${count}`}
-            onPress={() => setSelected(shortcut)} style={[styles.button, stacked && styles.stacked]}>
-            <Icon name={shortcut.icon} size={15} color={theme.ink} fallback={null} />
-            <Text style={styles.label}>{shortcut.name}<Text style={styles.count}>  {count}</Text></Text>
-          </PressableScale>
-        );
+export function HomeShortcuts({ view, select }: { view: HomeView; select: (next: HomeView) => void }) {
+  const { projectList, setProjectList } = useUiStyle();
+  function go(next: HomeView) {
+    haptic.select();
+    select(next);
+  }
+  function create() {
+    const star = view === 'Stars' ? '1' : '0';
+    Alert.alert('Create', star === '1' ? 'New items go into Stars.' : undefined, [
+      { text: 'New thread', onPress: () => router.push({ pathname: '/new-thread', params: { star } }) },
+      { text: 'New project', onPress: () => router.push({ pathname: '/new-thread', params: { star, newProject: '1' } }) },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  }
+  function more() {
+    Alert.alert('More', undefined, [
+      { text: 'Tasks', onPress: () => router.push('/tasks') },
+      { text: 'Running', onPress: () => go('Running') },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  }
+  return <>
+    <View style={styles.row}>
+      {tabs.map(([name, symbol]) => {
+        const active = view === name;
+        const color = active ? theme.ink : theme.muted;
+        return <PressableScale key={name} accessibilityRole="tab" accessibilityState={{ selected: active }}
+          accessibilityLabel={name} style={styles.button} onPress={() => go(name)}>
+          {symbol ? <Icon name={symbol} size={22} color={color} fallback={fallback(name, color)} />
+            : <Image source={require('../../assets/icon.png')} style={styles.logo} />}
+          {active && <View style={styles.mark} />}
+        </PressableScale>;
       })}
-      <Modal visible={!!selected} presentationStyle="pageSheet" animationType="slide" onRequestClose={() => setSelected(null)}>
-        {selected && (
-          <View style={styles.sheet}>
-            <View style={styles.header}>
-              <Text accessibilityRole="header" style={styles.heading}>{selected.name}</Text>
-              <PressableScale accessibilityRole="button" onPress={() => setSelected(null)} style={styles.done}>
-                <Text style={styles.label}>Done</Text>
-              </PressableScale>
-            </View>
-            <FlatList<Item>
-              data={groups[selected.name]}
-              keyExtractor={item => item.key}
-              contentContainerStyle={styles.content}
-              ListEmptyComponent={<Text style={styles.detail}>{selected.empty}</Text>}
-              renderItem={({ item }) => (
-                <PressableScale accessibilityRole="button" style={styles.row} onPress={() => open(item)}>
-                  <Icon name={'project' in item ? 'folder' : 'bubble.left'} size={19} color={theme.ink} fallback={null} />
-                  <View style={styles.copy}>
-                    <Text style={styles.title}>{item.title}</Text>
-                    <Text style={styles.detail}>{'project' in item ? 'Project' : ['Thread', ...item.thread.projects?.map(p => p.title) ?? []].join(' · ')}</Text>
-                  </View>
-                  <Icon name="chevron.right" size={13} color={theme.muted} fallback={null} />
-                </PressableScale>
-              )}
-            />
-          </View>
-        )}
-      </Modal>
+      <PressableScale accessibilityRole="button" accessibilityLabel="Create" style={styles.button} onPress={create}>
+        <Icon name="plus" size={22} color={theme.ink} fallback={<Text style={styles.glyph}>+</Text>} />
+      </PressableScale>
+      <PressableScale accessibilityRole="button" accessibilityLabel="More" style={styles.button} onPress={more}>
+        <Icon name="line.3.horizontal" size={22} color={theme.ink} fallback={<Text style={styles.glyph}>≡</Text>} />
+      </PressableScale>
     </View>
-  );
+    <View style={styles.heading}>
+      <Text accessibilityRole="header" style={styles.title}>{view}</Text>
+      {view === 'Projects' && <PressableScale accessibilityRole="button" accessibilityLabel={projectList ? 'Show project grid' : 'Show project list'}
+        style={styles.button} onPress={() => { haptic.select(); setProjectList(!projectList); }}>
+        <Icon name={projectList ? 'square.grid.2x2' : 'list.bullet'} size={22} color={theme.ink}
+          fallback={<Text style={styles.glyph}>{projectList ? '⊞' : '☷'}</Text>} />
+      </PressableScale>}
+    </View>
+  </>;
 }
 
 const styles = StyleSheet.create({
-  strip: { flexDirection: 'row', flexShrink: 0, marginBottom: space.lg, marginHorizontal: space.md, paddingBottom: space.xs, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.line },
-  button: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 44, gap: space.xs },
-  stacked: { flexDirection: 'column', paddingVertical: space.xs },
-  label: { fontSize: 14, fontWeight: '600', color: theme.ink, flexShrink: 1, textAlign: 'center' },
-  count: { fontWeight: '400', color: theme.muted, fontVariant: ['tabular-nums'] },
-  sheet: { flex: 1, backgroundColor: theme.bg },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.md, paddingVertical: space.sm },
-  heading: { fontSize: 24, fontWeight: '600', color: theme.ink },
-  done: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
-  content: { paddingHorizontal: space.md, paddingBottom: 48 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.line },
-  copy: { flex: 1, gap: 4 },
-  title: { fontSize: 17, fontWeight: '500', color: theme.ink },
-  detail: { fontSize: 14, color: theme.muted },
+  row: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: '1.5%' },
+  button: { width: 44, height: 48, justifyContent: 'center', alignItems: 'center' },
+  logo: { width: 30, height: 30, borderRadius: 8 },
+  mark: { position: 'absolute', bottom: 0, width: 17, height: 3, borderRadius: 2, backgroundColor: theme.ink },
+  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: space.md, paddingRight: space.sm, minHeight: 54 },
+  title: { fontSize: 29, fontWeight: '700', letterSpacing: -0.8, color: theme.ink },
+  glyph: { fontSize: 25, color: theme.ink },
 });

@@ -1,3 +1,4 @@
+import { useQueueStar } from '../components/PendingStars';
 import { ThreadMentions } from '../components/ThreadMentions';
 // Start a new thread on a cloud machine (Fly, InstaBox, etc.) right from the phone.
 import { useState } from 'react';
@@ -12,8 +13,9 @@ import { theme, radius, space } from '../lib/theme';
 
 export default function CloudNewScreen() {
   const [caret, setCaret] = useState<number>();
+  const queueStar = useQueueStar();
   const session = usePairedSession();
-  const params = useLocalSearchParams<{ serviceId?: string }>();
+  const params = useLocalSearchParams<{ star?: string; serviceId?: string }>();
   const cloud = useQuery(phoneCloudChoices, { token: session.token });
   const startCloudThread = useAction(phoneStartCloudThread);
 
@@ -47,6 +49,7 @@ export default function CloudNewScreen() {
         text: text.trim(),
       });
       // Replace this screen with the new thread so Back returns to Runners.
+      if (params.star === '1') queueStar({ threadId: result.threadId });
       haptic.success();
       router.replace(`/thread/${encodeURIComponent(result.threadId)}`);
     } catch (e) {

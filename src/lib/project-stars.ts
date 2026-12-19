@@ -18,28 +18,25 @@ function pinStore(key: string) {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
     },
-    toggle(id: string) {
+    toggle(id: string, force?: boolean) {
       queue = queue.then(async () => {
+        if (pins.includes(id) === force) return;
         const next = pins.includes(id) ? pins.filter(pin => pin !== id) : [id, ...pins];
         await SecureStore.setItemAsync(key, JSON.stringify(next));
         pins = next;
         emit();
-      }).catch(() => Alert.alert('Could not save your home shortcuts'));
+      }).catch(() => Alert.alert('Could not save your stars'));
     },
   };
 }
 
 const stores = new Map<string, ReturnType<typeof pinStore>>();
-export function useHomePins() {
-  return useStoredKeys('pins');
-}
-
 export function useProjectStars() {
   const { pins: stars, toggle } = useStoredKeys('projectStars');
   return { stars, toggle };
 }
 
-function useStoredKeys(group: string) {
+export function useStoredKeys(group: string) {
   const { deploymentURL } = usePairedSession();
   const key = `bearbot.${group}.` + encodeURIComponent(deploymentURL).replace(/%/g, '_');
   let store = stores.get(key);

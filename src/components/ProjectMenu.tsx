@@ -1,4 +1,4 @@
-import { useHomePins, useProjectStars } from '../lib/home-pins';
+import { useProjectStars } from '../lib/project-stars';
 // A project's menu: the three dots on its screen, or a hold on its bot in the
 // grid. Rename and Archive show once the backend has phone:updateProject
 // (API 166). Before that the menu opens the details and copies the name.
@@ -18,7 +18,6 @@ export type ProjectRef = { id: string; runnerId: string; title: string };
 // archive is sent, so the project's own screen can step back to the grid.
 export function useProjectMenu(onArchived?: () => void) {
   const session = usePairedSession();
-  const { pins, toggle } = useHomePins();
   const { stars, toggle: toggleStar } = useProjectStars();
   const update = useMutation(phoneUpdateProject);
   const canEdit = session.apiVersion >= PROJECT_EDIT_API;
@@ -68,7 +67,6 @@ export function useProjectMenu(onArchived?: () => void) {
   return function open(project: ProjectRef) {
     const key = `project:${project.runnerId}:${project.id}`;
     const actions: { label: string; run: () => void }[] = [
-      { label: pins.includes(key) ? 'Unpin from home' : 'Pin to home', run: () => toggle(key) },
       { label: stars.includes(key) ? 'Remove star' : 'Star project', run: () => toggleStar(key) },
       { label: 'Highlights', run: () => router.push({ pathname: '/project-info', params: project }) },
       ...(canEdit ? [{ label: 'Rename…', run: () => rename(project) }] : []),

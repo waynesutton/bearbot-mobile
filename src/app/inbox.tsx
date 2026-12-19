@@ -1,7 +1,7 @@
 // Inbox: your threads, live from the Mac's mirror. Threads that need you come first.
 // In the bot view, the screen is a grid or list of projects instead, and each one opens its own threads.
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Image, Keyboard, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -9,22 +9,32 @@ import { useQuery } from 'convex/react';
 import { phoneProjects, phoneThreads } from '../lib/api';
 import { usePairedSession } from '../lib/session';
 import { useUiStyle } from '../lib/ui-style';
-import { HomeShortcuts } from '../components/HomeShortcuts';
+import { homeGroups } from '../lib/home-groups';
+import { useProjectStars } from '../lib/project-stars';
+import { useProjectMenu } from '../components/ProjectMenu';
+import { PendingStars } from '../components/PendingStars';
+import { HomeShortcuts, type HomeView } from '../components/HomeShortcuts';
 import { BotGrid } from '../components/BotGrid';
 import { ThreadList } from '../components/ThreadList';
 import { SearchResults } from '../components/SearchResults';
 import { EASE_OUT, haptic } from '../lib/motion';
 import { Icon } from '../components/Icon';
 import { PressableScale } from '../components/PressableScale';
-import { theme, radius, space } from '../lib/theme';
+import { theme, space } from '../lib/theme';
 
 export default function InboxScreen() {
+  const { style } = useUiStyle();
+  return <Home key={style} />;
+}
+
+function Home() {
   const session = usePairedSession();
-  const { style, projectList, setProjectList } = useUiStyle();
-  const bot = style === 'bot';
+  const { style, projectList } = useUiStyle();
+  const [selected, select] = useState<HomeView>();
+  const view = selected ?? (style === 'bot' ? 'Projects' : 'Inbox');
+  const { stars } = useProjectStars();
+  const menu = useProjectMenu();
   const insets = useSafeAreaInsets();
-  // Room for the top bar the lists scroll under.
-  const top = insets.top + space.xs + (bot ? 44 : LOGO) + space.sm;
 
   // Search starts as a round button at the bottom left and opens into a bar to type in.
   const window = useWindowDimensions();
@@ -64,61 +74,39 @@ export default function InboxScreen() {
     view: 'inbox',
   });
   const sleeping = useQuery(phoneThreads, { token: session.token, view: 'hibernating' });
-  const archived = useQuery(phoneThreads, { token: session.token, view: 'den' });
+  const archived = useQuery(phoneThreads, view === 'Archive' ? { token: session.token, view: 'den' } : 'skip');
   const projects = useQuery(phoneProjects, { token: session.token });
 
+  const groups = homeGroups(projects ?? [], [...threads ?? [], ...sleeping ?? []], stars);
+  const starred = groups.Starred.flatMap(item => 'project' in item ? [item.project] : []);
+  const visible = view === 'Archive' ? archived : view === 'Hibernating' ? sleeping :
+    view === 'Running' || view === 'Stars' ? threads && sleeping && projects &&
+      (view === 'Running' ? groups.Running : groups.Starred).flatMap(item => 'thread' in item ? [item.thread] : []) : threads;
+  const bottomSpace = rest + FAB + space.md;
   return (
     <View style={styles.wrap}>
-      {/* The lists run the full height and scroll under the top bar. */}
-      <View style={{ height: top, flexShrink: 0 }} />
-      <HomeShortcuts projects={projects ?? []} threads={[...(threads ?? []), ...(sleeping ?? []), ...(archived ?? [])]} />
-      {bot ? (
-        <BotGrid list={projectList} projects={projects} threads={threads} topSpace={0} bottomSpace={FAB + space.lg * 2} />
+      <PendingStars threads={[...threads ?? [], ...sleeping ?? []]} />
+      <View style={{ height: insets.top + space.xs }} />
+      <HomeShortcuts view={view} select={select} />
+      {view === 'Projects' ? (
+        <BotGrid list={projectList} projects={projects} threads={threads} bottomSpace={bottomSpace} />
       ) : (
-        <ThreadList threads={threads} topSpace={0} bottomSpace={FAB + space.lg * 2} empty="No threads yet. Tap the new thread button at the top to start one." />
-      )}
-      {/* The top bar has no background: the app's icon on the left, the buttons on the right. */}
-      {searching ? null : (
-        <View style={[styles.header, { paddingTop: insets.top + space.xs }]} pointerEvents="box-none">
-          <View style={styles.logoShadow} accessible accessibilityRole="header" accessibilityLabel="Bearbot">
-            <Image source={require('../../assets/icon.png')} style={styles.logo} />
-          </View>
-          <View style={styles.headerButtons}>
-            {bot && (
-              <PressableScale
-                accessibilityRole="button"
-                accessibilityLabel={projectList ? 'Show project grid' : 'Show project list'}
-                style={styles.layoutButton}
-                onPress={() => {
-                  haptic.select();
-                  setProjectList(!projectList);
-                }}
-              >
-                <Icon
-                  name={projectList ? 'square.grid.2x2' : 'list.bullet'}
-                  size={22}
-                  color={theme.ink}
-                  fallback={<Text style={{ color: theme.ink, fontSize: 24 }}>{projectList ? '⊞' : '☰'}</Text>}
-                />
+        <ThreadList key={view} threads={visible} bottomSpace={bottomSpace}
+          empty={view === 'Stars' ? (starred.length ? '' : 'Star a project or thread from its menu, or tap + to start one.') :
+            view === 'Inbox' ? 'Your inbox is empty.' : view === 'Archive' ? 'No archived threads.' :
+            view === 'Running' ? 'No threads are running.' : 'No hibernating threads.'}
+          header={view === 'Stars' && starred.length ? <View style={styles.projects}>
+            <Text style={styles.label}>Projects</Text>
+            {starred.map(({ id, runnerId, title }) => (
+              <PressableScale key={runnerId + ':' + id} accessibilityRole="button" style={styles.project}
+                onLongPress={() => menu({ id, runnerId, title })}
+                onPress={() => router.push({ pathname: '/project', params: { id, runnerId, title } })}>
+                <Icon name="folder" color={theme.ink} size={20} fallback={<Text>★</Text>} />
+                <Text numberOfLines={1} style={styles.name}>{title}</Text>
               </PressableScale>
-            )}
-            <PressableScale accessibilityRole="button" style={styles.tasks} onPress={() => router.push('/tasks')}>
-              <Text style={styles.tasksText}>Tasks</Text>
-            </PressableScale>
-            <PressableScale accessibilityRole="button" accessibilityLabel="New thread" hitSlop={12} onPress={() => router.push('/new-thread')}>
-              <Icon
-                name="square.and.pencil"
-                size={24}
-                color={theme.ink}
-                fallback={
-                  <View style={styles.newThread}>
-                    <Text style={styles.newThreadText}>+</Text>
-                  </View>
-                }
-              />
-            </PressableScale>
-          </View>
-        </View>
+            ))}
+            {!!visible?.length && <Text style={styles.label}>Threads</Text>}
+          </View> : undefined} />
       )}
       {searching ? <SearchResults token={session.token} text={text} topInset={insets.top} bottomSpace={(keyboard || rest) + FAB + space.lg} /> : null}
       {/* Search sits under the thumb at the bottom left. A tap opens it into a bar. */}
@@ -192,8 +180,7 @@ function SlidersGlyph() {
 
 // The round Settings button.
 const FAB = 52;
-// The app icon in the top bar.
-const LOGO = 36;
+
 
 const styles = StyleSheet.create({
   fab: {
@@ -226,29 +213,6 @@ const styles = StyleSheet.create({
     backgroundColor: theme.inverseInk,
   },
   wrap: { flex: 1, backgroundColor: theme.bg },
-  header: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space.md,
-    paddingBottom: space.sm,
-  },
-  // The shadow is on a wrapper, so the icon's rounded corners can clip the picture.
-  logoShadow: {
-    width: LOGO,
-    height: LOGO,
-    borderRadius: LOGO * 0.24,
-    backgroundColor: theme.bg,
-    shadowColor: '#000',
-    shadowOpacity: 0.14,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-  },
-  logo: { width: LOGO, height: LOGO, borderRadius: LOGO * 0.24 },
   search: {
     position: 'absolute',
     left: space.md,
@@ -314,33 +278,8 @@ const styles = StyleSheet.create({
     backgroundColor: theme.ink,
     transform: [{ rotate: '45deg' }],
   },
-  layoutButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  headerButtons: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  // The buttons float over the list, so each has its own backing and a light shadow.
-  tasks: {
-    height: 34,
-    paddingHorizontal: space.sm + 4,
-    borderRadius: radius.pill,
-    backgroundColor: theme.bg,
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-  },
-  tasksText: { fontSize: 14, fontWeight: '600', color: theme.ink },
-  newThread: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: theme.inverse,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  newThreadText: {
-    color: theme.inverseInk,
-    fontSize: 20,
-    lineHeight: 22,
-    fontWeight: '500',
-  },
+  projects: { paddingHorizontal: space.md },
+  label: { color: theme.muted, fontSize: 14, marginVertical: space.sm },
+  project: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.line },
+  name: { flex: 1, color: theme.ink, fontSize: 17, fontWeight: '600' },
 });

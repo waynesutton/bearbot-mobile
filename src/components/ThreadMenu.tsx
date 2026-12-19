@@ -1,4 +1,3 @@
-import { useHomePins } from '../lib/home-pins';
 // The three dots menu on an open thread: hibernate, archive, star, rename,
 // share and copy its ID, then what it's working in and what it has cost.
 import { useEffect, useRef, useState } from 'react';
@@ -34,7 +33,6 @@ export function ThreadMenu({
   top: number;
   onError: (message: string) => void;
 }) {
-  const { pins, toggle } = useHomePins();
   const update = useMutation(phoneUpdateThread);
   const share = useMutation(phoneShare);
   // True from asking the Mac for a link until the link shows on the thread.
@@ -188,7 +186,6 @@ export function ThreadMenu({
         ]}
       >
           <Row label={asleep ? 'Wake' : 'Hibernate…'} onPress={() => act(hibernate)} />
-          <Row label={pins.includes(`thread:${threadId}`) ? "Unpin from home" : "Pin to home"} onPress={() => act(() => toggle(`thread:${threadId}`))} />
           <Row label="Archive" onPress={() => act(archive)} />
           <Row
             label={starred ? 'Remove star' : 'Star'}
