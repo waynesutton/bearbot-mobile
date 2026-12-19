@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.15.1
+
+- Search opens on a list of your projects, each with its round bot, before you type. Tabs at the top switch between All, Projects and Threads. Typing still searches as before.
+- While search is open, the inbox's top bar steps aside for the tabs, and a round close button sits next to the search bar where Settings was.
+
 ## 1.15.0
 
 - Scan document: the attach menu opens the iPhone's document scanner, which finds the page's edges and sends each page as a picture.
