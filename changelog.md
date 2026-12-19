@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.10.0
+
+- Tasks: a Tasks button on the inbox opens every task from Threadbear's Tasks (`tasks:list`), as a List or a Board. It starts on the view saved in Threadbear.
+- List groups tasks by column, active work first. Board shows one column at a time and swipes sideways, with a + on each column.
+- Tick a task to finish it, tap it to edit, or hold it to move it to another column.
+- The task screen adds or edits a title, notes, column, due date (None, Today, Tomorrow, In a week) and priority, and deletes a task. Only changed fields are sent.
+- Answer buttons: an agent's open questions (`asks` on the thread row) show as a card under its last reply. Pick an answer for each, then send them as one message, built the way Threadbear's own iPhone app builds it so the Mac shows them as answers. Anything typed in the message box goes after the answers.
+- Formatted replies: agent replies show headings, lists, quotes, code, bold, italic and web links instead of raw Markdown. Sketches and diagrams made for the Mac show a one-line note. Inbox previews are plain words.
+- The ideas for answer buttons and formatted replies came from CopilotKit's Open Intelligent UI. No code from it is used.
+- All JavaScript, so it ships over the air. Tests went from 18 to 39.
+
 ## 1.9.1
 
 - The inbox draws its own top bar: Bearbot on the left in regular weight, the new thread button on the right, and no line under it.

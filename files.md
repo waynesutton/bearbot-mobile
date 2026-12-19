@@ -18,6 +18,15 @@
 | `src/lib/runners.test.ts` | Tests for the default Mac choice. |
 | `src/lib/motion.ts` | Shared easing curves, press timing and the app's haptic moments. |
 | `src/components/PressableScale.tsx` | A button that dips to 97% on press, or dims with Reduce Motion on. |
+| `src/app/tasks.tsx` | Tasks as a list or a board, with tick, move and add. |
+| `src/app/task.tsx` | Add, edit or delete one task. |
+| `src/components/TaskRow.tsx` | One task, as a list row or a board card. |
+| `src/components/AskCard.tsx` | The agent's open questions with answers to pick and send. |
+| `src/components/Markdown.tsx` | Formatted agent replies. |
+| `src/lib/tasks.ts` | Groups tasks into columns and labels due dates. Tested. |
+| `src/lib/use-tasks.ts` | Loads every task and the board's columns, live. |
+| `src/lib/asks.ts` | Builds the message that answers an agent's questions. Tested. |
+| `src/lib/markdown.ts` | Reads Markdown into blocks for `Markdown.tsx`. Tested. |
 | `src/components/WorkingPill.tsx` | The capsule above the message box that shows what a running agent is doing, then Done. |
 | `src/components/PulseDot.tsx` | A dot that breathes while an agent runs. Still with Reduce Motion on. |
 | `src/components/Icon.tsx` | iPhone system icons (SF Symbols), with a drawn fallback on builds without them. |

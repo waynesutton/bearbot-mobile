@@ -13,6 +13,9 @@ import { PhotoTray } from '../../components/PhotoTray';
 import { AddPhotosButton } from '../../components/AddPhotosButton';
 import { KeyboardView } from '../../components/KeyboardView';
 import { WorkingPill } from '../../components/WorkingPill';
+import { AskCard } from '../../components/AskCard';
+import { Markdown } from '../../components/Markdown';
+import type { AskAnswer } from '../../lib/asks';
 import { Icon } from '../../components/Icon';
 import { theme, radius, space } from '../../lib/theme';
 
@@ -31,6 +34,8 @@ export default function ThreadScreen() {
   const [error, setError] = useState<string | null>(null);
   const photos = usePhotos(session.token, setError);
   const seenFor = useRef<string | null>(null);
+  // The card of questions answered from this screen (its asksSeq, or -1 for one without).
+  const [answeredCard, setAnsweredCard] = useState<number | null>(null);
 
   // Mark the thread read once per visit, when it has unread activity.
   useEffect(() => {
@@ -72,7 +77,30 @@ export default function ThreadScreen() {
     }
   }
 
+  // Answers picked on the agent's card, sent as one message with anything typed.
+  async function onAnswer(text: string, answers: AskAnswer[], card: number | undefined) {
+    if (sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      await send({ token: session.token, threadId, text, answers });
+      haptic.success();
+      setDraft('');
+      // Hide this card now: the Mac takes a moment to take it down.
+      setAnsweredCard(card ?? -1);
+    } catch (e) {
+      haptic.error();
+      setError(e instanceof Error ? e.message : 'Could not send. Try again.');
+    } finally {
+      setSending(false);
+    }
+  }
+
   const running = data?.thread.status === 'running';
+  const asks = data?.thread.asks;
+  const card = data?.thread.asksSeq;
+  // The card shows while the agent waits, until it's answered from here.
+  const showAsks = Boolean(asks?.some((a) => !a.ticked) && !running && answeredCard !== (card ?? -1));
   // The newest message first, for an inverted list that opens at the bottom.
   const newestFirst: ThreadMessage[] = data ? [...data.messages].sort((a, b) => b.seq - a.seq) : [];
 
@@ -89,6 +117,13 @@ export default function ThreadScreen() {
           keyExtractor={(m) => String(m.seq)}
           contentContainerStyle={styles.list}
           renderItem={({ item }) => <Bubble message={item} />}
+          // The list is upside down, so its header sits under the newest message.
+          ListHeaderComponent={
+            showAsks && asks ? (
+              <AskCard key={card ?? 'card'} asks={asks} extra={draft} sending={sending} onSend={(text, answers) => onAnswer(text, answers, card)} />
+            ) : undefined
+          }
+          keyboardShouldPersistTaps="handled"
           ListEmptyComponent={<Text style={styles.empty}>No messages yet.</Text>}
         />
       )}
@@ -139,7 +174,8 @@ function Bubble({ message }: { message: ThreadMessage }) {
   return (
     <View style={[styles.bubbleRow, mine ? styles.rowEnd : styles.rowStart]}>
       <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]}>
-        <Text style={[styles.bubbleText, mine && styles.bubbleTextMine]}>{message.text}</Text>
+        {/* Your own words show as you typed them. The agent's replies are formatted. */}
+        {mine ? <Text style={[styles.bubbleText, styles.bubbleTextMine]}>{message.text}</Text> : <Markdown text={message.text} />}
       </View>
     </View>
   );
@@ -156,7 +192,7 @@ const styles = StyleSheet.create({
   bubbleRow: { flexDirection: 'row' },
   rowEnd: { justifyContent: 'flex-end' },
   rowStart: { justifyContent: 'flex-start' },
-  bubble: { maxWidth: '82%', borderRadius: radius.lg, paddingHorizontal: space.md, paddingVertical: space.sm },
+  bubble: { maxWidth: '88%', borderRadius: radius.lg, paddingHorizontal: space.md, paddingVertical: space.sm },
   bubbleMine: { backgroundColor: theme.inverse, borderBottomRightRadius: TAIL },
   bubbleTheirs: { backgroundColor: theme.surface, borderBottomLeftRadius: TAIL },
   bubbleText: { fontSize: 15, lineHeight: 21, color: theme.ink },

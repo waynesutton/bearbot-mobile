@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import type { ThreadRow } from '../lib/api';
 import { theme, radius, space, timeAgo } from '../lib/theme';
 import { PulseDot } from './PulseDot';
+import { plainPreview } from '../lib/markdown';
 
 // The status mark's column. Every title starts after it, so rows line up
 // whether or not they have a mark.
@@ -30,7 +31,7 @@ export function ThreadItem({ thread }: { thread: ThreadRow }) {
           <Text style={styles.time}>{timeAgo(thread.lastActivityAt)}</Text>
         </View>
         <Text style={[styles.preview, running && styles.previewRunning]} numberOfLines={2}>
-          {thread.working || thread.preview}
+          {thread.working || plainPreview(thread.preview)}
         </Text>
         {thread.needsYou ? <Text style={styles.badge}>Needs you</Text> : null}
       </View>

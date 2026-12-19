@@ -3,6 +3,7 @@
 // hand so the app does not copy the backend's generated files. If a function's
 // shape changes on the backend, update its type here.
 import { makeFunctionReference } from 'convex/server';
+import type { Ask, AskAnswer } from './asks';
 
 // What a thread row looks like to the phone (the subset this app shows).
 export type ThreadRow = {
@@ -18,6 +19,9 @@ export type ThreadRow = {
   working?: string;
   // The projects this thread is in. Missing when it's in none.
   projects?: { id: string; title: string }[];
+  // The agent's open questions under its last reply, and which card they are.
+  asks?: Ask[];
+  asksSeq?: number;
   view: 'inbox' | 'hibernating' | 'den';
 };
 
@@ -106,7 +110,12 @@ export const phoneProjectThreads = makeFunctionReference<'query', { token: strin
 );
 
 // `images` are storage IDs from phone uploads, in the order of the text's [Picture N] markers.
-export const phoneSend = makeFunctionReference<'mutation', { token: string; threadId: string; text: string; images?: string[] }, string>(
+// `answers` are the questions this message answers, so the Mac shows them as answers.
+export const phoneSend = makeFunctionReference<
+  'mutation',
+  { token: string; threadId: string; text: string; images?: string[]; answers?: AskAnswer[] },
+  string
+>(
   'phone:send',
 );
 
@@ -153,3 +162,72 @@ export const phoneStartCloudThread = makeFunctionReference<
   },
   StartCloudThreadResult
 >('phone:startCloudThread');
+
+// ---- Tasks (convex/tasks.ts on the backend). These take the phone token as `auth`.
+
+export type TaskStatus = 'backlog' | 'todo' | 'doing' | 'done';
+export type TaskPriority = 'urgent' | 'high' | 'normal' | 'low';
+
+export type Task = {
+  id: string;
+  title: string;
+  notes: string;
+  status: TaskStatus;
+  // The board column it sits in. Older rows only have a status.
+  columnId?: string;
+  project: { runnerId: string; id: string } | null;
+  position: number;
+  createdAt: number;
+  updatedAt: number;
+  priority?: TaskPriority | null;
+  // A calendar date, YYYY-MM-DD.
+  dueDate?: string | null;
+  dueTime?: string | null;
+  parentId?: string | null;
+  commentCount?: number;
+  favorite?: boolean;
+};
+
+export type TaskColumn = { id: string; name: string; status: TaskStatus; archived?: boolean };
+
+export type TaskPreferences = {
+  defaultView?: 'board' | 'list';
+  columns?: TaskColumn[];
+  // Column ids, left to right on the board.
+  boardColumnOrder?: string[];
+  // Column ids, top to bottom in the list: active work first.
+  sectionOrder?: string[];
+};
+
+type TaskAuth = { token: string };
+
+// One page of tasks, in id order. `next` is the `after` for the following page.
+export const tasksList = makeFunctionReference<'query', { auth: TaskAuth; after?: string; limit?: number }, { items: Task[]; next: string | null }>(
+  'tasks:list',
+);
+
+export const tasksPreferences = makeFunctionReference<'query', { auth: TaskAuth }, TaskPreferences>('tasks:preferences');
+
+// The phone makes the id, so a retry never makes the task twice.
+export const tasksCreate = makeFunctionReference<
+  'mutation',
+  { auth: TaskAuth; id: string; title: string; notes?: string; columnId?: string; priority?: TaskPriority | null; dueDate?: string | null },
+  string
+>('tasks:create');
+
+export const tasksUpdate = makeFunctionReference<
+  'mutation',
+  {
+    auth: TaskAuth;
+    id: string;
+    title?: string;
+    notes?: string;
+    status?: TaskStatus;
+    columnId?: string;
+    priority?: TaskPriority | null;
+    dueDate?: string | null;
+  },
+  null
+>('tasks:update');
+
+export const tasksRemove = makeFunctionReference<'mutation', { auth: TaskAuth; id: string }, null>('tasks:remove');

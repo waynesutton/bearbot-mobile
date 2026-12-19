@@ -1,6 +1,6 @@
 {
   "name": "bearbot-mobile",
-  "version": "1.9.1",
+  "version": "1.10.0",
   "main": "expo-router/entry",
   "dependencies": {
     "convex": "^1.51.2",
@@ -33,7 +33,7 @@
     "start": "expo start",
     "ios": "expo run:ios --device",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/lib/pairing.test.ts src/lib/uploads.test.ts src/lib/runners.test.ts",
+    "test": "node --test src/lib/pairing.test.ts src/lib/uploads.test.ts src/lib/runners.test.ts src/lib/asks.test.ts src/lib/markdown.test.ts src/lib/tasks.test.ts",
     "doctor": "expo-doctor",
     "update:phone": "npx -y eas-cli@latest update --channel production --environment production --platform ios",
     "lint": "expo lint"

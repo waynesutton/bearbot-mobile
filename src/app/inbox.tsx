@@ -11,7 +11,7 @@ import { BotGrid } from '../components/BotGrid';
 import { ThreadList } from '../components/ThreadList';
 import { Icon } from '../components/Icon';
 import { PressableScale } from '../components/PressableScale';
-import { theme, space } from '../lib/theme';
+import { theme, radius, space } from '../lib/theme';
 
 export default function InboxScreen() {
   const session = usePairedSession();
@@ -31,18 +31,23 @@ export default function InboxScreen() {
         <Text style={styles.headerTitle} accessibilityRole="header">
           Bearbot
         </Text>
-        <PressableScale accessibilityRole="button" accessibilityLabel="New thread" hitSlop={12} onPress={() => router.push('/new-thread')}>
-          <Icon
-            name="square.and.pencil"
-            size={24}
-            color={theme.ink}
-            fallback={
-              <View style={styles.newThread}>
-                <Text style={styles.newThreadText}>+</Text>
-              </View>
-            }
-          />
-        </PressableScale>
+        <View style={styles.headerButtons}>
+          <PressableScale accessibilityRole="button" style={styles.tasks} onPress={() => router.push('/tasks')}>
+            <Text style={styles.tasksText}>Tasks</Text>
+          </PressableScale>
+          <PressableScale accessibilityRole="button" accessibilityLabel="New thread" hitSlop={12} onPress={() => router.push('/new-thread')}>
+            <Icon
+              name="square.and.pencil"
+              size={24}
+              color={theme.ink}
+              fallback={
+                <View style={styles.newThread}>
+                  <Text style={styles.newThreadText}>+</Text>
+                </View>
+              }
+            />
+          </PressableScale>
+        </View>
       </View>
       {bot ? (
         <BotGrid projects={projects} threads={threads} bottomSpace={FAB + space.lg * 2} />
@@ -100,6 +105,9 @@ const styles = StyleSheet.create({
   sliderKnob: { position: 'absolute', width: 7, height: 7, borderRadius: 3.5, backgroundColor: theme.inverseInk },
   wrap: { flex: 1, backgroundColor: theme.bg },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.md, paddingBottom: space.sm },
+  headerButtons: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  tasks: { height: 34, paddingHorizontal: space.sm + 4, borderRadius: radius.pill, backgroundColor: theme.surface, justifyContent: 'center' },
+  tasksText: { fontSize: 14, fontWeight: '600', color: theme.ink },
   headerTitle: { fontSize: 22, fontWeight: '400', color: theme.ink, letterSpacing: -0.3 },
   newThread: { width: 34, height: 34, borderRadius: 17, backgroundColor: theme.inverse, alignItems: 'center', justifyContent: 'center' },
   newThreadText: { color: theme.inverseInk, fontSize: 20, lineHeight: 22, fontWeight: '500' },
