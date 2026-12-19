@@ -2,9 +2,8 @@
 // screen. Each photo uploads as soon as it's picked, so sending never waits on it.
 import { useRef, useState } from 'react';
 import { useMutation } from 'convex/react';
-import type { ImagePickerAsset } from 'expo-image-picker';
 import { phoneDiscardImage, phoneImageUploadUrl } from './api';
-import { loadPicker } from './picker';
+import { loadFilePicker, loadPicker, loadScanner } from './picker';
 import { haptic } from './motion';
 import { MAX_PHOTOS, uploadPhoto } from './uploads';
 import type { TrayPhoto } from '../components/PhotoTray';
@@ -17,7 +16,7 @@ export function usePhotos(token: string, onError: (message: string | null) => vo
   // Photos removed while still uploading: their upload is taken back when it finishes.
   const removed = useRef(new Set<string>());
 
-  function add(assets: ImagePickerAsset[]) {
+  function add(assets: { uri: string; mimeType?: string | null }[]) {
     const room = MAX_PHOTOS - photos.length;
     const added: TrayPhoto[] = assets.slice(0, room).map((a) => ({
       key: String(nextKey.current++),
@@ -75,7 +74,34 @@ export function usePhotos(token: string, onError: (message: string | null) => vo
     if (!result.canceled) add(result.assets);
   }
 
-  // The two choices in the attach menu that this build can do.
+  // The scanner finds the page's edges and hands back one flattened picture a page.
+  async function scanDocument() {
+    const { default: Scanner, ResponseType, ScanDocumentResponseStatus } = await loadScanner();
+    const room = MAX_PHOTOS - photos.length;
+    const result = await Scanner.scanDocument({ maxNumDocuments: room, croppedImageQuality: 80, responseType: ResponseType.ImageFilePath });
+    if (result.status !== ScanDocumentResponseStatus.Success || !result.scannedImages?.length) return;
+    add(result.scannedImages.map((path) => ({ uri: path.startsWith('file://') ? path : `file://${path}`, mimeType: 'image/jpeg' })));
+  }
+
+  // Pictures from the Files app. A thread's Mac only takes pictures for now.
+  async function chooseFiles() {
+    const Files = await loadFilePicker();
+    const result = await Files.getDocumentAsync({ type: 'image/*', multiple: true, copyToCacheDirectory: true });
+    if (result.canceled) return;
+    add(result.assets.map((a) => ({ uri: a.uri, mimeType: a.mimeType ?? 'image/jpeg' })));
+  }
+
+  function scan() {
+    onError(null);
+    scanDocument().catch((e) => onError(e instanceof Error ? e.message : 'Could not scan the document.'));
+  }
+
+  function files() {
+    onError(null);
+    chooseFiles().catch((e) => onError(e instanceof Error ? e.message : 'Could not open your files.'));
+  }
+
+  // The choices in the attach menu.
   function library() {
     onError(null);
     pickFromLibrary().catch((e) => onError(e instanceof Error ? e.message : 'Could not open your photos.'));
@@ -91,6 +117,8 @@ export function usePhotos(token: string, onError: (message: string | null) => vo
     photos,
     library,
     camera,
+    scan,
+    files,
     remove,
     clear: () => setPhotos([]),
     full: photos.length >= MAX_PHOTOS,

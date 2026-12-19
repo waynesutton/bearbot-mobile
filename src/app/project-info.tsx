@@ -1,4 +1,4 @@
-// A project's details: its goals, where it stands, its notes and folders.
+// A project's highlights: its goals, where it stands, its notes and folders.
 // Read only: phones can't change a project yet.
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -24,7 +24,7 @@ export default function ProjectInfoScreen() {
 
   return (
     <ScrollView style={styles.wrap} contentContainerStyle={styles.content}>
-      <Stack.Screen options={{ title: 'Project details' }} />
+      <Stack.Screen options={{ title: 'Highlights' }} />
       <Text style={styles.title}>{project?.title ?? params.title ?? 'Project'}</Text>
       {project === undefined ? <Text style={styles.muted}>Loading</Text> : null}
       {project === null ? <Text style={styles.muted}>This project is no longer on your Mac.</Text> : null}

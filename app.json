@@ -50,7 +50,9 @@
           "imageWidth": 186,
           "resizeMode": "contain"
         }
-      ]
+      ],
+      "react-native-document-scanner-plugin",
+      "expo-font"
     ],
     "extra": {
       "router": {

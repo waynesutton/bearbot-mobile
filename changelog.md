@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.15.0
+
+- Scan document: the attach menu opens the iPhone's document scanner, which finds the page's edges and sends each page as a picture.
+- Choose file: the attach menu opens the Files app. It offers pictures only, because a thread's Mac takes only pictures from a phone for now.
+- Both need native code, so they work after the next cable install. On an older build the two rows stay dimmed and say so.
+- An open thread's top bar floats over the messages with no background and no line: a smaller round back arrow, the title in a capsule, and a smaller three dots button.
+- Highlights for a thread, in the three dots menu: what you asked, the agent's task list, its suggested next steps, what is still open, the thread's links, its projects, and its folder, model and cost. Pinned items and written files stay on the Mac: the backend doesn't send them to phones.
+- Highlights for a project, in the project menu: the screen that was called Project details.
+- Added `expo-font`, which the iPhone icons package needs. It matters from the next cable install on.
+
 ## 1.14.0
 
 - Model pill on an open thread, above the message box: it names the thread's pool or login, model and effort, like Threadbear's own app. Tap it to change any of the three. Each tap goes to the thread's Mac (`phone:update`) and applies on the next turn.

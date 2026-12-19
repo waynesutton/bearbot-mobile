@@ -18,7 +18,7 @@ const GREY = '#8E8E93';
 const YELLOW = '#F4B400';
 const BLUE = '#1A73E8';
 
-export function AddPhotosButton({ onLibrary, onCamera, disabled }: { onLibrary: () => void; onCamera: () => void; disabled: boolean }) {
+export function AddPhotosButton({ onLibrary, onCamera, onScan, onFiles, disabled }: { onLibrary: () => void; onCamera: () => void; onScan: () => void; onFiles: () => void; disabled: boolean }) {
   const button = useRef<ComponentRef<typeof View>>(null);
   const window = useWindowDimensions();
   const reduced = useReducedMotion();
@@ -96,8 +96,8 @@ export function AddPhotosButton({ onLibrary, onCamera, disabled }: { onLibrary: 
           >
             <Row label="Photo" color={GREEN} glyph={<PhotoGlyph />} onPress={() => close(onLibrary)} />
             <Row label="Take photo" color={GREY} glyph={<CameraGlyph />} onPress={() => close(onCamera)} />
-            <Row label="Scan document" color={YELLOW} glyph={<PageGlyph />} note={documentScanAvailable ? undefined : 'Needs a cable install'} />
-            <Row label="Choose file" color={BLUE} glyph={<FolderGlyph />} note={filePickerAvailable ? undefined : 'Needs a cable install'} />
+            <Row label="Scan document" color={YELLOW} glyph={<PageGlyph />} note={documentScanAvailable ? undefined : 'Needs a cable install'} onPress={documentScanAvailable ? () => close(onScan) : undefined} />
+            <Row label="Choose file" color={BLUE} glyph={<FolderGlyph />} note={filePickerAvailable ? 'Pictures only for now' : 'Needs a cable install'} onPress={filePickerAvailable ? () => close(onFiles) : undefined} />
           </Animated.View>
         ) : null}
       </Modal>

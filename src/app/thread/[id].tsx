@@ -141,14 +141,19 @@ export default function ThreadScreen() {
 
   return (
     <KeyboardView style={styles.wrap}>
-      {/* The thread draws its own top bar: a plain back arrow, the title, and the three dots menu. */}
-      <View style={[styles.bar, { paddingTop: insets.top + space.xs }]}>
+      {/* The top bar floats over the messages with no background and no line:
+          a plain back arrow, the title in a capsule, and the three dots menu. */}
+      <View style={[styles.bar, { paddingTop: insets.top + space.xs }]} pointerEvents="box-none">
         <PressableScale accessibilityRole="button" accessibilityLabel="Back" hitSlop={8} style={styles.barButton} onPress={() => router.back()}>
-          <Icon name="chevron.left" size={18} color={theme.ink} fallback={<View style={styles.chevron} />} />
+          <Icon name="chevron.left" size={16} color={theme.ink} fallback={<View style={styles.chevron} />} />
         </PressableScale>
-        <Text style={styles.barTitle} numberOfLines={1} accessibilityRole="header">
-          {data?.thread.title || 'Thread'}
-        </Text>
+        <View style={styles.barTitleWrap} pointerEvents="none">
+          <View style={styles.barTitlePill}>
+            <Text style={styles.barTitle} numberOfLines={1} accessibilityRole="header">
+              {data?.thread.title || 'Thread'}
+            </Text>
+          </View>
+        </View>
         <PressableScale
           accessibilityRole="button"
           accessibilityLabel="Thread menu"
@@ -159,7 +164,7 @@ export default function ThreadScreen() {
         >
           <Icon
             name="ellipsis"
-            size={18}
+            size={15}
             color={theme.ink}
             fallback={
               <View style={styles.dots}>
@@ -190,7 +195,8 @@ export default function ThreadScreen() {
           inverted
           data={newestFirst}
           keyExtractor={(m) => String(m.seq)}
-          contentContainerStyle={styles.list}
+          // Upside down, so this bottom padding is the room under the floating top bar.
+          contentContainerStyle={[styles.list, { paddingBottom: insets.top + space.xs + BAR + space.md }]}
           renderItem={({ item }) => <Bubble message={item} />}
           // The list is upside down, so its header sits under the newest message.
           ListHeaderComponent={
@@ -214,7 +220,7 @@ export default function ThreadScreen() {
 
       {/* One capsule holds the photo button, the message and the round buttons. */}
       <View style={styles.composer}>
-        <AddPhotosButton onLibrary={photos.library} onCamera={photos.camera} disabled={sending || photos.full} />
+        <AddPhotosButton onLibrary={photos.library} onCamera={photos.camera} onScan={photos.scan} onFiles={photos.files} disabled={sending || photos.full} />
         <TextInput
           style={styles.input}
           value={draft}
@@ -262,18 +268,31 @@ function Bubble({ message }: { message: ThreadMessage }) {
 // The round buttons in the composer, and the tight corner on a bubble.
 const ROUND = 40;
 // The round buttons in the top bar.
-const BAR = 40;
+const BAR = 36;
 const TAIL = 6;
+// A white backing with a hairline edge and a light shadow, for what floats over the messages.
+const floating = {
+  backgroundColor: theme.bg,
+  borderWidth: StyleSheet.hairlineWidth,
+  borderColor: theme.line,
+  shadowColor: '#000',
+  shadowOpacity: 0.1,
+  shadowRadius: 8,
+  shadowOffset: { width: 0, height: 2 },
+} as const;
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: theme.bg },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.sm, paddingBottom: space.xs },
-  barButton: { width: BAR, height: BAR, borderRadius: BAR / 2, backgroundColor: theme.surface, alignItems: 'center', justifyContent: 'center' },
-  barTitle: { flex: 1, textAlign: 'center', fontSize: 16, fontWeight: '600', color: theme.ink },
+  bar: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingBottom: space.xs },
+  // Each piece of the bar has its own white backing and a light shadow, since nothing is behind the bar.
+  barButton: { width: BAR, height: BAR, borderRadius: BAR / 2, alignItems: 'center', justifyContent: 'center', ...floating },
+  barTitleWrap: { flex: 1, alignItems: 'center' },
+  barTitlePill: { maxWidth: '100%', height: BAR, borderRadius: BAR / 2, paddingHorizontal: space.md, justifyContent: 'center', ...floating },
+  barTitle: { fontSize: 15, fontWeight: '600', color: theme.ink },
   // A drawn back arrow: two sides of a small square, turned.
-  chevron: { width: 10, height: 10, marginLeft: 4, borderLeftWidth: 2, borderBottomWidth: 2, borderColor: theme.ink, transform: [{ rotate: '45deg' }] },
-  dots: { flexDirection: 'row', gap: 3 },
-  dot: { width: 4, height: 4, borderRadius: 2, backgroundColor: theme.ink },
+  chevron: { width: 9, height: 9, marginLeft: 3, borderLeftWidth: 2, borderBottomWidth: 2, borderColor: theme.ink, transform: [{ rotate: '45deg' }] },
+  dots: { flexDirection: 'row', gap: 2.5 },
+  dot: { width: 3, height: 3, borderRadius: 1.5, backgroundColor: theme.ink },
   list: { padding: space.md, gap: space.sm },
   empty: { color: theme.muted, textAlign: 'center', padding: space.lg, fontSize: 15 },
   bubbleRow: { flexDirection: 'row' },

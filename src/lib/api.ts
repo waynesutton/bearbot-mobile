@@ -27,6 +27,13 @@ export type ThreadRow = {
   provider?: string;
   effort?: string;
   effortInUse?: string;
+  // For Highlights: what you last asked, the agent's task list, its suggested
+  // follow-ups, and what its Mac found still open.
+  asked?: string;
+  recap?: string;
+  next?: string[];
+  looseEnds?: { kind: string; text: string }[];
+  completion?: { tasks: { id: string; title: string; status: 'completed' | 'pending' | 'blocked' }[] };
   // Link buttons the thread's folder gives it, such as its website.
   links?: { title: string; url: string }[];
   costUsd?: number;

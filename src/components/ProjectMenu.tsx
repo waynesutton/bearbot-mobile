@@ -64,7 +64,7 @@ export function useProjectMenu(onArchived?: () => void) {
 
   return function open(project: ProjectRef) {
     const actions: { label: string; run: () => void }[] = [
-      { label: 'Project details', run: () => router.push({ pathname: '/project-info', params: project }) },
+      { label: 'Highlights', run: () => router.push({ pathname: '/project-info', params: project }) },
       ...(canEdit ? [{ label: 'Rename…', run: () => rename(project) }] : []),
       {
         label: 'Copy project name',

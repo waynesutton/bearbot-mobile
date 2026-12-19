@@ -223,7 +223,7 @@ export default function NewThreadScreen() {
             </View>
           ) : null}
           <View style={styles.cardFooter}>
-            <AddPhotosButton onLibrary={photos.library} onCamera={photos.camera} disabled={starting || photos.full} />
+            <AddPhotosButton onLibrary={photos.library} onCamera={photos.camera} onScan={photos.scan} onFiles={photos.files} disabled={starting || photos.full} />
             <PressableScale accessibilityRole="button" style={[styles.start, !canStart && styles.disabled]} onPress={onStart} disabled={!canStart}>
               {starting ? <ActivityIndicator color={theme.inverseInk} /> : <Text style={styles.startText}>Start thread</Text>}
             </PressableScale>

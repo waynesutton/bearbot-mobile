@@ -197,6 +197,7 @@ export function ThreadMenu({
             }
           />
           <View style={styles.rule} />
+          <Row label="Highlights" onPress={() => act(() => router.push({ pathname: '/highlights', params: { threadId } }))} />
           <Row label="Rename…" onPress={() => act(rename)} />
           <Row label={link ? 'Share…' : wantLink ? 'Making link…' : 'Share…'} onPress={() => act(shareThread)} />
           <Row label="Copy thread ID" onPress={() => act(copyId)} />

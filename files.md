@@ -23,6 +23,7 @@
 | `src/app/task.tsx` | Add a task, or edit one's title, notes, column, due date and priority. |
 | `src/components/TaskRow.tsx` | One task, as a list row or a board card. |
 | `src/components/ThreadMenu.tsx` | The three dots menu on an open thread. |
+| `src/app/highlights.tsx` | A thread's highlights: task list, next steps, links and projects. |
 | `src/components/SearchResults.tsx` | The inbox search's results: threads (backend full text search) and projects by name. |
 | `src/components/ThreadTools.tsx` | The model pill and link buttons above a thread's message box. |
 | `src/components/ModelSheet.tsx` | The sheet behind the pill: login or pool, model and effort. |
