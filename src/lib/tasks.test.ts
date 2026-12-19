@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { boardColumns, columnOf, dueLabel, groupTasks, listColumns, tasksRunner, ymd } from './tasks.ts';
+import { addDays, boardColumns, columnOf, dueLabel, groupTasks, listColumns, placeIn, tasksRunner, ymd } from './tasks.ts';
 import type { RunnerRow, Task, TaskBoard } from './api.ts';
 
 const board: TaskBoard = {
@@ -63,4 +63,14 @@ test('due labels', () => {
   assert.deepEqual(dueLabel('2026-12-19T09:00', today), { text: 'Tomorrow', late: false });
   assert.deepEqual(dueLabel('2026-12-10', today), { text: 'Dec 10', late: true });
   assert.deepEqual(dueLabel('2027-01-05', today), { text: 'Jan 5, 2027', late: false });
+});
+
+test('moving into a column sets its state and list, and a move lands back in that column', () => {
+  const columns = boardColumns(board);
+  for (const column of columns) {
+    const place = placeIn(column);
+    assert.equal(columnOf({ state: place.state, list: place.list ?? undefined }, columns), column.id);
+  }
+  assert.deepEqual(placeIn(columns[2]), { state: 'todo', list: null });
+  assert.equal(ymd(addDays(new Date(2026, 11, 31), 1)), '2027-01-01');
 });

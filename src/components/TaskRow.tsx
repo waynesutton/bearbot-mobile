@@ -17,6 +17,7 @@ export function TaskRow({
   today,
   onOpen,
   onToggle,
+  onLongPress,
 }: {
   task: Task;
   // Drawn as a filled card (board) instead of a flat row (list).
@@ -24,6 +25,7 @@ export function TaskRow({
   today: Date;
   onOpen: () => void;
   onToggle: () => void;
+  onLongPress?: () => void;
 }) {
   const done = isClosed(task);
   const due = task.due ? dueLabel(task.due, today) : null;
@@ -31,7 +33,7 @@ export function TaskRow({
   const meta = [task.type === 'question' ? 'Question' : null, task.parentId ? 'Sub-task' : null, priority, ...(task.tags ?? []).slice(0, 2).map((t) => `#${t}`)].filter(Boolean);
 
   return (
-    <PressableScale accessibilityRole="button" accessibilityLabel={task.title} style={[styles.row, card && styles.card]} onPress={onOpen}>
+    <PressableScale accessibilityRole="button" accessibilityLabel={task.title} style={[styles.row, card && styles.card]} onPress={onOpen} onLongPress={onLongPress}>
       <PressableScale
         accessibilityRole="checkbox"
         accessibilityState={{ checked: done }}

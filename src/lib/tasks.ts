@@ -13,6 +13,17 @@ export function columnOf(task: Pick<Task, 'state' | 'list'>, columns: TaskColumn
   return (exact ?? plain ?? same ?? columns.find((c) => c.id === 'building') ?? columns[0])?.id;
 }
 
+// What moving a task into a column sets. null clears the list.
+export function placeIn(column: TaskColumn): { state: Task['state']; list: string | null } {
+  return { state: column.state, list: column.list ?? null };
+}
+
+export function addDays(date: Date, days: number): Date {
+  const next = new Date(date);
+  next.setDate(next.getDate() + days);
+  return next;
+}
+
 // The board's columns left to right, without archived ones.
 export function boardColumns(board: TaskBoard): TaskColumn[] {
   const active = board.columns.filter((c) => !c.archived);

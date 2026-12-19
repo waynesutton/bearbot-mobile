@@ -1,13 +1,13 @@
 // Tasks: Threadbear's tasks from your Mac, as a list or a board. Tick one to
-// finish it, tap it to read it, or add a new one.
+// finish it, tap it to edit it, hold it to move it, or add a new one.
 import { useState } from 'react';
-import { ScrollView, SectionList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActionSheetIOS, ScrollView, SectionList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Stack, router } from 'expo-router';
 import { useMutation } from 'convex/react';
-import { phoneSetTaskState, type Task } from '../lib/api';
+import { phoneSetTaskState, tasksWebUpdate, type Task, type TaskColumn } from '../lib/api';
 import { usePairedSession } from '../lib/session';
 import { useTasks } from '../lib/use-tasks';
-import { boardColumns, groupTasks, listColumns } from '../lib/tasks';
+import { boardColumns, columnOf, groupTasks, listColumns, placeIn } from '../lib/tasks';
 import { haptic } from '../lib/motion';
 import { PressableScale } from '../components/PressableScale';
 import { TaskRow, isClosed } from '../components/TaskRow';
@@ -19,6 +19,7 @@ export default function TasksScreen() {
   const session = usePairedSession();
   const { available, runner, tasks, board } = useTasks(session.token);
   const setState = useMutation(phoneSetTaskState);
+  const update = useMutation(tasksWebUpdate);
   // Starts on the view saved in Threadbear, until you switch here.
   const [picked, setPicked] = useState<Layout | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,6 +36,28 @@ export default function TasksScreen() {
     setState({ token: session.token, runnerId: runner.runnerId, taskId: task.id, rev: task.rev, state: isClosed(task) ? 'todo' : 'done' }).catch((e) => {
       haptic.error();
       setError(e instanceof Error ? e.message : 'Could not change the task.');
+    });
+  }
+
+  // Hold a task to move it: the phone's own menu lists the columns.
+  function move(task: Task, columns: TaskColumn[]) {
+    if (!runner) return;
+    const from = columnOf(task, columns);
+    const names = columns.map((c) => (c.id === from ? `${c.name} (here)` : c.name));
+    haptic.select();
+    ActionSheetIOS.showActionSheetWithOptions({ title: task.title, message: 'Move to', options: [...names, 'Cancel'], cancelButtonIndex: names.length }, (i) => {
+      const column = columns[i];
+      if (!column || column.id === from) return;
+      setError(null);
+      update({ token: session.token, runnerId: runner.runnerId, taskId: task.id, rev: task.rev, ...placeIn(column) })
+        .then((saved) => {
+          if (saved) haptic.success();
+          else setError('That task just changed on your Mac. Try the move again.');
+        })
+        .catch((e) => {
+          haptic.error();
+          setError(e instanceof Error ? e.message : 'Could not move the task.');
+        });
     });
   }
 
@@ -102,7 +125,7 @@ export default function TasksScreen() {
               <Text style={styles.sectionCount}>{section.data.length}</Text>
             </View>
           )}
-          renderItem={({ item }) => <TaskRow task={item} today={today} onOpen={() => open(item)} onToggle={() => toggle(item)} />}
+          renderItem={({ item }) => <TaskRow task={item} today={today} onOpen={() => open(item)} onToggle={() => toggle(item)} onLongPress={() => move(item, columns)} />}
         />
       ) : (
         // One column at a time, with the next one peeking in. Swipe sideways to change column.
@@ -115,7 +138,7 @@ export default function TasksScreen() {
               </View>
               <ScrollView contentContainerStyle={styles.columnBody} showsVerticalScrollIndicator={false}>
                 {g.tasks.length ? (
-                  g.tasks.map((t) => <TaskRow key={t.id} card task={t} today={today} onOpen={() => open(t)} onToggle={() => toggle(t)} />)
+                  g.tasks.map((t) => <TaskRow key={t.id} card task={t} today={today} onOpen={() => open(t)} onToggle={() => toggle(t)} onLongPress={() => move(t, columns)} />)
                 ) : (
                   <Text style={styles.columnEmpty}>Nothing here</Text>
                 )}

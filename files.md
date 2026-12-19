@@ -12,16 +12,18 @@
 | `src/app/pair.tsx` | Pairing: scan the Mac's QR code or paste its text. |
 | `src/app/inbox.tsx` | Inbox of threads, with needs-you threads first. In the bot view, shows the grid of projects instead. |
 | `src/app/project.tsx` | One project's threads, opened from the bot view. Also shows the threads in no project. |
+| `src/app/project-info.tsx` | A project's goals, state, notes and folders, read only. |
 | `src/app/thread/[id].tsx` | One thread: live messages, photos, Send, and Stop. |
 | `src/app/new-thread.tsx` | New thread: pick a Mac or a cloud machine, write the task, and open the thread when it starts. |
 | `src/lib/runners.ts` | Online check and which Mac a new thread goes to by default. |
 | `src/lib/runners.test.ts` | Tests for the default Mac choice. |
 | `src/lib/motion.ts` | Shared easing curves, press timing and the app's haptic moments. |
 | `src/components/PressableScale.tsx` | A button that dips to 97% on press, or dims with Reduce Motion on. |
-| `src/app/tasks.tsx` | Tasks as a list or a board, with tick and add. |
-| `src/app/task.tsx` | Add a task, or read one and tick it off. |
+| `src/app/tasks.tsx` | Tasks as a list or a board, with tick, add and hold to move. |
+| `src/app/task.tsx` | Add a task, or edit one's title, notes, column, due date and priority. |
 | `src/components/TaskRow.tsx` | One task, as a list row or a board card. |
 | `src/components/ThreadMenu.tsx` | The three dots menu on an open thread. |
+| `src/components/ProjectMenu.tsx` | A project's menu: the dots on its screen, or a hold on its bot. |
 | `src/lib/thread-menu.ts` | Hibernate times, share links and labels for the thread menu. Tested. |
 | `src/components/AskCard.tsx` | The agent's open questions with answers to pick and send. |
 | `src/components/Markdown.tsx` | Formatted agent replies. |

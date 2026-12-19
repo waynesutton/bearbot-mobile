@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.12.0
+
+- Edit a task: tap it to change its title, notes, column, due date (None, Today, Tomorrow, In a week) and priority, then Save. Only what you changed is sent.
+- Move a task: hold it in List or Board and pick a column.
+- Both use `tasksWeb:update`, which the live backend already has, checked before this was built. If the task changed on your Mac while you were editing, Save says so and a second Save applies your changes on top.
+- There is no delete. Move a task to the board's dropped column to cancel it.
+- Project menu: three dots at the top of a project, or hold a project's bot in the grid. It opens Project details (goals, state, notes and folders) and copies the project's name.
+- Renaming or archiving a project isn't here: the backend has no phone function for it.
+
 ## 1.11.0
 
 - An open thread draws its own top bar: a plain round back arrow with no label, the thread's title, and a three dots button.

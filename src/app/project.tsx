@@ -7,6 +7,7 @@ import { phoneProjects, phoneProjectThreads, phoneThreads } from '../lib/api';
 import { usePairedSession } from '../lib/session';
 import { BotProjectHeader, NO_PROJECT, inNoProject } from '../components/BotGrid';
 import { ThreadList } from '../components/ThreadList';
+import { ProjectMenuButton } from '../components/ProjectMenu';
 import { theme } from '../lib/theme';
 
 export default function ProjectScreen() {
@@ -26,7 +27,12 @@ export default function ProjectScreen() {
 
   return (
     <View style={styles.wrap}>
-      <Stack.Screen options={{ title: params.title ? String(params.title) : loose ? 'No project' : 'Project' }} />
+      <Stack.Screen
+        options={{
+          title: params.title ? String(params.title) : loose ? 'No project' : 'Project',
+          headerRight: loose || !runnerId ? undefined : () => <ProjectMenuButton project={{ id, runnerId, title: project?.title ?? String(params.title ?? 'Project') }} />,
+        }}
+      />
       <ThreadList
         threads={threads}
         header={project ? <BotProjectHeader project={project} /> : undefined}

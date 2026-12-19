@@ -95,6 +95,11 @@ export type ProjectRow = {
   updatedAt: string;
   lastActivityAt?: string;
   icon?: { symbol?: string; url?: string; by: string };
+  // Empty in the list. phone:project fills them in for one project.
+  folders?: string[];
+  goals?: string;
+  state?: string;
+  notes?: string;
 };
 
 export type Me = {
@@ -117,6 +122,9 @@ export const phoneThread = makeFunctionReference<'query', { token: string; threa
 export const phoneRunners = makeFunctionReference<'query', { token: string }, RunnerRow[]>('phone:runners');
 
 export const phoneProjects = makeFunctionReference<'query', { token: string }, ProjectRow[]>('phone:projects');
+
+// One project whole, with its goals, state and notes. Null when it's gone.
+export const phoneProject = makeFunctionReference<'query', { token: string; runnerId: string; id: string }, ProjectRow | null>('phone:project');
 
 // A project's threads. A project belongs to one runner, so both ids are needed.
 export const phoneProjectThreads = makeFunctionReference<'query', { token: string; runnerId: string; projectId: string }, ThreadRow[]>(
@@ -236,6 +244,26 @@ export const phoneCreateTask = makeFunctionReference<
   { token: string; runnerId: string; projectId: 'unfiled'; projectIds: string[]; tags: string[]; title: string },
   Task
 >('phone:createTask');
+
+// Changes a task's words, column, due date or priority (tasksWeb:update on the
+// backend). Only the fields sent change; null clears one. Null back means the
+// task changed elsewhere first.
+export const tasksWebUpdate = makeFunctionReference<
+  'mutation',
+  {
+    token: string;
+    runnerId: string;
+    taskId: string;
+    rev: number;
+    title?: string;
+    details?: string | null;
+    state?: TaskState;
+    list?: string | null;
+    due?: string | null;
+    priority?: 'urgent' | 'high' | 'medium' | 'low' | null;
+  },
+  { rev: number } | null
+>('tasksWeb:update');
 
 // Ticks a task off or opens it again. Null means the task changed elsewhere first.
 export const phoneSetTaskState = makeFunctionReference<

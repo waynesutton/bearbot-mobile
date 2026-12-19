@@ -1,17 +1,14 @@
-// One task: add a new one, or read one and tick it off. Changing a task's
-// words or column isn't something the backend lets a phone do yet.
+// One task: add a new one, or edit one's words, column, due date and priority.
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useMutation } from 'convex/react';
-import { phoneCreateTask, phoneSetTaskState, type RunnerRow, type Task, type TaskColumn } from '../lib/api';
+import { phoneCreateTask, tasksWebUpdate, type RunnerRow, type Task, type TaskColumn } from '../lib/api';
 import { usePairedSession } from '../lib/session';
 import { useTasks } from '../lib/use-tasks';
-import { boardColumns, columnOf, dueLabel } from '../lib/tasks';
+import { addDays, boardColumns, columnOf, dueLabel, placeIn, ymd } from '../lib/tasks';
 import { haptic } from '../lib/motion';
 import { PressableScale } from '../components/PressableScale';
-import { Markdown } from '../components/Markdown';
-import { isClosed } from '../components/TaskRow';
 import { theme, radius, space } from '../lib/theme';
 
 export default function TaskScreen() {
@@ -26,7 +23,8 @@ export default function TaskScreen() {
 
   const task = tasks.find((t) => t.id === id);
   if (!task) return <Note title="Task" text="This task is gone, or was closed more than 30 days ago." />;
-  return <TaskDetail token={session.token} runner={runner} task={task} columns={boardColumns(board)} />;
+  // Keyed by id only: a newer rev from the Mac must not reset the form mid-edit.
+  return <TaskDetail key={task.id} token={session.token} runner={runner} task={task} columns={boardColumns(board)} />;
 }
 
 function Note({ title, text }: { title: string; text: string }) {
@@ -92,74 +90,122 @@ function NewTask({ token, runner }: { token: string; runner: RunnerRow }) {
   );
 }
 
-const PRIORITY: Record<string, string> = { urgent: 'Urgent', high: 'High', medium: 'Medium', low: 'Low' };
+const PRIORITIES: { label: string; value: Task['priority'] | null }[] = [
+  { label: 'None', value: null },
+  { label: 'Low', value: 'low' },
+  { label: 'Medium', value: 'medium' },
+  { label: 'High', value: 'high' },
+  { label: 'Urgent', value: 'urgent' },
+];
 
+// The form reads the task once, when it opens, so a change made on the Mac
+// doesn't wipe what you're typing. Saving sends only what you changed.
 function TaskDetail({ token, runner, task, columns }: { token: string; runner: RunnerRow; task: Task; columns: TaskColumn[] }) {
-  const setState = useMutation(phoneSetTaskState);
+  const update = useMutation(tasksWebUpdate);
+  const startColumn = columnOf(task, columns);
+  const [title, setTitle] = useState(task.title);
+  const [details, setDetails] = useState(task.details ?? '');
+  const [columnId, setColumnId] = useState(startColumn);
+  const [due, setDue] = useState<string | null>(task.due ?? null);
+  const [priority, setPriority] = useState<Task['priority'] | null>(task.priority ?? null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [today] = useState(() => new Date());
-  const closed = isClosed(task);
-  const column = columns.find((c) => c.id === columnOf(task, columns));
-  const due = task.due ? dueLabel(task.due, today) : null;
 
-  async function onToggle() {
+  const column = columns.find((c) => c.id === columnId);
+  const patch = {
+    ...(title.trim() && title.trim() !== task.title ? { title: title.trim() } : {}),
+    ...(details.trim() !== (task.details ?? '') ? { details: details.trim() || null } : {}),
+    ...(column && columnId !== startColumn ? placeIn(column) : {}),
+    ...(due !== (task.due ?? null) ? { due } : {}),
+    ...(priority !== (task.priority ?? null) ? { priority } : {}),
+  };
+  const changed = Object.keys(patch).length > 0;
+  const canSave = changed && Boolean(title.trim()) && !saving;
+
+  async function onSave() {
+    if (!canSave) return;
     setSaving(true);
     setError(null);
     try {
-      const done = await setState({ token, runnerId: runner.runnerId, taskId: task.id, rev: task.rev, state: closed ? 'todo' : 'done' });
-      if (done) haptic.success();
-      // Null: it changed on the Mac a moment ago. The screen already shows the newer task.
-      else setError('This task just changed on your Mac. Check it and try again.');
+      const saved = await update({ token, runnerId: runner.runnerId, taskId: task.id, rev: task.rev, ...patch });
+      if (saved) {
+        haptic.success();
+        router.back();
+        return;
+      }
+      // Null: it changed on the Mac while this was open. Sending again uses the newer version.
+      haptic.error();
+      setError('This task changed on your Mac while you were editing. Tap Save again to apply your changes on top.');
     } catch (e) {
       haptic.error();
-      setError(e instanceof Error ? e.message : 'Could not change the task.');
-    } finally {
-      setSaving(false);
+      setError(e instanceof Error ? e.message : 'Could not save the task. Try again.');
     }
+    setSaving(false);
   }
 
-  const facts: [string, string][] = [
-    ['Column', column?.name ?? ''],
-    ['Due', due ? (due.late && !closed ? `Overdue, ${due.text}` : due.text) : ''],
-    ['Priority', task.priority ? PRIORITY[task.priority] : ''],
-    ['Tags', (task.tags ?? []).map((t) => `#${t}`).join('  ')],
-    ['Added by', task.by === 'you' ? 'You' : task.by === 'agent' ? 'An agent' : 'The librarian'],
+  const dueChoices: { label: string; value: string | null }[] = [
+    { label: 'None', value: null },
+    { label: 'Today', value: ymd(today) },
+    { label: 'Tomorrow', value: ymd(addDays(today, 1)) },
+    { label: 'In a week', value: ymd(addDays(today, 7)) },
   ];
+  // A date set on the Mac that isn't one of the quick picks keeps its own chip.
+  if (due && !dueChoices.some((c) => c.value === due)) dueChoices.splice(1, 0, { label: dueLabel(due, today).text, value: due });
 
   return (
     <View style={styles.wrap}>
-      <Stack.Screen options={{ title: task.type === 'question' ? `Question #${task.number}` : `Task #${task.number}` }} />
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={[styles.title, closed && styles.titleClosed]}>{task.title}</Text>
-        {task.details ? (
-          <View style={styles.card}>
-            <View style={styles.details}>
-              <Markdown text={task.details} />
-            </View>
-          </View>
-        ) : null}
-        <View style={styles.facts}>
-          {facts
-            .filter(([, value]) => value)
-            .map(([label, value]) => (
-              <View key={label} style={styles.fact}>
-                <Text style={styles.factLabel}>{label}</Text>
-                <Text style={styles.factValue} numberOfLines={1}>
-                  {value}
-                </Text>
-              </View>
-            ))}
+      <Stack.Screen
+        options={{
+          title: task.type === 'question' ? `Question #${task.number}` : `Task #${task.number}`,
+          headerRight: () => (
+            <PressableScale accessibilityRole="button" style={[styles.save, !canSave && styles.disabled]} disabled={!canSave} onPress={onSave}>
+              {saving ? <ActivityIndicator color={theme.inverseInk} /> : <Text style={styles.primaryText}>Save</Text>}
+            </PressableScale>
+          ),
+        }}
+      />
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
+        <View style={styles.editCard}>
+          <TextInput style={styles.editTitle} value={title} onChangeText={setTitle} placeholder="Title" placeholderTextColor={theme.muted} multiline editable={!saving} />
+          <View style={styles.rule} />
+          <TextInput style={styles.editNotes} value={details} onChangeText={setDetails} placeholder="Notes" placeholderTextColor={theme.muted} multiline editable={!saving} />
         </View>
+
+        <Chips label="Column" options={columns.map((c) => ({ label: c.name, value: c.id }))} value={columnId} onPick={setColumnId} />
+        <Chips label="Due" options={dueChoices} value={due} onPick={setDue} />
+        <Chips label="Priority" options={PRIORITIES} value={priority} onPick={setPriority} />
+
+        {task.tags?.length ? <Text style={styles.hint}>{task.tags.map((t) => `#${t}`).join('  ')}</Text> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        <PressableScale accessibilityRole="button" style={[closed ? styles.secondary : styles.primaryWide, saving && styles.disabled]} disabled={saving} onPress={onToggle}>
-          {saving ? (
-            <ActivityIndicator color={closed ? theme.ink : theme.inverseInk} />
-          ) : (
-            <Text style={closed ? styles.secondaryText : styles.primaryText}>{closed ? 'Reopen' : 'Mark done'}</Text>
-          )}
-        </PressableScale>
-        <Text style={styles.hint}>To change the words, column or due date, use Tasks in Threadbear on your Mac.</Text>
+      </ScrollView>
+    </View>
+  );
+}
+
+// One row of small tabs that scrolls sideways, with the picked one in black.
+function Chips<T extends string | null | undefined>({ label, options, value, onPick }: { label: string; options: { label: string; value: T }[]; value: T; onPick: (value: T) => void }) {
+  return (
+    <View style={styles.group}>
+      <Text style={styles.label}>{label}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.chips} contentContainerStyle={styles.chipsContent}>
+        {options.map((o) => {
+          const on = o.value === value;
+          return (
+            <PressableScale
+              key={String(o.value)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: on }}
+              style={[styles.chip, on && styles.chipOn]}
+              onPress={() => {
+                if (!on) haptic.select();
+                onPick(o.value);
+              }}
+            >
+              <Text style={[styles.chipText, on && styles.chipTextOn]}>{o.label}</Text>
+            </PressableScale>
+          );
+        })}
       </ScrollView>
     </View>
   );
@@ -173,18 +219,22 @@ const styles = StyleSheet.create({
   titleInput: { minHeight: 96, maxHeight: 220, fontSize: 18, lineHeight: 24, color: theme.ink, paddingHorizontal: space.sm + 2, paddingTop: space.sm + 2, paddingBottom: space.sm, textAlignVertical: 'top' },
   cardFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, paddingLeft: space.sm + 2 },
   hint: { flexShrink: 1, fontSize: 13, lineHeight: 18, color: theme.muted },
-  title: { fontSize: 22, lineHeight: 28, fontWeight: '600', color: theme.ink, letterSpacing: -0.3 },
-  titleClosed: { color: theme.muted, textDecorationLine: 'line-through' },
-  details: { padding: space.sm + 2 },
-  facts: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.line },
-  fact: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md, paddingVertical: space.sm + 2, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.line },
-  factLabel: { fontSize: 15, color: theme.muted },
-  factValue: { flexShrink: 1, fontSize: 15, color: theme.ink, textAlign: 'right' },
   error: { color: theme.danger, fontSize: 14, marginLeft: space.xs },
   primary: { minWidth: 104, height: 40, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: theme.inverse, alignItems: 'center', justifyContent: 'center' },
-  primaryWide: { height: 48, borderRadius: radius.pill, backgroundColor: theme.inverse, alignItems: 'center', justifyContent: 'center' },
   primaryText: { color: theme.inverseInk, fontSize: 15, fontWeight: '600' },
-  secondary: { height: 48, borderRadius: radius.pill, borderWidth: 1, borderColor: theme.ink, alignItems: 'center', justifyContent: 'center' },
-  secondaryText: { color: theme.ink, fontSize: 15, fontWeight: '600' },
   disabled: { opacity: 0.4 },
+  editCard: { backgroundColor: theme.surface, borderRadius: radius.lg, paddingHorizontal: space.md, paddingVertical: space.sm },
+  editTitle: { fontSize: 18, lineHeight: 24, fontWeight: '600', color: theme.ink, paddingVertical: space.sm },
+  rule: { height: StyleSheet.hairlineWidth, backgroundColor: theme.line },
+  editNotes: { minHeight: 96, fontSize: 16, lineHeight: 22, color: theme.ink, paddingVertical: space.sm, textAlignVertical: 'top' },
+  group: { gap: space.xs + 2 },
+  label: { fontSize: 13, fontWeight: '600', color: theme.muted, marginLeft: space.xs },
+  // The row bleeds to the screen edges so chips scroll under them.
+  chips: { flexGrow: 0, marginHorizontal: -space.md },
+  chipsContent: { paddingHorizontal: space.md, gap: space.xs + 2 },
+  chip: { backgroundColor: theme.surface, borderRadius: radius.pill, paddingHorizontal: space.sm + 4, paddingVertical: 9 },
+  chipOn: { backgroundColor: theme.inverse },
+  chipText: { fontSize: 14, fontWeight: '600', color: theme.ink },
+  chipTextOn: { color: theme.inverseInk },
+  save: { minWidth: 64, height: 32, paddingHorizontal: space.sm + 4, borderRadius: radius.pill, backgroundColor: theme.inverse, alignItems: 'center', justifyContent: 'center' },
 });
