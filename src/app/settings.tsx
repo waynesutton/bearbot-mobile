@@ -1,5 +1,10 @@
-// Settings: which Threadbear this iPhone is paired with, the inbox layout, and how to sign out.
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+// Settings: your runners, which Threadbear this iPhone is paired with, the inbox layout, and how to sign out.
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { useQuery } from 'convex/react';
+import { phoneRunners } from '../lib/api';
+import { isOnline } from '../lib/runners';
+import { useState } from 'react';
 import * as Updates from 'expo-updates';
 import { usePairedSession, useSession } from '../lib/session';
 import { useUiStyle } from '../lib/ui-style';
@@ -13,15 +18,31 @@ export default function SettingsScreen() {
   // Signing out deletes the token from this iPhone. Clearing the session
   // remounts the screens, and the launch screen sends the phone to pairing.
   function confirmSignOut() {
-    Alert.alert('Sign out of Threadbear?', 'This iPhone will need a new pairing code from your Mac to get back in.', [
+    Alert.alert('Sign out of Bearbot?', 'This iPhone will need a new pairing code from your Mac to get back in.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Sign out', style: 'destructive', onPress: () => signOut() },
     ]);
   }
 
+  const runners = useQuery(phoneRunners, { token: session.token });
+  // Read once per visit: enough for a summary, and the Runners screen keeps its own clock.
+  const [now] = useState(() => Date.now());
+  const online = runners?.filter((r) => isOnline(r, now)).length;
+
   const host = new URL(session.deploymentURL).host;
   return (
-    <View style={styles.wrap}>
+    <ScrollView style={styles.wrap} contentContainerStyle={styles.content}>
+      <Pressable accessibilityRole="link" style={({ pressed }) => [styles.link, pressed && styles.linkPressed]} onPress={() => router.push('/runners')}>
+        <View style={styles.choiceText}>
+          <Text style={styles.choiceTitle}>Runners</Text>
+          <Text style={styles.choiceDetail}>
+            {runners === undefined ? 'Your Macs and cloud machines' : `${online} of ${runners.length} ${runners.length === 1 ? 'Mac' : 'Macs'} online`}
+          </Text>
+        </View>
+        <Text style={styles.chevron}>›</Text>
+      </Pressable>
+
+      <Text style={styles.section}>This iPhone</Text>
       <Row label="Paired as" value={session.name} />
       <Row label="Server" value={host} />
       <Row label="Backend API version" value={String(session.apiVersion)} />
@@ -45,7 +66,7 @@ export default function SettingsScreen() {
       <Pressable accessibilityRole="button" style={styles.signOut} onPress={confirmSignOut}>
         <Text style={styles.signOutText}>Sign out</Text>
       </Pressable>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -86,7 +107,11 @@ function Choice({ title, detail, selected, onPress }: { title: string; detail: s
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: theme.bg, padding: space.md, gap: space.sm },
+  wrap: { flex: 1, backgroundColor: theme.bg },
+  content: { padding: space.md, gap: space.sm, paddingBottom: space.lg * 2 },
+  link: { flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: theme.surface, borderRadius: radius.lg, padding: space.md },
+  linkPressed: { opacity: 0.6 },
+  chevron: { fontSize: 22, color: theme.muted },
   section: { fontSize: 13, fontWeight: '600', color: theme.muted, marginTop: space.lg },
   choice: {
     flexDirection: 'row',

@@ -43,7 +43,7 @@ function AppStack({ onSignOut }: { onSignOut: () => Promise<void> }) {
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="pair" options={{ title: 'Pair with your Mac', headerBackVisible: false }} />
-        <Stack.Screen name="inbox" options={{ title: 'Threadbear' }} />
+        <Stack.Screen name="inbox" options={{ title: 'Bearbot' }} />
         <Stack.Screen name="project" options={{ title: 'Project' }} />
         <Stack.Screen name="thread/[id]" options={{ title: 'Thread' }} />
         <Stack.Screen name="runners" options={{ title: 'Runners' }} />

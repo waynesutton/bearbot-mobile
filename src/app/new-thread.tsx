@@ -7,7 +7,6 @@ import { router } from 'expo-router';
 import { useMutation, useQuery } from 'convex/react';
 import { phoneCloudChoices, phoneCommand, phoneCreate, phoneRunners } from '../lib/api';
 import { defaultRunner, isOnline } from '../lib/runners';
-import { photosAvailable } from '../lib/picker';
 import { usePairedSession } from '../lib/session';
 import { usePhotos } from '../lib/use-photos';
 import { withPictureMarkers } from '../lib/uploads';
@@ -99,13 +98,14 @@ export default function NewThreadScreen() {
     }
   }
 
+  const runnerOnline = runner ? isOnline(runner, now) : false;
+
   return (
     <View style={styles.wrap}>
       {/* iOS insets the scroll view by the keyboard's real overlap and keeps the focused field in view. */}
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
-        <Text style={styles.label}>Runner</Text>
-        {macs.length === 0 ? <Text style={styles.note}>No Macs paired yet. Open Threadbear on a Mac first.</Text> : null}
-        <View style={styles.list}>
+        {/* Small tabs, one per Mac, in a row that scrolls sideways when there are many. */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={styles.tabs} contentContainerStyle={styles.tabsContent}>
           {macs.map((r) => {
             const on = r.runnerId === runner?.runnerId;
             const online = isOnline(r, now);
@@ -114,69 +114,60 @@ export default function NewThreadScreen() {
                 key={r.runnerId}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on }}
-                style={[styles.row, on && styles.rowOn]}
+                accessibilityLabel={`${r.name}, ${online ? 'online' : 'offline'}`}
+                style={[styles.tab, on && styles.tabOn]}
                 onPress={() => {
                   if (!on) haptic.select();
                   setPickedId(r.runnerId);
                 }}
               >
-                <View style={[styles.dot, online && styles.dotOn]} />
-                <View style={styles.rowText}>
-                  <Text style={styles.rowTitle} numberOfLines={1}>
-                    {r.name}
-                  </Text>
-                  <Text style={styles.rowMeta}>
-                    {online ? 'Online' : 'Offline, starts when it wakes'}
-                    {r.main ? '  ·  Main Mac' : ''}
-                  </Text>
-                </View>
-                <View style={[styles.radio, on && styles.radioOn]} />
+                <View style={[styles.dot, online ? (on ? styles.dotOnPicked : styles.dotOn) : on ? styles.dotOffPicked : styles.dotOff]} />
+                <Text style={[styles.tabText, on && styles.tabTextOn]} numberOfLines={1}>
+                  {r.name}
+                </Text>
               </PressableScale>
             );
           })}
           {hasCloud ? (
-            <PressableScale accessibilityRole="link" style={styles.row} onPress={() => router.replace('/cloud-new')}>
-              <View style={[styles.dot, styles.dotOn]} />
-              <View style={styles.rowText}>
-                <Text style={styles.rowTitle}>Cloud machine</Text>
-                <Text style={styles.rowMeta}>Runs in the cloud, even with your Macs asleep</Text>
-              </View>
-              <Text style={styles.chevron}>›</Text>
+            <PressableScale accessibilityRole="link" style={styles.tab} onPress={() => router.replace('/cloud-new')}>
+              <Text style={styles.tabText}>Cloud</Text>
+              <Text style={styles.tabChevron}>›</Text>
             </PressableScale>
           ) : null}
-        </View>
+        </ScrollView>
+        <Text style={styles.note}>
+          {runner
+            ? `${runnerOnline ? 'Online' : 'Offline, starts when it wakes'}${runner.main ? '  ·  Main Mac' : ''}`
+            : 'No Macs paired yet. Open Threadbear on a Mac first.'}
+        </Text>
 
-        <Text style={styles.label}>What should it do?</Text>
-        <TextInput
-          style={styles.input}
-          value={text}
-          onChangeText={setText}
-          placeholder="Describe the task for the new thread"
-          placeholderTextColor={theme.muted}
-          multiline
-          autoFocus
-          editable={!starting}
-        />
-
-        {photosAvailable ? (
-          <View style={styles.photoRow}>
+        {/* One card holds the task, its photos, and the buttons. */}
+        <View style={styles.card}>
+          <TextInput
+            style={styles.input}
+            value={text}
+            onChangeText={setText}
+            placeholder="What should it do?"
+            placeholderTextColor={theme.muted}
+            multiline
+            autoFocus
+            editable={!starting}
+          />
+          {photos.photos.length ? (
+            <View style={styles.tray}>
+              <PhotoTray photos={photos.photos} onRemove={photos.remove} />
+            </View>
+          ) : null}
+          <View style={styles.cardFooter}>
             <AddPhotosButton onPress={photos.choose} disabled={starting || photos.full} />
-            {photos.photos.length ? (
-              <View style={styles.tray}>
-                <PhotoTray photos={photos.photos} onRemove={photos.remove} />
-              </View>
-            ) : (
-              <Text style={styles.note}>Add photos (optional)</Text>
-            )}
+            <PressableScale accessibilityRole="button" style={[styles.start, !canStart && styles.disabled]} onPress={onStart} disabled={!canStart}>
+              {starting ? <ActivityIndicator color={theme.inverseInk} /> : <Text style={styles.startText}>Start thread</Text>}
+            </PressableScale>
           </View>
-        ) : null}
+        </View>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
         {photos.failed ? <Text style={styles.error}>Remove the photo that failed to start this thread.</Text> : null}
-
-        <PressableScale accessibilityRole="button" style={[styles.start, !canStart && styles.disabled]} onPress={onStart} disabled={!canStart}>
-          {starting ? <ActivityIndicator color={theme.inverseInk} /> : <Text style={styles.startText}>Start thread</Text>}
-        </PressableScale>
       </ScrollView>
     </View>
   );
@@ -186,38 +177,52 @@ const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: theme.bg },
   content: { padding: space.md, gap: space.sm },
   empty: { color: theme.muted, textAlign: 'center', padding: space.lg, fontSize: 15 },
-  note: { color: theme.muted, fontSize: 14 },
-  label: { fontSize: 13, fontWeight: '600', color: theme.muted, marginTop: space.sm },
-  list: { gap: space.xs },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm, borderWidth: 1, borderColor: theme.line, borderRadius: radius.md, padding: space.md },
-  rowOn: { borderColor: theme.ink },
-  rowText: { flex: 1, gap: 2 },
-  rowTitle: { fontSize: 15, fontWeight: '600', color: theme.ink },
-  rowMeta: { fontSize: 13, color: theme.muted },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.line },
+  note: { color: theme.muted, fontSize: 13, marginLeft: space.xs },
+  // The row bleeds to the screen edges so tabs scroll under them, not into a margin.
+  tabs: { flexGrow: 0, marginHorizontal: -space.md },
+  tabsContent: { paddingHorizontal: space.md, gap: space.xs + 2 },
+  tab: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs + 1,
+    maxWidth: 220,
+    backgroundColor: theme.surface,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.sm + 4,
+    paddingVertical: 9,
+  },
+  tabOn: { backgroundColor: theme.inverse },
+  tabText: { flexShrink: 1, fontSize: 14, fontWeight: '600', color: theme.ink },
+  tabTextOn: { color: theme.inverseInk },
+  tabChevron: { fontSize: 16, lineHeight: 18, color: theme.muted },
+  // Online is a solid dot, offline a hollow ring, in the tab's own text color.
+  dot: { width: 7, height: 7, borderRadius: 3.5 },
   dotOn: { backgroundColor: theme.ink },
-  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: theme.ink, backgroundColor: theme.bg },
-  radioOn: { backgroundColor: theme.ink },
-  chevron: { fontSize: 22, color: theme.muted },
+  dotOnPicked: { backgroundColor: theme.inverseInk },
+  dotOff: { borderWidth: 1.5, borderColor: theme.muted },
+  dotOffPicked: { borderWidth: 1.5, borderColor: theme.inverseInk },
+  card: { marginTop: space.xs, backgroundColor: theme.surface, borderRadius: radius.lg + 4, padding: 6 },
   input: {
     minHeight: 120,
-    borderWidth: 1,
-    borderColor: theme.line,
-    borderRadius: radius.md,
-    padding: space.md,
-    fontSize: 16,
+    maxHeight: 260,
+    paddingHorizontal: space.sm + 2,
+    paddingTop: space.sm + 2,
+    paddingBottom: space.sm,
+    fontSize: 17,
+    lineHeight: 23,
     color: theme.ink,
     textAlignVertical: 'top',
   },
-  error: { color: theme.danger, fontSize: 14 },
-  photoRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  tray: { flex: 1, marginTop: -space.sm },
-  start: { marginTop: space.sm, backgroundColor: theme.inverse, borderRadius: radius.md, paddingVertical: 14, alignItems: 'center' },
-  startText: { color: theme.inverseInk, fontSize: 16, fontWeight: '600' },
+  tray: { marginBottom: space.xs },
+  cardFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  error: { color: theme.danger, fontSize: 14, marginLeft: space.xs },
+  // Stays on the right on builds with no photo button.
+  start: { marginLeft: 'auto', minWidth: 124, height: 40, backgroundColor: theme.inverse, borderRadius: radius.pill, paddingHorizontal: space.md, alignItems: 'center', justifyContent: 'center' },
+  startText: { color: theme.inverseInk, fontSize: 15, fontWeight: '600' },
   disabled: { opacity: 0.4 },
   waiting: { flex: 1, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center', padding: space.lg, gap: space.sm },
   waitTitle: { fontSize: 18, fontWeight: '600', color: theme.ink, textAlign: 'center' },
   waitText: { fontSize: 15, color: theme.muted, textAlign: 'center' },
-  secondary: { marginTop: space.md, borderWidth: 1, borderColor: theme.ink, borderRadius: radius.md, paddingVertical: 12, paddingHorizontal: space.lg },
+  secondary: { marginTop: space.md, borderWidth: 1, borderColor: theme.ink, borderRadius: radius.pill, paddingVertical: 12, paddingHorizontal: space.lg },
   secondaryText: { color: theme.ink, fontSize: 15, fontWeight: '600' },
 });

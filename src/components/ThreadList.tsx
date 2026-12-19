@@ -17,7 +17,8 @@ export function sortThreads(threads: ThreadRow[]): ThreadRow[] {
   });
 }
 
-export function ThreadList({ threads, empty, header }: { threads: ThreadRow[] | undefined; empty: string; header?: ReactElement }) {
+// bottomSpace leaves room under the last row for a button that floats over the list.
+export function ThreadList({ threads, empty, header, bottomSpace = 0 }: { threads: ThreadRow[] | undefined; empty: string; header?: ReactElement; bottomSpace?: number }) {
   if (threads === undefined) return <Text style={styles.empty}>Loading threads</Text>;
   const sorted = sortThreads(threads);
   return (
@@ -28,7 +29,7 @@ export function ThreadList({ threads, empty, header }: { threads: ThreadRow[] | 
       // to its new place instead of jumping, so you can follow it.
       itemLayoutAnimation={rowMove}
       ListHeaderComponent={header}
-      contentContainerStyle={sorted.length || header ? undefined : styles.emptyWrap}
+      contentContainerStyle={sorted.length || header ? { paddingBottom: bottomSpace } : styles.emptyWrap}
       ListEmptyComponent={<Text style={styles.empty}>{empty}</Text>}
       renderItem={({ item }) => <ThreadItem thread={item} />}
       ItemSeparatorComponent={Separator}

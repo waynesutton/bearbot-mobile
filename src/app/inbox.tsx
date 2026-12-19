@@ -1,6 +1,7 @@
 // Inbox: your threads, live from the Mac's mirror. Threads that need you come first.
 // In the bot view, the screen is a grid of projects instead, and each one opens its own threads.
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, router } from 'expo-router';
 import { useQuery } from 'convex/react';
 import { phoneProjects, phoneThreads } from '../lib/api';
@@ -16,6 +17,7 @@ export default function InboxScreen() {
   const session = usePairedSession();
   const { style } = useUiStyle();
   const bot = style === 'bot';
+  const insets = useSafeAreaInsets();
 
   const threads = useQuery(phoneThreads, { token: session.token, view: 'inbox' });
   // Projects are only asked for in the bot view, so the classic list makes no extra calls.
@@ -27,12 +29,6 @@ export default function InboxScreen() {
         options={{
           headerRight: () => (
             <View style={styles.headerLinks}>
-              <Pressable accessibilityRole="link" onPress={() => router.push('/runners')}>
-                <Text style={styles.headerLink}>Runners</Text>
-              </Pressable>
-              <Pressable accessibilityRole="link" onPress={() => router.push('/settings')}>
-                <Text style={styles.headerLink}>Settings</Text>
-              </Pressable>
               <PressableScale accessibilityRole="button" accessibilityLabel="New thread" hitSlop={12} onPress={() => router.push('/new-thread')}>
                 <Icon
                   name="square.and.pencil"
@@ -50,18 +46,61 @@ export default function InboxScreen() {
         }}
       />
       {bot ? (
-        <BotGrid projects={projects} threads={threads} />
+        <BotGrid projects={projects} threads={threads} bottomSpace={FAB + space.lg * 2} />
       ) : (
-        <ThreadList threads={threads} empty="No threads yet. Tap the new thread button at the top to start one." />
+        <ThreadList threads={threads} bottomSpace={FAB + space.lg * 2} empty="No threads yet. Tap the new thread button at the top to start one." />
       )}
+      {/* Settings sits under the thumb. Runners live inside it. */}
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel="Settings"
+        style={[styles.fab, { bottom: Math.max(insets.bottom, space.md) }]}
+        onPress={() => router.push('/settings')}
+      >
+        <Icon name="gearshape.fill" size={22} color={theme.inverseInk} fallback={<SlidersGlyph />} />
+      </PressableScale>
     </View>
   );
 }
 
+// Two sliders, drawn, for builds without the iPhone's system icons.
+function SlidersGlyph() {
+  return (
+    <View style={styles.sliders}>
+      <View style={styles.sliderLine}>
+        <View style={[styles.sliderKnob, { left: 3 }]} />
+      </View>
+      <View style={styles.sliderLine}>
+        <View style={[styles.sliderKnob, { right: 3 }]} />
+      </View>
+    </View>
+  );
+}
+
+// The round Settings button.
+const FAB = 52;
+
 const styles = StyleSheet.create({
+  fab: {
+    position: 'absolute',
+    right: space.md,
+    width: FAB,
+    height: FAB,
+    borderRadius: FAB / 2,
+    backgroundColor: theme.inverse,
+    alignItems: 'center',
+    justifyContent: 'center',
+    // Lifts it off the list behind it.
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  sliders: { width: 20, gap: 7 },
+  sliderLine: { height: 2, borderRadius: 1, backgroundColor: theme.inverseInk, justifyContent: 'center' },
+  sliderKnob: { position: 'absolute', width: 7, height: 7, borderRadius: 3.5, backgroundColor: theme.inverseInk },
   wrap: { flex: 1, backgroundColor: theme.bg },
   headerLinks: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   newThread: { width: 28, height: 28, borderRadius: 14, backgroundColor: theme.inverse, alignItems: 'center', justifyContent: 'center' },
   newThreadText: { color: theme.inverseInk, fontSize: 20, lineHeight: 22, fontWeight: '500' },
-  headerLink: { color: theme.ink, fontSize: 16 },
 });

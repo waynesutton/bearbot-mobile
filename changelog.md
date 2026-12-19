@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.0
+
+- The inbox title is Bearbot, so the back button on every screen says Bearbot too.
+- Settings is a round button at the bottom right of the inbox. Runners moved inside Settings as its first row, with how many Macs are online.
+- The header holds only the new thread button.
+- New thread: runners are small tabs in one row (a solid dot for online, a ring for offline), with Cloud as the last tab. The task, photos and Start thread sit in one card.
+
 ## 1.8.0
 
 - Bot view opens on a three-column grid of projects instead of the All list. Tapping a bot opens that project's threads on its own screen (`src/app/project.tsx`), with the usual back swipe.
