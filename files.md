@@ -17,6 +17,8 @@
 | `src/lib/runners.test.ts` | Tests for the default Mac choice. |
 | `src/lib/motion.ts` | Shared easing curves, press timing and the app's haptic moments. |
 | `src/components/PressableScale.tsx` | A button that dips to 97% on press, or dims with Reduce Motion on. |
+| `src/components/WorkingPill.tsx` | The capsule above the message box that shows what a running agent is doing, then Done. |
+| `src/components/PulseDot.tsx` | A dot that breathes while an agent runs. Still with Reduce Motion on. |
 | `src/components/Icon.tsx` | iPhone system icons (SF Symbols), with a drawn fallback on builds without them. |
 | `src/components/AddPhotosButton.tsx` | The photo button next to a message box. |
 | `src/lib/use-photos.ts` | Picks, uploads and removes photos for the next message. |

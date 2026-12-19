@@ -9,13 +9,13 @@ export function AddPhotosButton({ onPress, disabled }: { onPress: () => void; di
   if (!photosAvailable) return null;
   return (
     <PressableScale accessibilityRole="button" accessibilityLabel="Add photos" style={[styles.add, disabled && styles.disabled]} onPress={onPress} disabled={disabled}>
-      <Icon name="photo.badge.plus" size={22} color={theme.ink} fallback={<Text style={styles.plus}>+</Text>} />
+      <Icon name="photo.badge.plus" size={20} color={theme.ink} fallback={<Text style={styles.plus}>+</Text>} />
     </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
-  add: { borderWidth: 1, borderColor: theme.line, borderRadius: radius.md, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  add: { borderWidth: 1, borderColor: theme.line, borderRadius: radius.pill, backgroundColor: theme.bg, width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   plus: { color: theme.ink, fontSize: 24, lineHeight: 28, fontWeight: '400' },
   disabled: { opacity: 0.4 },
 });

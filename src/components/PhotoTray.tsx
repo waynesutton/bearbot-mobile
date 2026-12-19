@@ -54,9 +54,9 @@ export function PhotoTray({ photos, onRemove }: { photos: TrayPhoto[]; onRemove:
 const SIZE = 64;
 
 const styles = StyleSheet.create({
-  tray: { flexGrow: 0, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.line },
+  tray: { flexGrow: 0 },
   content: { paddingHorizontal: space.sm, paddingTop: space.sm, gap: space.sm },
-  item: { width: SIZE, height: SIZE, borderRadius: radius.sm, overflow: 'hidden', borderWidth: 1, borderColor: theme.line },
+  item: { width: SIZE, height: SIZE, borderRadius: radius.md, overflow: 'hidden', borderWidth: 1, borderColor: theme.line },
   itemFailed: { borderColor: theme.danger },
   thumb: { width: '100%', height: '100%' },
   overlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(10,10,10,0.45)', alignItems: 'center', justifyContent: 'center' },

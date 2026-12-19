@@ -12,7 +12,8 @@ export const theme = {
 
 // Shared spacing and radius, so screens line up.
 export const space = { xs: 6, sm: 10, md: 16, lg: 24 } as const;
-export const radius = { sm: 8, md: 14 } as const;
+// lg is for cards, bubbles and the composer. pill makes a capsule of any height.
+export const radius = { sm: 10, md: 16, lg: 22, pill: 999 } as const;
 
 // How long ago a runner must have checked in to count as online (the backend uses 3 minutes).
 export const RUNNER_ONLINE_MS = 3 * 60_000;

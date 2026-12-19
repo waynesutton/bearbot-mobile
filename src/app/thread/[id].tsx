@@ -12,6 +12,8 @@ import { haptic } from '../../lib/motion';
 import { PhotoTray } from '../../components/PhotoTray';
 import { AddPhotosButton } from '../../components/AddPhotosButton';
 import { KeyboardView } from '../../components/KeyboardView';
+import { WorkingPill } from '../../components/WorkingPill';
+import { Icon } from '../../components/Icon';
 import { theme, radius, space } from '../../lib/theme';
 
 export default function ThreadScreen() {
@@ -94,15 +96,13 @@ export default function ThreadScreen() {
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {photos.failed ? <Text style={styles.error}>Remove the photo that failed to send this message.</Text> : null}
 
+      <WorkingPill running={running} working={data?.thread.working} />
+
       <PhotoTray photos={photos.photos} onRemove={photos.remove} />
 
+      {/* One capsule holds the photo button, the message and the round buttons. */}
       <View style={styles.composer}>
         <AddPhotosButton onPress={photos.choose} disabled={sending || photos.full} />
-        {running ? (
-          <PressableScale accessibilityRole="button" style={styles.stop} onPress={onStop}>
-            <Text style={styles.stopText}>Stop</Text>
-          </PressableScale>
-        ) : null}
         <TextInput
           style={styles.input}
           value={draft}
@@ -112,13 +112,20 @@ export default function ThreadScreen() {
           multiline
           editable={!sending}
         />
+        {running ? (
+          <PressableScale accessibilityRole="button" accessibilityLabel="Stop" hitSlop={6} style={styles.stop} onPress={onStop}>
+            <View style={styles.stopSquare} />
+          </PressableScale>
+        ) : null}
         <PressableScale
           accessibilityRole="button"
+          accessibilityLabel="Send"
+          hitSlop={6}
           style={[styles.send, !canSend && styles.disabled]}
           onPress={onSend}
           disabled={!canSend}
         >
-          <Text style={styles.sendText}>Send</Text>
+          <Icon name="arrow.up" size={18} color={theme.inverseInk} fallback={<Text style={styles.sendText}>↑</Text>} />
         </PressableScale>
       </View>
     </KeyboardView>
@@ -126,6 +133,7 @@ export default function ThreadScreen() {
 }
 
 // One message. Yours sit on the right in black, the agent's on the left in grey.
+// The corner nearest the sender is tighter, so each bubble points at who said it.
 function Bubble({ message }: { message: ThreadMessage }) {
   const mine = message.role === 'user';
   return (
@@ -137,6 +145,10 @@ function Bubble({ message }: { message: ThreadMessage }) {
   );
 }
 
+// The round buttons in the composer, and the tight corner on a bubble.
+const ROUND = 40;
+const TAIL = 6;
+
 const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: theme.bg },
   list: { padding: space.md, gap: space.sm },
@@ -144,34 +156,44 @@ const styles = StyleSheet.create({
   bubbleRow: { flexDirection: 'row' },
   rowEnd: { justifyContent: 'flex-end' },
   rowStart: { justifyContent: 'flex-start' },
-  bubble: { maxWidth: '82%', borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: space.sm },
-  bubbleMine: { backgroundColor: theme.inverse },
-  bubbleTheirs: { backgroundColor: theme.surface },
+  bubble: { maxWidth: '82%', borderRadius: radius.lg, paddingHorizontal: space.md, paddingVertical: space.sm },
+  bubbleMine: { backgroundColor: theme.inverse, borderBottomRightRadius: TAIL },
+  bubbleTheirs: { backgroundColor: theme.surface, borderBottomLeftRadius: TAIL },
   bubbleText: { fontSize: 15, lineHeight: 21, color: theme.ink },
   bubbleTextMine: { color: theme.inverseInk },
   error: { color: theme.danger, paddingHorizontal: space.md, paddingBottom: space.xs, fontSize: 14 },
   composer: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    gap: space.sm,
-    padding: space.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: theme.line,
+    gap: space.xs,
+    marginHorizontal: space.sm,
+    marginBottom: space.sm,
+    padding: 6,
+    borderRadius: radius.lg + 4,
+    backgroundColor: theme.surface,
   },
   input: {
     flex: 1,
     maxHeight: 140,
-    borderWidth: 1,
-    borderColor: theme.line,
-    borderRadius: radius.md,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
+    minHeight: ROUND,
+    paddingHorizontal: space.xs,
+    paddingTop: 10,
+    paddingBottom: 10,
     fontSize: 16,
     color: theme.ink,
   },
-  send: { backgroundColor: theme.inverse, borderRadius: radius.md, paddingHorizontal: space.md, paddingVertical: 12 },
-  sendText: { color: theme.inverseInk, fontWeight: '600', fontSize: 15 },
-  stop: { borderWidth: 1, borderColor: theme.ink, borderRadius: radius.md, paddingHorizontal: space.sm, paddingVertical: 12 },
-  stopText: { color: theme.ink, fontWeight: '600', fontSize: 15 },
+  send: { width: ROUND, height: ROUND, borderRadius: ROUND / 2, backgroundColor: theme.inverse, alignItems: 'center', justifyContent: 'center' },
+  sendText: { color: theme.inverseInk, fontWeight: '700', fontSize: 18, lineHeight: 20 },
+  stop: {
+    width: ROUND,
+    height: ROUND,
+    borderRadius: ROUND / 2,
+    backgroundColor: theme.bg,
+    borderWidth: 1.5,
+    borderColor: theme.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stopSquare: { width: 12, height: 12, borderRadius: 3, backgroundColor: theme.ink },
   disabled: { opacity: 0.4 },
 });

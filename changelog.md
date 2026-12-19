@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.7.0
+
+- Working pill: while an agent runs, a capsule above the message box shows what it's doing right now (`working` from `phone:thread`). The line rolls over as the step changes, and the capsule shows Done for two seconds when the run ends. The idea comes from affectUI's Thinking Loader, rebuilt in React Native (`src/components/WorkingPill.tsx`).
+- A rounder look, taken from the product work on inspora.design: capsules, round buttons and filled cards. Still black and white, with no gradients or glow.
+- Composer: one grey capsule holds the photo button, the message, and round Stop and Send buttons. Send is an up arrow, Stop is a square.
+- Bubbles: larger corners, with a tight corner on the sender's side.
+- Inbox rows: a status column on the left with a breathing dot for a running thread and a solid dot for unread. Unread titles are bold, read ones are lighter, and Needs you is a pill.
+- Runners: filled grey cards instead of outlined ones, a hollow ring for offline, and a pill New thread button with press feedback.
+- Shared sizes moved up in `src/lib/theme.ts` (`radius.sm` 10, `md` 16, new `lg` 22 and `pill`), so inputs and buttons on every screen follow.
+- All of it is JavaScript and styles, so it ships over the air.
+
 ## 1.6.0
 
 - Motion and haptics following the animate-expo skill (aiforui.dev/skills/animate-expo). Everything runs on Reanimated 4 and expo-haptics, which were already in the build, so this ships over the air.

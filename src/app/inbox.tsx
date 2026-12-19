@@ -9,7 +9,7 @@ import { phoneProjects, phoneProjectThreads, phoneThreads } from '../lib/api';
 import { usePairedSession } from '../lib/session';
 import { useUiStyle } from '../lib/ui-style';
 import { BotProjectHeader, BotStrip, projectKey } from '../components/BotStrip';
-import { ThreadItem } from '../components/ThreadItem';
+import { ThreadItem, THREAD_GUTTER } from '../components/ThreadItem';
 import { Icon } from '../components/Icon';
 import { PressableScale } from '../components/PressableScale';
 import { EASE_IN_OUT_FN } from '../lib/motion';
@@ -105,5 +105,5 @@ const styles = StyleSheet.create({
   headerLink: { color: theme.ink, fontSize: 16 },
   empty: { color: theme.muted, textAlign: 'center', padding: space.lg, fontSize: 15 },
   emptyWrap: { flexGrow: 1, justifyContent: 'center' },
-  separator: { height: StyleSheet.hairlineWidth, backgroundColor: theme.line, marginLeft: space.md },
+  separator: { height: StyleSheet.hairlineWidth, backgroundColor: theme.line, marginLeft: space.sm + THREAD_GUTTER + space.xs },
 });

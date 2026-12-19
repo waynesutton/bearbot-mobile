@@ -1,46 +1,62 @@
-// One row in a thread list: title, age, the agent's current work or last reply, and a Needs you tag.
+// One row in a thread list: a status mark, title, age, the agent's current work or last reply, and a Needs you tag.
 // Shared by the classic inbox and the bot view, so both look the same.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import type { ThreadRow } from '../lib/api';
 import { theme, radius, space, timeAgo } from '../lib/theme';
+import { PulseDot } from './PulseDot';
+
+// The status mark's column. Every title starts after it, so rows line up
+// whether or not they have a mark.
+export const THREAD_GUTTER = 18;
 
 export function ThreadItem({ thread }: { thread: ThreadRow }) {
+  const running = thread.status === 'running';
   return (
     <Pressable
       accessibilityRole="button"
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       onPress={() => router.push(`/thread/${encodeURIComponent(thread.threadId)}`)}
     >
-      <View style={styles.rowTop}>
-        {thread.unread ? <View style={styles.dot} /> : null}
-        <Text style={styles.title} numberOfLines={1}>
-          {thread.title || 'Untitled thread'}
-        </Text>
-        <Text style={styles.time}>{timeAgo(thread.lastActivityAt)}</Text>
+      {/* A breathing dot while the agent runs, a solid dot for unread. */}
+      <View style={styles.gutter}>
+        {running ? <PulseDot /> : thread.unread ? <View style={styles.dot} /> : null}
       </View>
-      <Text style={styles.preview} numberOfLines={2}>
-        {thread.working || thread.preview}
-      </Text>
-      {thread.needsYou ? <Text style={styles.badge}>Needs you</Text> : null}
+      <View style={styles.body}>
+        <View style={styles.rowTop}>
+          <Text style={[styles.title, !thread.unread && styles.titleRead]} numberOfLines={1}>
+            {thread.title || 'Untitled thread'}
+          </Text>
+          <Text style={styles.time}>{timeAgo(thread.lastActivityAt)}</Text>
+        </View>
+        <Text style={[styles.preview, running && styles.previewRunning]} numberOfLines={2}>
+          {thread.working || thread.preview}
+        </Text>
+        {thread.needsYou ? <Text style={styles.badge}>Needs you</Text> : null}
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { paddingHorizontal: space.md, paddingVertical: space.md, gap: space.xs },
+  row: { flexDirection: 'row', paddingLeft: space.sm, paddingRight: space.md, paddingVertical: 14 },
   pressed: { backgroundColor: theme.surface },
-  rowTop: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  // As tall as the title's line, so the mark sits level with it.
+  gutter: { width: THREAD_GUTTER, height: 22, alignItems: 'center', justifyContent: 'center' },
+  body: { flex: 1, gap: 4, paddingLeft: space.xs },
+  rowTop: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.ink },
-  title: { flex: 1, fontSize: 16, fontWeight: '600', color: theme.ink },
-  time: { fontSize: 13, color: theme.muted },
+  title: { flex: 1, fontSize: 17, lineHeight: 22, fontWeight: '700', color: theme.ink, letterSpacing: -0.2 },
+  titleRead: { fontWeight: '500' },
+  time: { fontSize: 13, color: theme.muted, fontVariant: ['tabular-nums'] },
   preview: { fontSize: 14, color: theme.muted, lineHeight: 20 },
+  previewRunning: { color: theme.ink },
   badge: {
     alignSelf: 'flex-start',
     marginTop: space.xs,
     paddingHorizontal: space.sm,
-    paddingVertical: 3,
-    borderRadius: radius.sm,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
     backgroundColor: theme.inverse,
     color: theme.inverseInk,
     fontSize: 12,
