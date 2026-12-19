@@ -1,6 +1,4 @@
-// The model picker, laid out like the one in Threadbear's own iPhone app: pools
-// along the top, then Starred and the providers, search, the models, the effort,
-// and the login at the bottom. A new thread and an open one both use it.
+// New and open threads share this picker. Each opening starts with available favorites.
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
@@ -25,7 +23,7 @@ import {
   starredRows,
   STARRED,
   toggleStar,
-  UNPOOLED,
+  ALL_MODELS,
   type Badge,
   type LoginRow,
   type ModelRow,
@@ -55,7 +53,7 @@ type Props = {
 export function ModelSheet(props: Props) {
   const { open } = props;
   // In the tree while open and while it closes, like the thread menu. Each
-  // opening starts fresh, on the tab of the model in force.
+  // opening starts fresh, with the current pool’s favorites.
   const [mounted, setMounted] = useState(false);
   if (open && !mounted) setMounted(true);
 
@@ -86,7 +84,7 @@ function Sheet({ open, onClose, context, token, now, onPick }: Props) {
   const [pickedColumn, setPickedColumn] = useState<string | null>(null);
   const [pickedProvider, setPickedProvider] = useState<string | null>(null);
   const [query, setQuery] = useState('');
-  const [loginsOpen, setLoginsOpen] = useState(false);
+  const [menu, setMenu] = useState<'Pool' | 'Effort' | 'Login' | null>(null);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => setPainted(true));
@@ -99,7 +97,11 @@ function Sheet({ open, onClose, context, token, now, onPick }: Props) {
   const provider = activeProvider(context, column, pickedProvider, starred);
   const onStarred = !searching && provider === STARRED;
   const stars = starredRows(context, column, starred);
-  const sections = modelSections(context, column, provider, query);
+  const pool = tabs.find((t) => t.id === column);
+  const loading = saved === undefined && pickedProvider === null;
+  const browse = !onStarred && !loading;
+  const sections = browse ? modelSections(context, column, provider, query) : [];
+  const back = () => (menu ? setMenu(null) : browse && stars.length ? openProvider(null) : onClose());
   const efforts = effortsOf(context);
   const effort = effortOf(context);
   const line = loginLine(context);
@@ -111,12 +113,13 @@ function Sheet({ open, onClose, context, token, now, onPick }: Props) {
 
   function openColumn(id: string) {
     haptic.select();
-    // Keep the tab that's open when the next pool has it too.
-    setPickedProvider(provider && (provider === STARRED || providersIn(context, id).includes(provider)) ? provider : null);
+    setMenu(null);
+    setQuery('');
+    setPickedProvider(null);
     setPickedColumn(id);
   }
 
-  function openProvider(id: string) {
+  function openProvider(id: string | null) {
     haptic.select();
     setPickedProvider(id);
     setQuery('');
@@ -134,8 +137,7 @@ function Sheet({ open, onClose, context, token, now, onPick }: Props) {
     // Nothing to add to until the saved stars are in: saving now would drop them.
     if (saved === undefined) return;
     haptic.select();
-    // Stay on this tab: starring the model in force would jump to Starred.
-    if (!pickedProvider) setPickedProvider(provider ?? null);
+    if (browse && !pickedProvider) setPickedProvider(ALL_MODELS);
     saveStars({ token, models: toggleStar(starred, of, row.id) }).catch(() => haptic.error());
   }
 
@@ -143,7 +145,7 @@ function Sheet({ open, onClose, context, token, now, onPick }: Props) {
     haptic.select();
     const change = pickLoginChange(context, column, row.accountId);
     if (change) onPick(change);
-    setLoginsOpen(false);
+    setMenu(null);
   }
 
   const modelRow = (of: string, row: ModelRow, named: boolean) => (
@@ -151,7 +153,7 @@ function Sheet({ open, onClose, context, token, now, onPick }: Props) {
       key={`${of}:${row.id}`}
       provider={of}
       row={row}
-      subtitle={named ? [providerTitle(of), row.subtitle].filter(Boolean).join(' · ') : row.subtitle}
+      subtitle={[named ? providerTitle(of) : undefined, row.isDefault ? 'Default' : undefined, named ? undefined : row.subtitle].filter(Boolean).join(' · ')}
       starred={starred.includes(starKey(of, row.id))}
       disabled={locked && !row.isDefault}
       onPress={() => onModel(of, row)}
@@ -160,10 +162,13 @@ function Sheet({ open, onClose, context, token, now, onPick }: Props) {
   );
 
   return (
-    <Modal transparent visible animationType="none" onRequestClose={onClose}>
+    <Modal transparent visible animationType="none" onRequestClose={back}>
       <View style={styles.layer} pointerEvents={open ? 'auto' : 'none'}>
         <Animated.View
-          style={[styles.dim, { opacity: visible ? 1 : 0, transitionProperty: 'opacity', transitionDuration: visible ? IN_MS : OUT_MS, transitionTimingFunction: EASE_OUT }]}
+          style={[
+            styles.dim,
+            { opacity: visible ? 1 : 0, transitionProperty: 'opacity', transitionDuration: visible ? IN_MS : OUT_MS, transitionTimingFunction: EASE_OUT },
+          ]}
         >
           <Pressable style={StyleSheet.absoluteFill} accessibilityLabel="Close" onPress={onClose} />
         </Animated.View>
@@ -171,7 +176,7 @@ function Sheet({ open, onClose, context, token, now, onPick }: Props) {
           accessibilityViewIsModal
           style={[
             styles.sheet,
-            { height: sheetHeight, paddingBottom: insets.bottom },
+            { maxHeight: sheetHeight, height: browse && !menu ? sheetHeight : undefined, paddingBottom: Math.max(12, insets.bottom) },
             {
               opacity: visible || !reduced ? 1 : 0,
               transform: [{ translateY: visible ? drag : reduced ? 0 : sheetHeight }],
@@ -204,141 +209,205 @@ function Sheet({ open, onClose, context, token, now, onPick }: Props) {
             <View style={styles.grabber} />
           </View>
 
-          {tabs.length ? (
-            <View style={styles.strip}>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.stripRow}>
-                {tabs.map((t) => {
-                  const on = t.id === column;
-                  return (
-                    <View key={t.id} style={styles.tabWrap}>
-                      {t.id === UNPOOLED ? <View style={styles.divider} /> : null}
-                      <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} hitSlop={4} style={[styles.tab, on && styles.tabOn]} onPress={() => openColumn(t.id)}>
-                        <Text style={[styles.tabText, on && styles.tabTextOn]}>{t.title}</Text>
-                        <Text style={[styles.tabMeta, on && styles.tabMetaOn, badgeColor(t.badge)]}>{[t.count, t.room].filter((x) => x !== undefined).join(' · ')}</Text>
-                      </Pressable>
-                    </View>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          ) : null}
-
-          <View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.stripRow}>
-              <Pressable accessibilityRole="tab" accessibilityState={{ selected: onStarred }} hitSlop={4} style={[styles.tab, onStarred && styles.tabStarred]} onPress={() => openProvider(STARRED)}>
-                <Star on={onStarred || stars.length > 0} size={15} />
-                <Text style={[styles.tabText, onStarred && styles.tabTextOn]}>Starred</Text>
-              </Pressable>
-              <View style={styles.divider} />
-              {providersIn(context, column).map((p) => {
-                const on = !searching && provider === p;
-                return (
-                  <Pressable key={p} accessibilityRole="tab" accessibilityState={{ selected: on }} hitSlop={4} style={[styles.tab, on && styles.tabOn]} onPress={() => openProvider(p)}>
-                    <ProviderMark provider={p} size={16} color={on ? theme.ink : MUTED} />
-                    <Text style={[styles.tabText, on && styles.tabTextOn]}>{providerTitle(p)}</Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </View>
-
-          <View style={styles.search}>
-            <Icon name="magnifyingglass" size={17} color={FAINT} fallback={null} />
-            <TextInput
-              style={styles.searchInput}
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Search models"
-              placeholderTextColor={FAINT}
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="search"
-              clearButtonMode="while-editing"
-              accessibilityLabel="Search models"
-            />
-          </View>
-
-          <ScrollView style={styles.list} contentContainerStyle={styles.listContent} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
-            {locked ? <Text style={styles.heading}>This pool sets the model for its threads.</Text> : null}
-            {onStarred ? (
-              stars.length ? (
-                stars.map((s) => modelRow(s.provider, s.row, true))
-              ) : (
-                <Text style={styles.empty}>No starred models here yet. Pick a provider above and tap the star on any model.</Text>
-              )
-            ) : sections.length ? (
-              sections.map((s) => {
-                const older = s.rows.filter((r) => r.isOlder);
-                return (
-                  <View key={s.provider}>
-                    {s.title ? <Text style={styles.heading}>{s.title}</Text> : null}
-                    {s.rows.filter((r) => !r.isOlder).map((r) => modelRow(s.provider, r, false))}
-                    {older.length ? <Text style={styles.heading}>Older</Text> : null}
-                    {older.map((r) => modelRow(s.provider, r, false))}
-                  </View>
-                );
-              })
-            ) : (
-              <Text style={styles.empty}>{searching ? 'No matching models' : 'No models available'}</Text>
-            )}
-          </ScrollView>
-
-          {efforts.length ? (
-            <View style={styles.effortWrap}>
-              <View style={styles.effortBar}>
-                {efforts.map((level) => {
-                  const on = effort === level;
-                  return (
-                    <Pressable
-                      key={level}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: on }}
-                      accessibilityLabel={`${effortTitle(level)} effort`}
-                      style={[styles.effort, on && styles.effortOn]}
-                      onPress={() => {
-                        haptic.select();
-                        onPick({ effort: level });
-                      }}
-                    >
-                      <Text style={[styles.effortText, on && styles.tabTextOn]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                        {level === 'medium' ? 'Med' : level === 'xhigh' && efforts.length > 5 ? 'X-High' : effortTitle(level)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-          ) : null}
-
-          <View style={styles.footer}>
-            <Pressable accessibilityRole="button" accessibilityState={{ expanded: loginsOpen }} style={styles.loginLine} onPress={() => setLoginsOpen((o) => !o)}>
-              <Text style={styles.loginText} numberOfLines={1}>
-                {line.primary}
-                {line.detail ? <Text style={styles.loginDetail}> {line.detail}</Text> : null}
-              </Text>
-              <View style={[styles.caret, loginsOpen && styles.caretUp]} />
+          <View style={styles.header}>
+            <Text style={styles.title}>{menu ?? (browse ? 'Choose a model' : 'Starred models')}</Text>
+            <Pressable accessibilityRole="button" style={styles.tab} onPress={menu ? back : onClose}>
+              <Text style={styles.tabText}>{menu ? 'Back' : 'Done'}</Text>
             </Pressable>
-            {loginsOpen ? (
-              <ScrollView style={styles.logins} contentContainerStyle={styles.listContent}>
-                {logins.map((r) => (
-                  <LoginLine key={r.id} row={r} onPress={() => onLogin(r)} />
-                ))}
-              </ScrollView>
-            ) : null}
           </View>
+          {menu ? (
+            <ScrollView key={menu} style={styles.list} contentContainerStyle={styles.listContent}>
+              {menu === 'Pool' ? (
+                tabs.map((t) => (
+                  <Pressable
+                    key={t.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: t.id === column }}
+                    style={styles.option}
+                    onPress={() => openColumn(t.id)}
+                  >
+                    <Text style={styles.label} numberOfLines={1}>
+                      {t.title}
+                    </Text>
+                    <Text style={[styles.detail, badgeColor(t.badge)]}>
+                      {[t.count === 1 ? '1 login' : t.count + ' logins', t.room].filter(Boolean).join(' · ')}
+                    </Text>
+                    {t.id === column ? <Check /> : null}
+                  </Pressable>
+                ))
+              ) : menu === 'Effort' ? (
+                efforts.map((level) => (
+                  <Pressable
+                    key={level}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: level === effort }}
+                    style={styles.option}
+                    onPress={() => {
+                      haptic.select();
+                      onPick({ effort: level });
+                      setMenu(null);
+                    }}
+                  >
+                    <Text style={styles.label}>{effortTitle(level)}</Text>
+                    {effort === level ? <Check /> : null}
+                  </Pressable>
+                ))
+              ) : (
+                <>
+                  {line.detail ? (
+                    <Text style={styles.heading}>
+                      {line.primary} {line.detail}
+                    </Text>
+                  ) : null}
+                  {logins.map((r) => (
+                    <LoginLine key={r.id} row={r} onPress={() => onLogin(r)} />
+                  ))}
+                </>
+              )}
+            </ScrollView>
+          ) : (
+            <>
+              <View style={styles.tools}>
+                {pool ? (
+                  <Pressable accessibilityRole="button" style={[styles.tab, { flexShrink: 1 }]} onPress={() => setMenu('Pool')}>
+                    <Text style={[styles.tabText, { flexShrink: 1 }]} numberOfLines={1}>
+                      {pool.title}
+                    </Text>
+                    {pool.room ? (
+                      <Text style={[styles.detail, badgeColor(pool.badge)]}>
+                        {pool.room}
+                        {pool.badge ? '' : ' left'}
+                      </Text>
+                    ) : null}
+                    <View style={styles.caret} />
+                  </Pressable>
+                ) : null}
+                {!loading && (onStarred || stars.length > 0) ? (
+                  <Pressable accessibilityRole="button" style={styles.tab} onPress={() => openProvider(onStarred ? ALL_MODELS : null)}>
+                    <Text style={styles.tabText}>{onStarred ? 'All models' : 'Starred'}</Text>
+                    <View style={styles.next} />
+                  </Pressable>
+                ) : null}
+              </View>
+              {browse ? (
+                <>
+                  <View style={styles.search}>
+                    <Icon name="magnifyingglass" size={17} color={FAINT} fallback={null} />
+                    <TextInput
+                      style={styles.searchInput}
+                      value={query}
+                      onChangeText={setQuery}
+                      placeholder="Search models"
+                      placeholderTextColor={FAINT}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      returnKeyType="search"
+                      clearButtonMode="while-editing"
+                      accessibilityLabel="Search models"
+                    />
+                  </View>
+
+                  <View>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.stripRow}>
+                      {[ALL_MODELS, ...providersIn(context, column)].map((id) => {
+                        const selected = (searching ? ALL_MODELS : (provider ?? ALL_MODELS)) === id;
+                        return (
+                          <Pressable
+                            key={id}
+                            accessibilityRole="tab"
+                            accessibilityState={{ selected }}
+                            style={[styles.tab, selected && styles.tabOn]}
+                            onPress={() => openProvider(id)}
+                          >
+                            <Text style={[styles.tabText, selected && styles.tabTextOn]}>{id === ALL_MODELS ? 'All' : providerTitle(id)}</Text>
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
+                  </View>
+                </>
+              ) : null}
+              <ScrollView
+                key={column + ':' + (searching ? 'search' : (provider ?? ALL_MODELS))}
+                style={[styles.list, browse && { flexGrow: 1, flexBasis: 0 }]}
+                contentContainerStyle={styles.listContent}
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+                automaticallyAdjustKeyboardInsets
+              >
+                {locked ? <Text style={styles.heading}>This pool sets the model for its threads.</Text> : null}
+                {loading ? (
+                  <Text style={styles.empty}>Loading models…</Text>
+                ) : onStarred ? (
+                  stars.map((s) => modelRow(s.provider, s.row, true))
+                ) : sections.length ? (
+                  sections.map((s) => {
+                    const older = s.rows.filter((r) => r.isOlder);
+                    return (
+                      <View key={s.provider}>
+                        {s.title ? <Text style={styles.heading}>{s.title}</Text> : null}
+                        {s.rows.filter((r) => !r.isOlder).map((r) => modelRow(s.provider, r, false))}
+                        {older.length ? <Text style={styles.heading}>Older</Text> : null}
+                        {older.map((r) => modelRow(s.provider, r, false))}
+                      </View>
+                    );
+                  })
+                ) : (
+                  <Text style={styles.empty}>{searching ? 'No matching models' : 'No models available'}</Text>
+                )}
+              </ScrollView>
+
+              <View style={styles.footer}>
+                {efforts.length ? (
+                  <Pressable accessibilityRole="button" style={styles.option} onPress={() => setMenu('Effort')}>
+                    <Text style={styles.label}>Effort</Text>
+                    <Text style={styles.value}>{effortTitle(effort) || 'Default'}</Text>
+                    <View style={styles.next} />
+                  </Pressable>
+                ) : null}
+                <Pressable accessibilityRole="button" style={styles.option} onPress={() => setMenu('Login')}>
+                  <Text style={styles.label}>Login</Text>
+                  <Text numberOfLines={1} style={styles.value}>
+                    {line.primary.replace(/^Login: /, '')}
+                  </Text>
+                  <View style={styles.next} />
+                </Pressable>
+              </View>
+            </>
+          )}
         </Animated.View>
       </View>
     </Modal>
   );
 }
 
-function ModelLine({ provider, row, subtitle, starred, disabled, onPress, onStar }: { provider: string; row: ModelRow; subtitle?: string; starred: boolean; disabled: boolean; onPress: () => void; onStar: () => void }) {
+function ModelLine({
+  provider,
+  row,
+  subtitle,
+  starred,
+  disabled,
+  onPress,
+  onStar,
+}: {
+  provider: string;
+  row: ModelRow;
+  subtitle?: string;
+  starred: boolean;
+  disabled: boolean;
+  onPress: () => void;
+  onStar: () => void;
+}) {
   return (
     <View style={[styles.row, row.isSelected && styles.rowOn, disabled && styles.off]}>
-      <Pressable accessibilityRole="button" accessibilityState={{ selected: row.isSelected, disabled }} disabled={disabled} style={({ pressed }) => [styles.rowMain, pressed && styles.pressed]} onPress={onPress}>
-        <View style={[styles.mark, row.isSelected && styles.markOn]}>
-          <ProviderMark provider={provider} size={18} color={row.isSelected ? theme.ink : '#3A3A3C'} />
-        </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ selected: row.isSelected, disabled }}
+        disabled={disabled}
+        style={({ pressed }) => [styles.rowMain, pressed && styles.pressed]}
+        onPress={onPress}
+      >
+        <ProviderMark provider={provider} size={26} color={theme.ink} />
         <View style={styles.rowText}>
           <Text style={[styles.rowTitle, row.isOlder && styles.rowTitleOlder]} numberOfLines={1}>
             {row.title}
@@ -349,10 +418,14 @@ function ModelLine({ provider, row, subtitle, starred, disabled, onPress, onStar
             </Text>
           ) : null}
         </View>
-        {row.isDefault ? <Text style={styles.default}>Default</Text> : null}
         {row.isSelected ? <Check /> : null}
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={starred ? `Remove ${row.title} from Starred` : `Star ${row.title}`} style={styles.star} onPress={onStar}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={starred ? `Remove ${row.title} from Starred` : `Star ${row.title}`}
+        style={styles.star}
+        onPress={onStar}
+      >
         <Star on={starred} size={17} />
       </Pressable>
     </View>
@@ -361,7 +434,12 @@ function ModelLine({ provider, row, subtitle, starred, disabled, onPress, onStar
 
 function LoginLine({ row, onPress }: { row: LoginRow; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: row.isSelected }} style={({ pressed }) => [styles.login, row.isSelected && styles.rowOn, pressed && styles.pressed]} onPress={onPress}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: row.isSelected }}
+      style={({ pressed }) => [styles.login, row.isSelected && styles.rowOn, pressed && styles.pressed]}
+      onPress={onPress}
+    >
       <View style={styles.loginMark}>
         {row.provider ? (
           <ProviderMark provider={row.provider} size={17} color={row.isSelected ? theme.ink : MUTED} />
@@ -381,7 +459,12 @@ function LoginLine({ row, onPress }: { row: LoginRow; onPress: () => void }) {
       </View>
       {row.room !== undefined ? (
         <View style={styles.bar}>
-          <View style={[styles.barFill, { width: `${Math.min(100, Math.max(0, row.room))}%`, backgroundColor: row.badge ? (row.badge.stop ? RED : ORANGE) : BLUE }]} />
+          <View
+            style={[
+              styles.barFill,
+              { width: `${Math.min(100, Math.max(0, row.room))}%`, backgroundColor: row.badge ? (row.badge.stop ? RED : ORANGE) : theme.ink },
+            ]}
+          />
         </View>
       ) : null}
       {row.words ? <Text style={[styles.loginNote, badgeColor(row.badge)]}>{row.words}</Text> : null}
@@ -393,76 +476,69 @@ function LoginLine({ row, onPress }: { row: LoginRow; onPress: () => void }) {
 const badgeColor = (badge: Badge | undefined) => (badge ? { color: badge.stop ? RED : ORANGE } : undefined);
 
 function Star({ on, size }: { on: boolean; size: number }) {
-  const color = on ? GOLD : FAINT;
+  const color = on ? theme.ink : FAINT;
   return <Icon name={on ? 'star.fill' : 'star'} size={size} color={color} fallback={<Text style={{ fontSize: size, color }}>{on ? '★' : '☆'}</Text>} />;
 }
 
 function Check() {
-  return <Icon name="checkmark" size={17} color={BLUE} fallback={<Text style={styles.check}>✓</Text>} />;
+  return <Icon name="checkmark" size={17} color={theme.ink} fallback={<Text style={styles.check}>✓</Text>} />;
 }
 
-// The picker keeps the colors of Threadbear's own: grey on grey, a gold star, a blue tick.
-const SHEET = '#F2F2F7';
-const FILL = '#E8E8ED';
-const FILL_ON = '#D8D8DD';
-const LINE = '#DDDDE2';
-const MUTED = '#6E6E73';
-const FAINT = '#8E8E93';
-const GOLD = '#B88A1F';
-const BLUE = '#007AFF';
+const MUTED = theme.muted;
+const FAINT = '#858585';
+const LINE = theme.line;
 const ORANGE = '#C76A00';
 const RED = theme.danger;
 
 const styles = StyleSheet.create({
   layer: { flex: 1, justifyContent: 'flex-end' },
   dim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.28)' },
-  sheet: { backgroundColor: SHEET, borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden' },
+  sheet: { backgroundColor: theme.bg, borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden' },
   grabArea: { height: 26, alignItems: 'center', paddingTop: 7 },
   grabber: { width: 40, height: 5, borderRadius: 3, backgroundColor: '#B9B9BF' },
-  strip: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: LINE },
-  stripRow: { alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingBottom: 8, paddingTop: 4 },
-  tabWrap: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  tab: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 36, paddingHorizontal: 14, borderRadius: radius.sm, backgroundColor: FILL },
-  tabOn: { backgroundColor: FILL_ON },
-  tabStarred: { backgroundColor: '#E9E2D2' },
-  tabText: { fontSize: 15, color: MUTED },
-  tabTextOn: { fontWeight: '600', color: theme.ink },
-  tabMeta: { fontSize: 13, color: FAINT, fontVariant: ['tabular-nums'] },
-  tabMetaOn: { color: '#3A3A3C' },
-  divider: { width: 1, height: 20, backgroundColor: LINE },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, marginHorizontal: 12, marginTop: 2, marginBottom: 10, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#E3E3E8' },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.md, gap: 8 },
+  title: { fontSize: 23, fontWeight: '700', letterSpacing: -0.6, color: theme.ink, flexShrink: 1 },
+  tools: { flexDirection: 'row', gap: 8, marginHorizontal: space.md, marginVertical: 12 },
+  stripRow: { gap: 8, paddingHorizontal: space.md, paddingBottom: 8 },
+  tab: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: theme.surface },
+  tabOn: { backgroundColor: theme.ink },
+  tabText: { fontSize: 14, fontWeight: '600', color: theme.ink },
+  tabTextOn: { color: theme.bg },
+  search: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 44,
+    marginHorizontal: 12,
+    marginTop: 2,
+    marginBottom: 10,
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    backgroundColor: theme.surface,
+  },
   searchInput: { flex: 1, height: 44, fontSize: 17, color: theme.ink },
-  list: { flex: 1, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: LINE },
-  listContent: { paddingHorizontal: space.sm, paddingVertical: space.xs, gap: 2 },
+  list: { flexShrink: 1, flexGrow: 0 },
+  listContent: { paddingHorizontal: space.md, paddingVertical: space.xs, gap: 2 },
   heading: { fontSize: 13, fontWeight: '500', color: MUTED, paddingHorizontal: space.sm, paddingTop: space.sm, paddingBottom: 4 },
   empty: { fontSize: 15, lineHeight: 21, color: MUTED, textAlign: 'center', paddingHorizontal: 20, paddingVertical: 28 },
-  row: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.sm },
-  rowOn: { backgroundColor: '#DFDFE4' },
+  row: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.md },
+  rowOn: { backgroundColor: theme.surface },
   off: { opacity: 0.45 },
   pressed: { opacity: 0.6 },
-  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingLeft: space.sm, paddingVertical: 9 },
-  mark: { width: 36, height: 36, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E3E3E8' },
-  markOn: { backgroundColor: '#C9C9CF' },
+  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, paddingLeft: space.sm, paddingVertical: 9 },
   rowText: { flex: 1, gap: 2 },
-  rowTitle: { fontSize: 17, fontWeight: '600', color: theme.ink },
+  rowTitle: { fontSize: 16, fontWeight: '600', color: theme.ink },
   rowTitleOlder: { fontWeight: '500', color: '#3A3A3C' },
-  rowNote: { fontSize: 15, color: MUTED },
-  default: { fontSize: 12, fontWeight: '500', color: MUTED },
+  rowNote: { fontSize: 14, color: MUTED },
   star: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center' },
-  check: { fontSize: 17, fontWeight: '700', color: BLUE },
-  effortWrap: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: LINE, paddingHorizontal: 12, paddingVertical: 10 },
-  effortBar: { flexDirection: 'row', gap: 2, padding: 3, borderRadius: 11, backgroundColor: '#E5E5EA' },
-  effort: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2, borderRadius: 8 },
-  effortOn: { backgroundColor: theme.bg, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 1.5, shadowOffset: { width: 0, height: 1 } },
-  effortText: { fontSize: 15, color: MUTED },
-  footer: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: LINE },
-  loginLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 50, paddingHorizontal: space.md },
-  loginText: { flex: 1, fontSize: 15, color: '#3A3A3C' },
-  loginDetail: { color: MUTED },
-  // A drawn arrow: two sides of a small square, turned.
-  caret: { width: 8, height: 8, marginBottom: 4, borderRightWidth: 1.5, borderBottomWidth: 1.5, borderColor: FAINT, transform: [{ rotate: '45deg' }] },
-  caretUp: { marginBottom: -4, transform: [{ rotate: '225deg' }] },
-  logins: { maxHeight: 260, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: LINE },
+  check: { fontSize: 17, fontWeight: '700', color: theme.ink },
+  footer: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: LINE, marginHorizontal: space.md, marginTop: 8 },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingHorizontal: 6 },
+  label: { flex: 1, fontSize: 16, color: theme.ink },
+  value: { maxWidth: '68%', fontSize: 16, fontWeight: '600', color: theme.ink },
+  detail: { fontSize: 13, color: MUTED },
+  caret: { width: 7, height: 7, marginBottom: 4, borderRightWidth: 1.5, borderBottomWidth: 1.5, borderColor: MUTED, transform: [{ rotate: '45deg' }] },
+  next: { width: 8, height: 8, borderRightWidth: 1.5, borderTopWidth: 1.5, borderColor: MUTED, transform: [{ rotate: '45deg' }] },
   login: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: space.sm, paddingVertical: 8, borderRadius: 9 },
   loginMark: { width: 24, alignItems: 'center' },
   loginTitle: { fontSize: 17, fontWeight: '500', color: theme.ink },

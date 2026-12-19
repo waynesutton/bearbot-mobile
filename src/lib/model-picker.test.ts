@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  activeColumn, activeProvider, applyChange, applyToDraft, createArgs, effortOf, loginLine, loginName, loginRows, modelSections, newThreadContext, pickLogin, pickLoginChange, pickModel,
+  activeColumn, activeProvider, ALL_MODELS, applyChange, applyToDraft, createArgs, effortOf, loginLine, loginName, loginRows, modelSections, newThreadContext, pickLogin, pickLoginChange, pickModel,
   pillLabel, poolTabs, providersIn, rememberPick, resetTime, STARRED, starredRows, threadContext, toggleStar, UNPOOLED,
 } from './model-picker.ts';
 import type { PhoneAccount, RunnerRow, ThreadRow } from './api.ts';
@@ -108,7 +108,7 @@ test('stars show per pool in their own order, and open the picker when the model
   assert.deepEqual(starredRows(ctx, 'all', stars).map((s) => s.row.id), ['gpt-6.2', 'opus']);
   assert.deepEqual(starredRows(ctx, 'cx', stars).map((s) => s.row.id), ['gpt-6.2']);
   assert.equal(activeProvider(ctx, 'all', null, stars), STARRED);
-  assert.equal(activeProvider(ctx, 'all', null, []), 'claude');
+  assert.equal(activeProvider(ctx, 'all', null, []), undefined);
   assert.deepEqual(toggleStar(stars, 'claude', 'opus'), ['codex:gpt-6.2']);
 });
 
@@ -146,4 +146,18 @@ test('a pick is remembered for the next new thread, but not a pool kept for a fo
   assert.deepEqual(rememberPick({ models: { claude: 'opus' } }, applyChange(ctx, change, NOW), change), { poolId: 'cx', poolProviders: { cx: 'codex' }, models: { claude: 'opus', codex: 'gpt-6.3' } });
   const kept = pickModel(ctx, 'kept', 'claude', 'haiku')!;
   assert.equal(rememberPick({ poolId: 'all' }, applyChange(ctx, kept, NOW), kept).poolId, 'all');
+});
+
+test('Starred opens even when the current model is not a favorite', () => {
+  const ctx = fresh();
+  const stars = ['codex:gpt-6.2'];
+  assert.equal(activeProvider(ctx, 'all', null, stars), STARRED);
+  assert.equal(activeProvider(ctx, 'all', ALL_MODELS, stars), undefined);
+  assert.equal(activeProvider(ctx, 'all', 'claude', stars), 'claude');
+});
+
+test('a pool without matching favorites opens all available models', () => {
+  const ctx = fresh();
+  assert.equal(activeProvider(ctx, 'kept', null, ['codex:gpt-6.2']), undefined);
+  assert.deepEqual(modelSections(ctx, 'all', undefined, '').map(s => s.provider).sort(), ['claude', 'codex']);
 });

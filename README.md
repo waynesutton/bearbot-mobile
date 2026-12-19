@@ -16,7 +16,9 @@ Your own iPhone app for Threadbear. It pairs with your Mac's Threadbear backend 
 - Tasks as a list or a board: add, edit, move between columns, and tick off.
 - Project details (goals, state, notes) from a project's three dots, or by holding its bot.
 - Swipe a thread in a project: left to archive, right to hibernate.
-- Pick the pool, model, effort and login for a new thread, or change them on an open one, from the model pill. Open a thread's link buttons.
+- Tap the model pill in a new or open thread to see your starred models for that pool. Tap **All models** to search or filter by provider. If you have no favorites in the pool, the full list opens automatically.
+- Tap a star to save a favorite. Change effort or login before tapping a model, since choosing a model closes the picker.
+- Open a thread's link buttons.
 - Start a thread inside a project, or pick a project on the new thread screen.
 - Search threads by title or anything said in them, and projects by name.
 - Answer an agent's questions with buttons, and read its replies formatted.

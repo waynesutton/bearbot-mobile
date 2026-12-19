@@ -325,12 +325,12 @@ export function providersIn(ctx: PickerContext, column: string): string[] {
   return found.sort((a, b) => rank(a) - rank(b));
 }
 
-// Opens on Starred when the model in force is starred, else on its provider.
+// All models has no provider filter. An explicit choice survives star edits.
+export const ALL_MODELS = '__all_models__';
 export function activeProvider(ctx: PickerContext, column: string, picked: string | null, starred: string[]): string | undefined {
-  const list = providersIn(ctx, column);
-  if (picked === STARRED || (picked && list.includes(picked))) return picked;
-  if (!picked && starredRows(ctx, column, starred).some((s) => s.row.isSelected)) return STARRED;
-  return list.includes(ctx.provider) ? ctx.provider : list[0];
+  if (picked === ALL_MODELS) return undefined;
+  if (picked && providersIn(ctx, column).includes(picked)) return picked;
+  return starredRows(ctx, column, starred).length ? STARRED : undefined;
 }
 
 export const isLocked = (ctx: PickerContext, column: string | undefined) => Boolean(poolById(ctx, column)?.lockModels);
@@ -373,10 +373,10 @@ function rowsFor(ctx: PickerContext, column: string, provider: string, query: st
   return rows.filter((r) => [r.title, r.id, r.model, r.subtitle].some((s) => s?.toLowerCase().includes(needle))).map((r) => ({ ...r, isOlder: false }));
 }
 
-// One provider's models, or with a search every provider's, the open one first.
+// Search spans the entire pool, with the open provider first.
 export function modelSections(ctx: PickerContext, column: string, provider: string | undefined, query: string): ModelSection[] {
-  if (!query.trim()) {
-    if (!provider || provider === STARRED) return [];
+  if (!query.trim() && provider) {
+    if (provider === STARRED) return [];
     const rows = rowsFor(ctx, column, provider, '');
     return rows.length ? [{ provider, rows }] : [];
   }
