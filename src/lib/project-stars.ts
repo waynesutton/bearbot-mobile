@@ -25,7 +25,7 @@ function pinStore(key: string) {
         await SecureStore.setItemAsync(key, JSON.stringify(next));
         pins = next;
         emit();
-      }).catch(() => Alert.alert('Could not save your stars'));
+      }).catch(() => Alert.alert(key.startsWith('bearbot.pendingStarts.') ? 'Could not save thread status on this phone' : 'Could not save your stars'));
     },
   };
 }

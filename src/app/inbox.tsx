@@ -12,6 +12,7 @@ import { useUiStyle } from '../lib/ui-style';
 import { homeGroups } from '../lib/home-groups';
 import { useProjectStars } from '../lib/project-stars';
 import { useProjectMenu } from '../components/ProjectMenu';
+import { PendingStarts } from '../components/PendingStarts';
 import { PendingStars } from '../components/PendingStars';
 import { HomeShortcuts, type HomeView } from '../components/HomeShortcuts';
 import { BotGrid } from '../components/BotGrid';
@@ -98,6 +99,7 @@ function Home() {
       <PendingStars threads={[...threads ?? [], ...sleeping ?? []]} />
       <View style={{ height: insets.top + space.xs }} />
       <HomeShortcuts view={view} select={select} />
+      {(view === 'Inbox' || view === 'Projects' || view === 'Stars') && <PendingStarts />}
       {view === 'Projects' ? (
         <BotGrid list={projectList} projects={projects} threads={threads} bottomSpace={bottomSpace} />
       ) : (

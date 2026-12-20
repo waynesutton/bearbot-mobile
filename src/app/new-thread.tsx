@@ -2,13 +2,14 @@ import { useQueueStar } from '../components/PendingStars';
 import { ThreadMentions } from '../components/ThreadMentions';
 // Start a new thread: pick a Mac (or go to a cloud machine) and, if you like, a
 // project, say what to do, and open the thread once that Mac has made it.
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Keyboard, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PressableScale } from '../components/PressableScale';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { useMutation, useQuery } from 'convex/react';
-import { phoneAccounts, phoneCloudChoices, phoneCommand, phoneCreate, phoneProject, phoneProjects, phoneRunners, phoneSetUserPrefs, phoneUserPrefs } from '../lib/api';
-import { defaultRunner, isOnline } from '../lib/runners';
+import { useMutation, useQueries, useQuery } from 'convex/react';
+import { type CommandState, phoneAccounts, phoneCloudChoices, phoneCommand, phoneCreate, phoneProject, phoneProjects, phoneRunners, phoneSetUserPrefs, phoneUserPrefs } from '../lib/api';
+import { isOnline, startTarget, startStatus } from '../lib/runners';
+import { useStoredKeys } from '../lib/project-stars';
 import { usePairedSession } from '../lib/session';
 import { usePhotos } from '../lib/use-photos';
 import { withPictureMarkers } from '../lib/uploads';
@@ -39,7 +40,12 @@ export default function NewThreadScreen() {
   const [error, setError] = useState<string | null>(null);
   const photos = usePhotos(session.token, setError);
 
-  const [now] = useState(() => Date.now());
+  const { toggle: track } = useStoredKeys('pendingStarts');
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 15_000);
+    return () => clearInterval(timer);
+  }, []);
   const [pickedId, setPickedId] = useState<string | null>(null);
   // Opened from a project, that project is picked already.
   const params = useLocalSearchParams<{ projectId?: string; runnerId?: string; star?: string; newProject?: string }>();
@@ -51,9 +57,15 @@ export default function NewThreadScreen() {
   const pickedFull = useQuery(phoneProject, picked ? { token: session.token, runnerId: picked.runnerId, id: picked.id } : 'skip');
   const [text, setText] = useState('');
   const [starting, setStarting] = useState(false);
-  const [commandId, setCommandId] = useState<string | null>(null);
+  const [saved, setSaved] = useState<{ commandId: string; runnerId: string; name: string }>();
+  const commandId = saved?.commandId;
 
-  const command = useQuery(phoneCommand, commandId ? { token: session.token, commandId } : 'skip');
+  // useQueries re-renders whenever it is handed a new object, so keep this one stable.
+  const watched = useMemo((): Parameters<typeof useQueries>[0] => commandId ? {
+    result: { query: phoneCommand, args: { token: session.token, commandId } },
+  } : {}, [session.token, commandId]);
+  const { result } = useQueries(watched) as { result?: CommandState | Error };
+  const command = result instanceof Error ? undefined : result;
 
   // Replace this screen with the thread, so Back goes to the inbox.
   // The haptic lands with the screen change, not when the request was queued.
@@ -73,7 +85,10 @@ export default function NewThreadScreen() {
 
   const macs = runners.filter((r) => !r.draining);
   // A project lives on one Mac, so picking a project picks its Mac.
-  const runner = (picked ? macs.find((r) => r.runnerId === picked.runnerId) : undefined) ?? macs.find((r) => r.runnerId === pickedId) ?? defaultRunner(macs, now);
+  const destination = projectKey ? picked?.runnerId : pickedId ?? params.runnerId ?? null;
+  const runner = destination === undefined ? undefined : startTarget(macs, destination, now);
+  // Freeze the first default so a heartbeat change cannot redirect a draft.
+  if (destination === null && runner) setPickedId(runner.runnerId);
   const open = (projects ?? []).filter((p) => !p.archived);
   // The thread starts in the project's first folder, where the agent gets the
   // project's goals. Threadbear then files the thread in the project itself.
@@ -87,18 +102,20 @@ export default function NewThreadScreen() {
   const hasCloud = Boolean(cloud?.services.length);
 
   // Sent: wait for the Mac to make the thread.
-  if (commandId) {
+  if (saved) {
+    const unavailable = result instanceof Error;
     const failed = command?.state === 'failed';
-    const asleep = runner && !isOnline(runner, now);
+    const status = startStatus(runners.find(r => r.runnerId === saved.runnerId), now, command?.state === 'taken');
+    const waiting = status === 'Offline' || status === 'Saved';
     return (
       <View style={styles.waiting}>
-        {failed ? null : <ActivityIndicator color={theme.ink} />}
-        <Text style={styles.waitTitle}>{failed ? 'The thread could not start' : `Starting on ${runner?.name ?? 'your Mac'}`}</Text>
+        {unavailable || failed || waiting ? null : <ActivityIndicator color={theme.ink} />}
+        <Text style={styles.waitTitle}>{unavailable ? 'Status unavailable' : failed ? 'The thread could not start' : waiting ? 'Thread saved' : `Starting on ${saved.name}`}</Text>
         <Text style={styles.waitText}>
-          {failed
+          {unavailable ? 'Check your inbox before sending again.' : failed
             ? (command?.note ?? 'Try again from the inbox.')
-            : asleep
-              ? 'That Mac is offline. The thread starts when it wakes up, and shows in your inbox.'
+            : waiting
+              ? `${saved.name} ${status === 'Offline' ? 'is offline' : 'hasn’t checked in'}. Your thread starts automatically when it reconnects. You can close the app.`
               : 'It opens here as soon as the Mac picks it up.'}
         </Text>
         <PressableScale accessibilityRole="button" style={styles.secondary} onPress={() => router.back()}>
@@ -140,7 +157,9 @@ export default function NewThreadScreen() {
         ...(images.length ? { images } : {}),
       });
       if (params.star === '1') queueStar({ commandId: id, title });
-      setCommandId(id);
+      const receipt = { commandId: id, runnerId: runner.runnerId, name: runner.name };
+      track(JSON.stringify({ ...receipt, preview: text.trim().slice(0, 70) || 'Photo thread' }), true);
+      setSaved(receipt);
     } catch (e) {
       haptic.error();
       setError(e instanceof Error ? e.message : 'Could not start the thread. Try again.');
@@ -171,7 +190,7 @@ export default function NewThreadScreen() {
                   if (!on) haptic.select();
                   setPickedId(r.runnerId);
                   // A project on another Mac no longer fits.
-                  if (picked && picked.runnerId !== r.runnerId) setProjectKey(null);
+                  if (projectKey && picked?.runnerId !== r.runnerId) setProjectKey(null);
                 }}
               >
                 <View style={[styles.dot, online ? (on ? styles.dotOnPicked : styles.dotOn) : on ? styles.dotOffPicked : styles.dotOff]} />
@@ -191,7 +210,7 @@ export default function NewThreadScreen() {
         <Text style={styles.note}>
           {runner
             ? `${runnerOnline ? 'Online' : 'Offline, starts when it wakes'}${runner.main ? '  ·  Main Mac' : ''}`
-            : 'No Macs paired yet. Open Threadbear on a Mac first.'}
+            : projectKey && !projects ? 'Loading project…' : macs.length ? 'Choose an available Mac or project.' : 'No Macs paired yet. Open Threadbear on a Mac first.'}
         </Text>
 
         {!newProject && open.length ? (
@@ -203,7 +222,7 @@ export default function NewThreadScreen() {
                 accessibilityState={{ checked: !picked }}
                 style={[styles.tab, !picked && styles.tabOn]}
                 onPress={() => {
-                  if (picked) haptic.select();
+                  if (picked) { haptic.select(); setPickedId(picked.runnerId); }
                   setProjectKey(null);
                 }}
               >
@@ -280,7 +299,7 @@ export default function NewThreadScreen() {
           <View style={styles.cardFooter}>
             {!newProject && <AddPhotosButton onLibrary={photos.library} onCamera={photos.camera} onScan={photos.scan} onFiles={photos.files} disabled={starting || photos.full} />}
             <PressableScale accessibilityRole="button" style={[styles.start, !canStart && styles.disabled]} onPress={onStart} disabled={!canStart}>
-              {starting ? <ActivityIndicator color={theme.inverseInk} /> : <Text style={styles.startText}>{newProject ? 'Ask agent to create' : 'Start thread'}</Text>}
+              {starting ? <ActivityIndicator color={theme.inverseInk} /> : <Text style={styles.startText}>{newProject ? 'Ask agent to create' : runner && !runnerOnline ? 'Queue thread' : 'Start thread'}</Text>}
             </PressableScale>
           </View>
         </View>

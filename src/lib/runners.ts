@@ -17,3 +17,14 @@ export function defaultRunner(runners: RunnerRow[], now: number): RunnerRow | un
   if (main && isOnline(main, now)) return main;
   return usable.find((r) => isOnline(r, now)) ?? main ?? usable[0];
 }
+
+export function startTarget(runners: RunnerRow[], id: string | null, now: number) {
+  // An explicit destination must never fall back to another machine.
+  return id === null ? defaultRunner(runners, now) : runners.find(r => r.runnerId === id && !r.draining);
+}
+
+export function startStatus(runner: RunnerRow | undefined, now: number, taken: boolean) {
+  if (taken) return 'Starting';
+  if (!runner) return 'Saved';
+  return isOnline(runner, now) ? 'Queued' : 'Offline';
+}

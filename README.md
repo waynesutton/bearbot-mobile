@@ -7,6 +7,7 @@ Your own iPhone app for Threadbear. It pairs with your Mac's Threadbear backend 
 - Pair the iPhone with your Mac by scanning the QR code or pasting the pairing text.
 - Inbox of your threads, with the ones that need you first.
 - New thread from the phone: tap the compose button in the inbox, pick the Mac (or a cloud machine), say what to do, and add photos if you like.
+- If the selected Mac is offline, tap **Queue thread**. Once you see **Thread saved**, you can close Bearbot. Check Inbox or Projects for its status. Threadbear keeps the request for up to 14 days and starts it on that Mac when it reconnects. Your phone needs a connection to save the request.
 - Layout in Settings: Classic (one list) or Bot view (a grid of projects that each open their own threads, plus No project for the rest).
 - Thread view with live messages, Send, and Stop while the agent runs.
 - Photos in messages: tap + in the composer to pick up to 6 from your library or take one with the camera. Each uploads as soon as you pick it.

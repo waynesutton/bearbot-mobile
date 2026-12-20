@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Alert } from 'react-native';
 import { useMutation, useQueries } from 'convex/react';
 import { phoneCommand, phoneUpdateThread, type CommandState, type ThreadRow } from '../lib/api';
@@ -24,9 +24,12 @@ function Pending({ request, threads, done }: { request: Request; threads: Thread
   const { token } = usePairedSession();
   // Old commands can disappear while the phone is offline. Keep a lookup
   // error local to this request so the rest of home stays usable.
-  const { command } = useQueries(request.commandId ? {
-    command: { query: phoneCommand, args: { token, commandId: request.commandId } },
-  } : {}) as { command?: CommandState | Error };
+  // useQueries re-renders whenever it is handed a new object, so keep this one stable.
+  const commandId = request.commandId;
+  const watched = useMemo((): Parameters<typeof useQueries>[0] => commandId ? {
+    command: { query: phoneCommand, args: { token, commandId } },
+  } : {}, [token, commandId]);
+  const { command } = useQueries(watched) as { command?: CommandState | Error };
   const threadId = request.threadId ?? (command instanceof Error ? undefined : command?.threadId);
   const update = useMutation(phoneUpdateThread);
   const { toggle } = useProjectStars();
