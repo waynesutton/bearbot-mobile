@@ -6,9 +6,9 @@ import { useUiStyle } from '../lib/ui-style';
 import { Icon } from './Icon';
 import { PressableScale } from './PressableScale';
 
-// The two views that stay on the row. The rest open from the menu.
-const tabs = [['Inbox', 'tray'], ['Stars', 'star']] as const;
-const menuViews = ['Projects', 'Hibernating', 'Archive', 'Running'] as const;
+// The views that stay on the row. The rest open from the menu.
+const tabs = [['Inbox', 'tray'], ['Stars', 'star'], ['Running', 'play']] as const;
+const menuViews = ['Projects', 'Hibernating', 'Archive'] as const;
 export type HomeView = typeof tabs[number][0] | typeof menuViews[number];
 
 function fallback(view: HomeView, color: string) {
@@ -17,6 +17,11 @@ function fallback(view: HomeView, color: string) {
       <View style={{ width: 7, height: 2, backgroundColor: color, marginTop: view === 'Inbox' ? 7 : 4 }} />
       <View style={{ position: 'absolute', width: 21, height: 2, backgroundColor: color, top: view === 'Inbox' ? 5 : 1 }} />
     </View>;
+  }
+  if (view === 'Running') {
+    // A play triangle, drawn from borders so iOS cannot swap in an emoji.
+    return <View style={{ width: 0, height: 0, marginLeft: 4, borderTopWidth: 9, borderBottomWidth: 9, borderLeftWidth: 15,
+      borderTopColor: 'transparent', borderBottomColor: 'transparent', borderLeftColor: color }} />;
   }
   return <Text style={{ fontSize: 25, color }}>{view === 'Stars' ? '☆' : '☾'}</Text>;
 }
