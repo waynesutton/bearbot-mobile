@@ -1,4 +1,4 @@
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { theme, space } from '../lib/theme';
 import { haptic } from '../lib/motion';
@@ -22,7 +22,7 @@ function fallback(view: HomeView, color: string) {
 }
 
 export function HomeShortcuts({ view, select }: { view: HomeView; select: (next: HomeView) => void }) {
-  const { projectList, setProjectList } = useUiStyle();
+  const { style, projectList, setProjectList } = useUiStyle();
   function go(next: HomeView) {
     haptic.select();
     select(next);
@@ -43,6 +43,11 @@ export function HomeShortcuts({ view, select }: { view: HomeView; select: (next:
   }
   return <>
     <View style={styles.row}>
+      {/* The bear is home: the view the app opens on. */}
+      <PressableScale accessibilityRole="button" accessibilityLabel="Home" style={styles.button}
+        onPress={() => go(style === 'bot' ? 'Projects' : 'Inbox')}>
+        <Image source={require('../../assets/icon.png')} style={styles.logo} />
+      </PressableScale>
       {tabs.map(([name, symbol]) => {
         const active = view === name;
         const color = active ? theme.ink : theme.muted;
@@ -76,6 +81,7 @@ export function HomeShortcuts({ view, select }: { view: HomeView; select: (next:
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.md },
   button: { width: 44, height: 48, justifyContent: 'center', alignItems: 'center' },
+  logo: { width: 30, height: 30, borderRadius: 8 },
   mark: { position: 'absolute', bottom: 0, width: 17, height: 3, borderRadius: 2, backgroundColor: theme.ink },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: space.md, paddingRight: space.sm, minHeight: 36 },
   title: { fontSize: 14, fontWeight: '400', color: theme.ink },
