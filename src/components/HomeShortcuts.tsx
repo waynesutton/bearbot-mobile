@@ -27,17 +27,10 @@ export function HomeShortcuts({ view, select }: { view: HomeView; select: (next:
     haptic.select();
     select(next);
   }
-  function create() {
-    const star = view === 'Stars' ? '1' : '0';
-    Alert.alert('Create', star === '1' ? 'New items go into Stars.' : undefined, [
-      { text: 'New thread', onPress: () => router.push({ pathname: '/new-thread', params: { star } }) },
-      { text: 'New project', onPress: () => router.push({ pathname: '/new-thread', params: { star, newProject: '1' } }) },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
-  }
   function more() {
     Alert.alert('More', undefined, [
       ...menuViews.map(name => ({ text: name, onPress: () => go(name) })),
+      { text: 'Settings', onPress: () => router.push('/settings') },
       { text: 'Cancel', style: 'cancel' },
     ]);
   }
@@ -57,13 +50,10 @@ export function HomeShortcuts({ view, select }: { view: HomeView; select: (next:
           {active && <View style={styles.mark} />}
         </PressableScale>;
       })}
-      <PressableScale accessibilityRole="button" accessibilityLabel="Create" style={styles.button} onPress={create}>
-        <Icon name="plus" size={22} color={theme.ink} fallback={<Text style={styles.glyph}>+</Text>} />
-      </PressableScale>
       <PressableScale accessibilityRole="button" accessibilityLabel="Tasks" style={styles.button} onPress={() => router.push('/tasks')}>
         <Icon name="checklist" size={22} color={theme.ink} fallback={<Text style={styles.glyph}>✓</Text>} />
       </PressableScale>
-      <PressableScale accessibilityRole="button" accessibilityLabel="More views" style={styles.button} onPress={more}>
+      <PressableScale accessibilityRole="button" accessibilityLabel="More views and settings" style={styles.button} onPress={more}>
         <Icon name="line.3.horizontal" size={22} color={theme.ink} fallback={<Text style={styles.glyph}>≡</Text>} />
       </PressableScale>
     </View>

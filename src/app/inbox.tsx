@@ -1,7 +1,7 @@
 // Inbox: your threads, live from the Mac's mirror. Threads that need you come first.
 // In the bot view, the screen is a grid or list of projects instead, and each one opens its own threads.
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Alert, Keyboard, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -65,8 +65,18 @@ function Home() {
     input.current?.blur();
   }
 
+  // New items made while looking at Stars are starred once they exist.
+  function create() {
+    const star = view === 'Stars' ? '1' : '0';
+    Alert.alert('Create', star === '1' ? 'New items go into Stars.' : undefined, [
+      { text: 'New thread', onPress: () => router.push({ pathname: '/new-thread', params: { star } }) },
+      { text: 'New project', onPress: () => router.push({ pathname: '/new-thread', params: { star, newProject: '1' } }) },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
+  }
+
   const rest = Math.max(insets.bottom, space.md);
-  // Open, the bar runs up to the round close button, which takes Settings' place.
+  // Open, the bar runs up to the round close button, which takes Create's place.
   const barWidth = !searching ? FAB : window.width - space.md * 2 - FAB - space.sm;
 
   const threads = useQuery(phoneThreads, {
@@ -140,14 +150,14 @@ function Home() {
           accessibilityElementsHidden={!searching}
         />
       </Animated.View>
-      {/* Open, a round button closes the search. Closed, Settings sits there. */}
+      {/* Open, a round button closes the search. Closed, Create sits there. */}
       {searching ? (
         <PressableScale accessibilityRole="button" accessibilityLabel="Close search" style={[styles.searchClose, { bottom: keyboard ? keyboard + space.sm : rest }]} onPress={closeSearch}>
           <Text style={styles.searchCloseText}>✕</Text>
         </PressableScale>
       ) : (
-        <PressableScale accessibilityRole="button" accessibilityLabel="Settings" style={[styles.fab, { bottom: Math.max(insets.bottom, space.md) }]} onPress={() => router.push('/settings')}>
-          <Icon name="gearshape.fill" size={22} color={theme.inverseInk} fallback={<SlidersGlyph />} />
+        <PressableScale accessibilityRole="button" accessibilityLabel="Create" style={[styles.fab, { bottom: Math.max(insets.bottom, space.md) }]} onPress={create}>
+          <Icon name="plus" size={24} color={theme.inverseInk} fallback={<Text style={styles.plus}>+</Text>} />
         </PressableScale>
       )}
     </View>
@@ -164,21 +174,7 @@ function MagnifierGlyph() {
   );
 }
 
-// Two sliders, drawn, for builds without the iPhone's system icons.
-function SlidersGlyph() {
-  return (
-    <View style={styles.sliders}>
-      <View style={styles.sliderLine}>
-        <View style={[styles.sliderKnob, { left: 3 }]} />
-      </View>
-      <View style={styles.sliderLine}>
-        <View style={[styles.sliderKnob, { right: 3 }]} />
-      </View>
-    </View>
-  );
-}
-
-// The round Settings button.
+// The round Create button.
 const FAB = 52;
 
 
@@ -198,20 +194,7 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
   },
-  sliders: { width: 20, gap: 7 },
-  sliderLine: {
-    height: 2,
-    borderRadius: 1,
-    backgroundColor: theme.inverseInk,
-    justifyContent: 'center',
-  },
-  sliderKnob: {
-    position: 'absolute',
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-    backgroundColor: theme.inverseInk,
-  },
+  plus: { fontSize: 30, lineHeight: 32, fontWeight: '300', color: theme.inverseInk },
   wrap: { flex: 1, backgroundColor: theme.bg },
   search: {
     position: 'absolute',
