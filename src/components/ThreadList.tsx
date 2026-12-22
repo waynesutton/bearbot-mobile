@@ -5,22 +5,16 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import type { ThreadRow } from '../lib/api';
 import { EASE_IN_OUT_FN } from '../lib/motion';
+import { sortThreads } from '../lib/project-threads';
 import { theme, space } from '../lib/theme';
 import { ThreadItem, THREAD_GUTTER } from './ThreadItem';
 import { SwipeRow } from './SwipeRow';
 
 const rowMove = LinearTransition.duration(220).easing(EASE_IN_OUT_FN);
 
-export function sortThreads(threads: ThreadRow[]): ThreadRow[] {
-  return [...threads].sort((a, b) => {
-    if (a.needsYou !== b.needsYou) return a.needsYou ? -1 : 1;
-    return b.lastActivityMs - a.lastActivityMs;
-  });
-}
-
 // bottomSpace leaves room under the last row for a button that floats over the list,
 // and topSpace above the first for a top bar the list scrolls under.
-// swipeToken turns on swipe left to archive and swipe right to hibernate.
+// swipeToken turns on swipe left to archive (or restore) and swipe right to hibernate.
 export function ThreadList({ threads, empty, header, bottomSpace = 0, topSpace = 0, swipeToken }: { threads: ThreadRow[] | undefined; empty: string; header?: ReactElement; bottomSpace?: number; topSpace?: number; swipeToken?: string }) {
   if (threads === undefined) return <Text style={styles.empty}>Loading threads</Text>;
   const sorted = sortThreads(threads);

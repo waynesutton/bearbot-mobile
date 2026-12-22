@@ -7,9 +7,13 @@ import { EASE_OUT, PRESS_MS } from '../lib/motion';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-type Props = Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle> };
+// How far it dips, how fast, and on which curve.
+type Dip = { scale: number; ms: number; ease: typeof EASE_OUT };
+const DIP: Dip = { scale: 0.97, ms: PRESS_MS, ease: EASE_OUT };
 
-export function PressableScale({ style, onPressIn, onPressOut, pressRetentionOffset, ...rest }: Props) {
+type Props = Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle>; dip?: Dip };
+
+export function PressableScale({ style, dip = DIP, onPressIn, onPressOut, pressRetentionOffset, ...rest }: Props) {
   const reduced = useReducedMotion();
   const [pressed, setPressed] = useState(false);
 
@@ -30,7 +34,7 @@ export function PressableScale({ style, onPressIn, onPressOut, pressRetentionOff
         style,
         reduced
           ? { opacity: pressed ? 0.6 : 1, transitionProperty: 'opacity', transitionDuration: PRESS_MS, transitionTimingFunction: EASE_OUT }
-          : { transform: [{ scale: pressed ? 0.97 : 1 }], transitionProperty: 'transform', transitionDuration: PRESS_MS, transitionTimingFunction: EASE_OUT },
+          : { transform: [{ scale: pressed ? dip.scale : 1 }], transitionProperty: 'transform', transitionDuration: dip.ms, transitionTimingFunction: dip.ease },
       ]}
     />
   );

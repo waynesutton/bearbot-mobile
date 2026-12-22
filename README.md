@@ -9,6 +9,7 @@ Your own iPhone app for Threadbear. It pairs with your Mac's Threadbear backend 
 - New thread from the phone: tap the compose button in the inbox, pick the Mac (or a cloud machine), say what to do, and add photos if you like.
 - If the selected Mac is offline, tap **Queue thread**. Once you see **Thread saved**, you can close Bearbot. Check Inbox or Projects for its status. Threadbear keeps the request for up to 14 days and starts it on that Mac when it reconnects. Your phone needs a connection to save the request.
 - Layout in Settings: Classic (one list) or Bot view (a grid of projects that each open their own threads, plus No project for the rest).
+- Header icons in Settings: pick up to 7 icons for the top of home and set their order. Anything left out stays in the menu, and Reset to default brings back the original six.
 - Thread view with live messages, Send, and Stop while the agent runs.
 - Photos in messages: tap + in the composer to pick up to 6 from your library or take one with the camera. Each uploads as soon as you pick it.
 - Light motion and haptics: buttons respond to a press, photos and inbox rows move into place, and a tap of feedback when a thread starts or something fails. Reduce Motion is respected.
@@ -16,7 +17,8 @@ Your own iPhone app for Threadbear. It pairs with your Mac's Threadbear backend 
 - Settings with the server, backend API version, and sign out.
 - Tasks as a list or a board: add, edit, move between columns, and tick off.
 - Project details (goals, state, notes) from a project's three dots, or by holding its bot.
-- Swipe a thread in a project: left to archive, right to hibernate.
+- Turn on **Show all threads** in a project to list every thread, including running, hibernating and archived ones. Bearbot remembers the choice for each project.
+- Swipe a thread in a project: left to archive, right to hibernate. Swipe an archived thread left to restore it.
 - Tap the model pill in a new or open thread to see your starred models for that pool. Tap **All models** to search or filter by provider. If you have no favorites in the pool, the full list opens automatically.
 - Tap a star to save a favorite. Change effort or login before tapping a model, since choosing a model closes the picker.
 - Open a thread's link buttons.
@@ -24,7 +26,11 @@ Your own iPhone app for Threadbear. It pairs with your Mac's Threadbear backend 
 - Search threads by title or anything said in them, and projects by name.
 - Answer an agent's questions with buttons, and read its replies formatted.
 
-Not in this version yet: projects, tasks, prints, schedules, approvals, push notifications, and file attachments (the Threadbear backend takes photos and videos from phones, not other files).
+## Read Prints and Markdown
+
+1. Open **More** in the inbox and choose **Prints and files**.
+2. Tap a published Print to open it in your browser, or tap **Open Markdown from Files** and choose a local or iCloud file up to 512 KB. Bearbot reads the file on your phone.
+3. In a reply, tap a published Print to open it directly. For a Mac-only Print or Markdown path, tapping drafts a request. Review the path and thread audience before sending. The agent’s response becomes part of the conversation, including any shared copy.
 
 ## Requirements
 

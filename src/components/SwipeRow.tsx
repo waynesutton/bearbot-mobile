@@ -1,4 +1,5 @@
-// A thread row you can swipe: left to archive, right to hibernate. The row
+// A thread row you can swipe: left to archive, right to hibernate. An archived
+// one only swipes left, to restore it. The row
 // follows the finger exactly, and on release it finishes on distance or on a
 // flick, or springs back. Built on React Native's own touch handling, so it
 // needs nothing the phone's build doesn't already have.
@@ -22,12 +23,18 @@ export function SwipeRow({ thread, token, children }: { thread: ThreadRow; token
   // Whether the finger is past the line, so the tick fires once each way.
   const past = useRef(false);
   const asleep = Boolean(thread.snoozedUntil || thread.snoozedUntilRestart);
+  const archived = Boolean(thread.archivedAt);
 
   // The handlers are made once, so they read what changes through a ref.
-  const live = useRef({ width, thread, asleep });
+  const live = useRef({ width, thread, asleep, archived });
   useEffect(() => {
-    live.current = { width, thread, asleep };
+    live.current = { width, thread, asleep, archived };
   });
+
+  // A list that shows archived threads keeps the row, so bring it back from off the edge.
+  useEffect(() => {
+    if (archived) Animated.spring(x, { toValue: 0, bounciness: 0, speed: 20, useNativeDriver: true }).start();
+  }, [archived, x]);
 
   function back(velocity = 0) {
     Animated.spring(x, { toValue: 0, velocity, bounciness: 0, speed: 20, useNativeDriver: true }).start();
@@ -43,6 +50,11 @@ export function SwipeRow({ thread, token, children }: { thread: ThreadRow; token
 
   function archive(velocity: number) {
     haptic.success();
+    if (live.current.archived) {
+      back(velocity);
+      change({ unarchive: true }, 'Could not restore the thread');
+      return;
+    }
     // Off the left edge, carrying the speed of the swipe. The list drops the row when the Mac has archived it.
     Animated.spring(x, { toValue: -live.current.width, velocity, bounciness: 0, speed: 18, useNativeDriver: true }).start();
     change({ archive: true }, 'Could not archive the thread');
@@ -79,8 +91,9 @@ export function SwipeRow({ thread, token, children }: { thread: ThreadRow; token
         x.stopAnimation();
       },
       onPanResponderMove: (_e, g) => {
-        x.setValue(g.dx);
-        const now = Math.abs(g.dx) > live.current.width * COMMIT;
+        const dx = live.current.archived ? Math.min(0, g.dx) : g.dx;
+        x.setValue(dx);
+        const now = Math.abs(dx) > live.current.width * COMMIT;
         if (now !== past.current) {
           past.current = now;
           haptic.select();
@@ -90,7 +103,7 @@ export function SwipeRow({ thread, token, children }: { thread: ThreadRow; token
         const far = Math.abs(g.dx) > live.current.width * COMMIT;
         // A flick counts only in the direction the row was already going.
         const flick = Math.abs(g.vx) > FLICK && Math.sign(g.vx) === Math.sign(g.dx);
-        if (!far && !flick) return back(g.vx);
+        if ((!far && !flick) || (live.current.archived && g.dx > 0)) return back(g.vx);
         if (g.dx < 0) archive(g.vx);
         else hibernate(g.vx);
       },
@@ -105,8 +118,8 @@ export function SwipeRow({ thread, token, children }: { thread: ThreadRow; token
   return (
     <View
       accessibilityActions={[
-        { name: 'archive', label: 'Archive' },
-        { name: 'hibernate', label: asleep ? 'Wake' : 'Hibernate' },
+        { name: 'archive', label: archived ? 'Restore' : 'Archive' },
+        ...(archived ? [] : [{ name: 'hibernate', label: asleep ? 'Wake' : 'Hibernate' }]),
       ]}
       onAccessibilityAction={(e) => (e.nativeEvent.actionName === 'archive' ? archive(0) : hibernate(0))}
     >
@@ -114,7 +127,7 @@ export function SwipeRow({ thread, token, children }: { thread: ThreadRow; token
         <Text style={styles.hibernateText}>{asleep ? 'Wake' : 'Hibernate'}</Text>
       </Animated.View>
       <Animated.View style={[styles.under, styles.archive, { opacity: rightShown }]}>
-        <Text style={styles.archiveText}>Archive</Text>
+        <Text style={styles.archiveText}>{archived ? 'Restore' : 'Archive'}</Text>
       </Animated.View>
       <Animated.View style={[styles.row, { transform: [{ translateX: x }] }]} {...pan.panHandlers}>
         {children}

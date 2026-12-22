@@ -1,9 +1,12 @@
-// A project's highlights: its goals, where it stands, its notes and folders.
-// Read only: phones can't change a project yet.
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
-import { useQuery } from 'convex/react';
-import { phoneProject } from '../lib/api';
+import { useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { useMutation, useQueries, useQuery } from 'convex/react';
+import { phoneProject, phoneUpdateProject, phoneCommand, phoneCreate, PROJECT_EDIT_API, type CommandState } from '../lib/api';
+import { fields, keys, projectEdit, editRequest, type Brief } from '../lib/project-edit';
+import { PressableScale } from '../components/PressableScale';
+import { EASE_OUT_FN } from '../lib/motion';
 import { usePairedSession } from '../lib/session';
 import { Markdown } from '../components/Markdown';
 import { shortFolder } from '../lib/thread-menu';
@@ -13,6 +16,75 @@ export default function ProjectInfoScreen() {
   const session = usePairedSession();
   const params = useLocalSearchParams<{ id: string; runnerId: string; title?: string }>();
   const project = useQuery(phoneProject, { token: session.token, runnerId: String(params.runnerId), id: String(params.id) });
+
+  const reduced = useReducedMotion();
+  const rename = useMutation(phoneUpdateProject);
+  const create = useMutation(phoneCreate);
+  const [editor, setEditor] = useState<{ base: Brief; draft: Brief }>();
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+  const [commandId, setCommandId] = useState<string>();
+  const token = session.token;
+  const watched = useMemo((): Parameters<typeof useQueries>[0] => commandId ? {
+    result: { query: phoneCommand, args: { token, commandId } },
+  } : {}, [commandId, token]);
+  const { result } = useQueries(watched) as { result?: CommandState | Error };
+  const current = { title: project?.title ?? '', goals: project?.goals ?? '', state: project?.state ?? '', notes: project?.notes ?? '' };
+  const edit = editor && project ? projectEdit(editor.base, editor.draft, current) : undefined;
+  const agent = edit?.needsAgent || session.apiVersion < PROJECT_EDIT_API;
+  const reveal = reduced ? undefined : FadeIn.duration(180).easing(EASE_OUT_FN);
+
+  async function save() {
+    if (!project || !edit?.valid || sending) return;
+    setSending(true);
+    setError('');
+    const { id, runnerId } = project;
+    try {
+      const receipt = agent
+        ? await create({ token, runnerId, text: editRequest(id, edit.patch) })
+        : await rename({ token, runnerId, projectId: id, title: edit.patch.title });
+      setCommandId(receipt);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not send the change.');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (commandId && result && !(result instanceof Error)) {
+    if (result.state === 'failed') {
+      setError(result.note || 'The Mac could not apply the request.');
+      setCommandId(undefined);
+    } else if ((result.state === 'done' || result.threadId) && editor) {
+      setEditor(undefined);
+    }
+  }
+
+  if (editor && !commandId) {
+    return (
+      <ScrollView key="editor" automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={styles.wrap} contentContainerStyle={styles.content}>
+        <Stack.Screen options={{ title: 'Edit project', gestureEnabled: false, headerBackVisible: false, headerRight: () => null,
+          headerLeft: () => <PressableScale disabled={sending} hitSlop={8} onPress={() => setEditor(undefined)}><Text style={styles.link}>Cancel</Text></PressableScale> }} />
+        <Animated.View entering={reveal} style={styles.form}>
+          {keys.map(k => (
+            <View key={k} style={styles.group}>
+              <Text style={styles.label}>{fields[k]}</Text>
+              <TextInput accessibilityLabel={fields[k]} editable={!sending} value={editor.draft[k]}
+                multiline={k !== 'title'} maxLength={k === 'title' ? 80 : k === 'notes' ? 50000 : 2000}
+                style={[styles.input, k !== 'title' && styles.multiline]}
+                onChangeText={value => setEditor(prev => prev && ({ ...prev, draft: { ...prev.draft, [k]: value } }))} />
+            </View>
+          ))}
+          {edit?.conflict || !project ? <Text style={styles.error}>The project changed. Copy your edits, cancel and reopen it.</Text>
+            : agent ? <Text style={styles.muted}>This starts a thread on the project’s Mac. The agent receives only the fields you changed.</Text> : null}
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          <PressableScale accessibilityRole="button" disabled={!edit?.valid || sending} onPress={save} style={[styles.save, (!edit?.valid || sending) && styles.dim]}>
+            <Text style={styles.saveText}>{sending ? 'Sending…' : agent ? 'Ask agent to update' : 'Save name'}</Text>
+          </PressableScale>
+        </Animated.View>
+      </ScrollView>
+    );
+  }
 
   const sections = project
     ? [
@@ -24,8 +96,19 @@ export default function ProjectInfoScreen() {
 
   return (
     <ScrollView style={styles.wrap} contentContainerStyle={styles.content}>
-      <Stack.Screen options={{ title: 'Highlights' }} />
+      <Stack.Screen options={{ title: 'Project details', headerBackVisible: true, gestureEnabled: true,
+        headerLeft: undefined, headerRight: () => project && (!editor || result instanceof Error) ? (
+          <PressableScale accessibilityRole="button" hitSlop={8} onPress={() => {
+            setCommandId(undefined);
+            setError('');
+            setEditor({ base: current, draft: current });
+          }}><Text style={styles.link}>Edit</Text></PressableScale>
+        ) : null }} />
       <Text style={styles.title}>{project?.title ?? params.title ?? 'Project'}</Text>
+      {commandId && (result instanceof Error ? <Text style={styles.error}>Status unavailable. Check your inbox before retrying.</Text>
+        : result?.threadId ? <PressableScale accessibilityRole="button" onPress={() => router.push(`/thread/${encodeURIComponent(result.threadId!)}`)}>
+          <Text style={styles.link}>View update thread ›</Text>
+        </PressableScale> : <Text style={styles.muted}>{result?.state === 'done' ? 'Name saved' : 'Waiting for the Mac…'}</Text>)}
       {project === undefined ? <Text style={styles.muted}>Loading</Text> : null}
       {project === null ? <Text style={styles.muted}>This project is no longer on your Mac.</Text> : null}
       {sections.map((s) => (
@@ -49,12 +132,20 @@ export default function ProjectInfoScreen() {
         </View>
       ) : null}
       {project && !sections.length ? <Text style={styles.muted}>No goals, state or notes yet.</Text> : null}
-      {project ? <Text style={styles.muted}>Goals, state and notes are edited in Threadbear on your Mac.</Text> : null}
+
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  link: { fontSize: 16, fontWeight: '600', color: theme.ink },
+  form: { gap: space.md },
+  input: { backgroundColor: theme.surface, color: theme.ink, fontSize: 16, padding: 14, borderRadius: 16 },
+  multiline: { minHeight: 96, maxHeight: 240, textAlignVertical: 'top' },
+  save: { backgroundColor: theme.inverse, borderRadius: 99, padding: 14, alignItems: 'center' },
+  saveText: { color: theme.inverseInk, fontWeight: '600', fontSize: 16 },
+  dim: { opacity: 0.4 },
+  error: { color: theme.danger },
   wrap: { flex: 1, backgroundColor: theme.bg },
   content: { padding: space.md, gap: space.lg, paddingBottom: space.lg * 2 },
   title: { fontSize: 24, lineHeight: 30, fontWeight: '600', color: theme.ink, letterSpacing: -0.3 },

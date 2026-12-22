@@ -59,3 +59,39 @@ test('an unclosed fence runs to the end', () => {
 test('a preview is plain words', () => {
   assert.equal(plainPreview("let's go. **Big** idea\n## 10 ways\n- `one`\n```js\ncode\n```"), "let's go. Big idea 10 ways one");
 });
+
+test('Print cards read the id from the info string or body, including legacy pages', () => {
+  for (const source of ['```print pg_a1\n```', '```page\n pg_a1\n```', '~~~print\npg_a1\n~~~']) {
+    assert.deepEqual(parseMarkdown(source), [{ type: 'print', id: 'pg_a1' }]);
+  }
+  assert.equal(parseMarkdown('```print\npg_../bad\n```')[0].type, 'code');
+});
+
+test('Markdown paths are data and web links keep opening on the web', () => {
+  assert.deepEqual(parseInline('[Plan](file:///Users/me/a%20b.MD#intro)'), [{ text: 'Plan', file: '/Users/me/a b.MD' }]);
+  assert.deepEqual(parseInline('`docs/readme.markdown:8`'), [{ text: 'docs/readme.markdown:8', file: 'docs/readme.markdown', code: true }]);
+  assert.deepEqual(parseInline('[Plan](https://example.org/a.md)'), [{ text: 'Plan', href: 'https://example.org/a.md' }]);
+  for (const href of ['javascript:x.md', 'work:a.md', 'bad%ZZ.md', 'x%0a.md']) {
+    assert.deepEqual(parseInline('[x](' + href + ')'), [{ text: 'x' }]);
+  }
+});
+
+test('bare Markdown paths stay tappable before punctuation', () => {
+  assert.equal(parseInline('Open docs/Plan.MD.').find(span => span.file)?.file, 'docs/Plan.MD');
+  assert.equal(parseInline('README.md')[0].file, 'README.md');
+});
+
+test('a picture on its own line is a block, and one mid-sentence is a span', () => {
+  assert.deepEqual(parseMarkdown('Here:\n\n![The header](/tmp/shot one.png)\n\nDone'), [
+    { type: 'para', spans: [{ text: 'Here:' }] },
+    { type: 'image', alt: 'The header', src: '/tmp/shot one.png' },
+    { type: 'para', spans: [{ text: 'Done' }] },
+  ]);
+  assert.deepEqual(parseMarkdown('![x](</tmp/a b.png> "title")'), [{ type: 'image', alt: 'x', src: '/tmp/a b.png' }]);
+  assert.deepEqual(parseInline('see ![shot](/tmp/a.png) and [docs](https://x.dev)'), [
+    { text: 'see ' },
+    { text: 'shot', image: '/tmp/a.png' },
+    { text: ' and ' },
+    { text: 'docs', href: 'https://x.dev' },
+  ]);
+});

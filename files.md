@@ -11,7 +11,7 @@
 | `src/app/index.tsx` | Launch screen: paired goes to Inbox, unpaired goes to Pair. |
 | `src/app/pair.tsx` | Pairing: scan the Mac's QR code or paste its text. |
 | `src/app/inbox.tsx` | Inbox of threads, with needs-you threads first. In the bot view, shows the grid of projects instead. |
-| `src/app/project.tsx` | One project's threads, opened from the bot view. Also shows the threads in no project. |
+| `src/app/project.tsx` | One project's threads, opened from the bot view. Also shows the threads in no project. Has the Show all threads switch. |
 | `src/app/project-info.tsx` | A project's goals, state, notes and folders, read only. |
 | `src/app/thread/[id].tsx` | One thread: live messages, photos, Send, and Stop. |
 | `src/app/new-thread.tsx` | New thread: pick a Mac or a cloud machine, write the task, and open the thread when it starts. |
@@ -23,17 +23,23 @@
 | `src/app/task.tsx` | Add a task, or edit one's title, notes, column, due date and priority. |
 | `src/components/TaskRow.tsx` | One task, as a list row or a board card. |
 | `src/components/ThreadMenu.tsx` | The three dots menu on an open thread. |
+| `src/app/prints.tsx` | Published Prints and the local Markdown reader. |
 | `src/app/highlights.tsx` | A thread's highlights: task list, next steps, links and projects. |
 | `src/components/SearchResults.tsx` | The inbox search's results: threads (backend full text search) and projects by name. |
 | `src/components/ThreadTools.tsx` | The model pill, and the row it shares with link buttons above a thread's message box. |
 | `src/components/ModelSheet.tsx` | The model picker behind the pill, for new and open threads: pools, providers, stars, search, effort and login. |
 | `src/components/ProviderMark.tsx` | A provider's logo, from `assets/providers`. |
 | `src/components/ProjectMenu.tsx` | A project's menu: the dots on its screen, or a hold on its bot. |
-| `src/components/SwipeRow.tsx` | Swipe a thread row left to archive or right to hibernate. |
-| `src/lib/thread-menu.ts` | Hibernate times, share links and labels for the thread menu. Tested. |
+| `src/components/SwipeRow.tsx` | Swipe a thread row left to archive or restore, or right to hibernate. |
+| `src/lib/project-threads.ts` | Thread order, and what a project asks for when it shows all threads. Tested. |
+| `src/lib/thread-menu.ts` | Hibernate times, share links, Move to project picks and labels for the thread menu. Tested. |
 | `src/lib/models.ts` | Model and effort names, and the effort levels a model takes. Tested. |
 | `src/lib/model-picker.ts` | What the model picker shows and what each tap changes, ported from Threadbear's iPhone app. Tested. |
 | `src/components/AskCard.tsx` | The agent's open questions with answers to pick and send. |
+| `src/components/DoneCard.tsx` | The card under a finished turn: what's still open, follow-ups to send, and Archive and Hibernate pills. |
+| `src/components/DrawnCheck.tsx` | The check-in-circle and tick that draw themselves, made from plain views. |
+| `src/lib/done-card.ts` | When the Done card shows, and the words and times on it. Tested. |
+| `src/components/PrintCard.tsx` | Print cards and the draft action for Mac documents. |
 | `src/components/Markdown.tsx` | Formatted agent replies. |
 | `src/lib/tasks.ts` | Groups tasks into columns and labels due dates. Tested. |
 | `src/lib/use-tasks.ts` | Loads the tasks of the Mac with Tasks on, and the board's columns, live. |
@@ -60,7 +66,10 @@
 | `src/lib/pairing.test.ts` | Tests for the pairing parser. |
 | `src/lib/session.tsx` | Saved session in the Keychain, the Convex client, and sign in and out. |
 | `src/lib/theme.ts` | Colors, spacing, and small helpers such as "5m" time labels. |
-| `src/lib/ui-style.tsx` | The saved layout choice (Classic or Bot view), kept in the Keychain. |
+| `src/lib/ui-style.tsx` | The saved layout choice (Classic or Bot view) and header icons, kept in the Keychain. |
+| `src/app/header-icons.tsx` | Pick the home header's icons and their order, with a live preview. |
+| `src/components/HeaderIcon.tsx` | Each header icon's name and picture, shared by the header and its settings. |
+| `src/lib/header-icons.ts` | The default header and the rules for adding, removing and moving icons. Tested. |
 | `README.md` | Setup, run steps, and how the app talks to Threadbear. |
 | `changelog.md` | What changed in each version. |
 | `files.md` | This list. |

@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { ActionSheetIOS, Alert, Clipboard, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { router } from 'expo-router';
-import { useMutation } from 'convex/react';
-import { phoneShare, phoneUpdateThread, type ThreadChange, type ThreadRow } from '../lib/api';
-import { costLabel, hibernateChoices, shareLink, shortFolder } from '../lib/thread-menu';
+import { useMutation, useQuery } from 'convex/react';
+import { phoneCreate, phoneProjects, phoneShare, phoneUpdateThread, type ThreadChange, type ThreadRow } from '../lib/api';
+import { costLabel, hibernateChoices, moveChoices, moveIsNoop, moveRequest, shareLink, shortFolder } from '../lib/thread-menu';
 import { EASE_OUT, haptic } from '../lib/motion';
 import { theme, radius, space } from '../lib/theme';
 
@@ -35,6 +35,7 @@ export function ThreadMenu({
 }) {
   const update = useMutation(phoneUpdateThread);
   const share = useMutation(phoneShare);
+  const create = useMutation(phoneCreate);
   // True from asking the Mac for a link until the link shows on the thread.
   const [wantLink, setWantLink] = useState(false);
   const sharing = useRef(false);
@@ -57,6 +58,9 @@ export function ThreadMenu({
     }, OUT_MS + 30);
     return () => clearTimeout(gone);
   }, [open]);
+
+  // Asked for only while the menu is up, so a closed menu makes no extra call.
+  const projects = useQuery(phoneProjects, mounted ? { token } : 'skip');
 
   const threadId = thread.threadId;
   const starred = Boolean(thread.starredAt);
@@ -130,6 +134,27 @@ export function ThreadMenu({
     );
   }
 
+  function move() {
+    const inIds = (thread.projects ?? []).map((p) => p.id);
+    const picks = moveChoices(projects ?? [], thread.runnerId, inIds);
+    if (!picks.length) {
+      Alert.alert('No projects yet', 'Make a project on your Mac first, then move threads into it from here.');
+      return;
+    }
+    ActionSheetIOS.showActionSheetWithOptions(
+      { title: 'Move to project', message: 'Your Mac moves it in a moment.', options: [...picks.map((p) => p.label), 'Cancel'], cancelButtonIndex: picks.length },
+      (i) => {
+        const pick = picks[i];
+        if (!pick || moveIsNoop(pick, inIds)) return;
+        haptic.select();
+        create({ token, runnerId: thread.runnerId, text: moveRequest(threadId, pick) }).catch((e) => {
+          haptic.error();
+          onError(e instanceof Error ? e.message : 'Could not move the thread.');
+        });
+      },
+    );
+  }
+
   function askForLink() {
     setWantLink(true);
     share({ token, threadId, access: 'link' }).catch((e) => {
@@ -199,6 +224,7 @@ export function ThreadMenu({
           <View style={styles.rule} />
           <Row label="Highlights" onPress={() => act(() => router.push({ pathname: '/highlights', params: { threadId } }))} />
           <Row label="Rename…" onPress={() => act(rename)} />
+          <Row label="Move to project…" onPress={() => act(move)} />
           <Row label={link ? 'Share…' : wantLink ? 'Making link…' : 'Share…'} onPress={() => act(shareThread)} />
           <Row label="Copy thread ID" onPress={() => act(copyId)} />
           {facts.length ? <View style={styles.rule} /> : null}

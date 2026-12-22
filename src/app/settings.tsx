@@ -62,6 +62,13 @@ export default function SettingsScreen() {
         selected={style === 'bot'}
         onPress={() => setStyle('bot')}
       />
+      <Pressable accessibilityRole="link" style={({ pressed }) => [styles.link, pressed && styles.linkPressed]} onPress={() => router.push('/header-icons')}>
+        <View style={styles.choiceText}>
+          <Text style={styles.choiceTitle}>Header icons</Text>
+          <Text style={styles.choiceDetail}>Choose the icons at the top of home and their order.</Text>
+        </View>
+        <Text style={styles.chevron}>›</Text>
+      </Pressable>
 
       <Pressable accessibilityRole="button" style={styles.signOut} onPress={confirmSignOut}>
         <Text style={styles.signOutText}>Sign out</Text>

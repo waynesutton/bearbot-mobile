@@ -1,12 +1,12 @@
 import { ThreadMentions } from '../../components/ThreadMentions';
 // One thread: the newest messages, a composer with photos, and Stop while the agent runs.
-import { useEffect, useRef, useState } from 'react';
-import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PressableScale } from '../../components/PressableScale';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery } from 'convex/react';
-import { phoneAccounts, phoneInterrupt, phoneMarkSeen, phoneRunners, phoneSend, phoneThread, phoneUpdateThread, type ThreadMessage } from '../../lib/api';
+import { phoneAccounts, phoneImages, phoneInterrupt, phoneMarkSeen, phoneRunners, phoneSend, phoneThread, phoneUpdateThread, type PhoneImage, type ThreadChange, type ThreadMessage } from '../../lib/api';
 import { usePairedSession } from '../../lib/session';
 import { usePhotos } from '../../lib/use-photos';
 import { withPictureMarkers } from '../../lib/uploads';
@@ -16,11 +16,15 @@ import { AddPhotosButton } from '../../components/AddPhotosButton';
 import { KeyboardView } from '../../components/KeyboardView';
 import { WorkingPill } from '../../components/WorkingPill';
 import { AskCard } from '../../components/AskCard';
+import { DoneCard } from '../../components/DoneCard';
 import { ThreadMenu } from '../../components/ThreadMenu';
 import { ThreadTools } from '../../components/ThreadTools';
 import { ModelSheet } from '../../components/ModelSheet';
 import { applyChange, pillLabel, threadContext, type PickerChange, type PickerContext } from '../../lib/model-picker';
+import { DraftRead } from '../../components/PrintCard';
 import { Markdown } from '../../components/Markdown';
+import { Picture, ReplyPictures, SentPictures } from '../../components/Pictures';
+import { isDone } from '../../lib/done-card';
 import type { AskAnswer } from '../../lib/asks';
 import { Icon } from '../../components/Icon';
 import { theme, radius, space } from '../../lib/theme';
@@ -32,6 +36,14 @@ export default function ThreadScreen() {
   const threadId = String(id);
 
   const data = useQuery(phoneThread, { token: session.token, threadId });
+  // The pictures for the messages shown, from the backend's file storage, by message.
+  const firstSeq = data?.messages[0]?.seq;
+  const images = useQuery(phoneImages, firstSeq === undefined ? 'skip' : { token: session.token, threadId, from: firstSeq });
+  const pictures = useMemo(() => {
+    const bySeq = new Map<number, PhoneImage[]>();
+    for (const p of images ?? []) bySeq.set(p.seq, [...(bySeq.get(p.seq) ?? []), p]);
+    return bySeq;
+  }, [images]);
   const markSeen = useMutation(phoneMarkSeen);
   const send = useMutation(phoneSend);
   const interrupt = useMutation(phoneInterrupt);
@@ -54,6 +66,8 @@ export default function ThreadScreen() {
   const [menuOpen, setMenuOpen] = useState(false);
   // The card of questions answered from this screen (its asksSeq, or -1 for one without).
   const [answeredCard, setAnsweredCard] = useState<number | null>(null);
+  // The newest message when something was last sent from here: its Done card is over.
+  const [sentAfter, setSentAfter] = useState<number | null>(null);
 
   // Mark the thread read once per visit, when it has unread activity.
   useEffect(() => {
@@ -76,6 +90,7 @@ export default function ThreadScreen() {
       await send({ token: session.token, threadId, text, ...(images.length ? { images } : {}) });
       setDraft('');
       photos.clear();
+      setSentAfter(lastSeq);
     } catch (e) {
       haptic.error();
       setError(e instanceof Error ? e.message : 'Could not send. Try again.');
@@ -106,12 +121,39 @@ export default function ThreadScreen() {
       setDraft('');
       // Hide this card now: the Mac takes a moment to take it down.
       setAnsweredCard(card ?? -1);
+      setSentAfter(lastSeq);
     } catch (e) {
       haptic.error();
       setError(e instanceof Error ? e.message : 'Could not send. Try again.');
     } finally {
       setSending(false);
     }
+  }
+
+  // Follow-ups ticked on the Done card. Anything typed stays in the box.
+  async function onFollowUp(text: string): Promise<boolean> {
+    if (sending) return false;
+    setSending(true);
+    setError(null);
+    try {
+      await send({ token: session.token, threadId, text });
+      haptic.success();
+      return true;
+    } catch (e) {
+      haptic.error();
+      setError(e instanceof Error ? e.message : 'Could not send. Try again.');
+      return false;
+    } finally {
+      setSending(false);
+    }
+  }
+
+  // Archive and hibernate from the Done card. An alert, since this screen may be gone by the time it fails.
+  function onDoneChange(change: ThreadChange, failed: string) {
+    update({ token: session.token, threadId, change }).catch((e) => {
+      haptic.error();
+      Alert.alert(failed, e instanceof Error ? e.message : undefined);
+    });
   }
 
   // What the Mac says the thread is set to, then that with any pick made here on top.
@@ -137,6 +179,8 @@ export default function ThreadScreen() {
   const showAsks = Boolean(asks?.some((a) => !a.ticked) && !running && answeredCard !== (card ?? -1));
   // The newest message first, for an inverted list that opens at the bottom.
   const newestFirst: ThreadMessage[] = data ? [...data.messages].sort((a, b) => b.seq - a.seq) : [];
+  const lastSeq = newestFirst[0]?.seq ?? -1;
+  const showDone = Boolean(data && isDone(data.thread, newestFirst[0]) && sentAfter !== lastSeq);
 
   return (
     <KeyboardView style={styles.wrap}>
@@ -190,22 +234,43 @@ export default function ThreadScreen() {
       {data === undefined ? (
         <Text style={styles.empty}>Loading thread</Text>
       ) : (
-        <FlatList
-          inverted
-          data={newestFirst}
-          keyExtractor={(m) => String(m.seq)}
-          // Upside down, so this bottom padding is the room under the floating top bar.
-          contentContainerStyle={[styles.list, { paddingBottom: insets.top + space.xs + BAR + space.md }]}
-          renderItem={({ item }) => <Bubble message={item} />}
-          // The list is upside down, so its header sits under the newest message.
-          ListHeaderComponent={
-            showAsks && asks ? (
-              <AskCard key={card ?? 'card'} asks={asks} extra={draft} sending={sending} onSend={(text, answers) => onAnswer(text, answers, card)} />
-            ) : undefined
+        <DraftRead.Provider value={(request) => {
+          if (draft.trim()) {
+            setError('Save or send your current draft before requesting a document.');
+            return;
           }
-          keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={<Text style={styles.empty}>No messages yet.</Text>}
-        />
+          setError(null);
+          setDraft(request);
+        }}>
+          <FlatList
+            inverted
+            data={newestFirst}
+            keyExtractor={(m) => String(m.seq)}
+            // Upside down, so this bottom padding is the room under the floating top bar.
+            contentContainerStyle={[styles.list, { paddingBottom: insets.top + space.xs + BAR + space.md }]}
+            renderItem={({ item }) => <Bubble message={item} pictures={pictures.get(item.seq) ?? NONE} />}
+            // The list is upside down, so its header sits under the newest message.
+            ListHeaderComponent={
+              showAsks && asks ? (
+                <AskCard key={card ?? 'card'} asks={asks} extra={draft} sending={sending} onSend={(text, answers) => onAnswer(text, answers, card)} />
+              ) : showDone ? (
+                <DoneCard
+                  key={`done-${lastSeq}`}
+                  thread={data.thread}
+                  sending={sending}
+                  onSend={onFollowUp}
+                  onSent={() => setSentAfter(lastSeq)}
+                  onArchive={() => onDoneChange({ archive: true }, 'Could not archive the thread')}
+                  onUnarchive={() => onDoneChange({ unarchive: true }, 'Could not move the thread back')}
+                  onHibernate={(until) => onDoneChange({ snooze: { until } }, 'Could not hibernate the thread')}
+                  onLeft={() => router.back()}
+                />
+              ) : undefined
+            }
+            keyboardShouldPersistTaps="handled"
+            ListEmptyComponent={<Text style={styles.empty}>No messages yet.</Text>}
+          />
+        </DraftRead.Provider>
       )}
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -218,7 +283,7 @@ export default function ThreadScreen() {
       <PhotoTray photos={photos.photos} onRemove={photos.remove} />
 
       {/* One capsule holds the photo button, the message and the round buttons. */}
-      <ThreadMentions caret={caret} token={session.token} value={draft} onChange={setDraft} current={id} />
+      <ThreadMentions caret={caret} token={session.token} value={draft} onChange={setDraft} current={id} style={styles.mentions} />
         <View style={styles.composer}>
         <AddPhotosButton onLibrary={photos.library} onCamera={photos.camera} onScan={photos.scan} onFiles={photos.files} disabled={sending || photos.full} />
         <TextInput
@@ -254,20 +319,30 @@ export default function ThreadScreen() {
 
 // One message. Yours sit on the right in black, the agent's on the left in grey.
 // The corner nearest the sender is tighter, so each bubble points at who said it.
-function Bubble({ message }: { message: ThreadMessage }) {
+function Bubble({ message, pictures }: { message: ThreadMessage; pictures: PhoneImage[] }) {
   const mine = message.role === 'user';
+  // What the agent pinned this turn goes under its reply.
+  const pinned = pictures.filter((p) => p.pinned);
   return (
     <View style={[styles.bubbleRow, mine ? styles.rowEnd : styles.rowStart]}>
       <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]}>
         {/* Your own words show as you typed them. The agent's replies are formatted. */}
+        {mine ? <SentPictures pictures={pictures.filter((p) => p.src?.startsWith('picture:'))} /> : null}
         {mine ? <Text style={[styles.bubbleText, styles.bubbleTextMine]}>{message.text.split(/(\[[^\]\n]+\]\(thread:[\w-]+\))/g).map((part, i) => {
           const link = /^\[([^\]]+)\]\(thread:([\w-]+)\)$/.exec(part);
           return link ? <Text key={i} accessibilityRole="link" style={{ textDecorationLine: 'underline' }} onPress={() => router.push({ pathname: '/thread/[id]', params: { id: link[2] } })}>#{link[1]}</Text> : part;
-        })}</Text> : <Markdown text={message.text} />}
+        })}</Text> : (
+          <ReplyPictures.Provider value={(src) => pictures.find((p) => p.src === src)}>
+            <Markdown text={message.text} />
+          </ReplyPictures.Provider>
+        )}
+        {pinned.length ? <View style={styles.pinned}>{pinned.map((p, i) => <Picture key={i} picture={p} />)}</View> : null}
       </View>
     </View>
   );
 }
+
+const NONE: PhoneImage[] = [];
 
 // The round buttons in the composer, and the tight corner on a bubble.
 const ROUND = 40;
@@ -305,9 +380,12 @@ const styles = StyleSheet.create({
   bubble: { maxWidth: '88%', borderRadius: radius.lg, paddingHorizontal: space.md, paddingVertical: space.sm },
   bubbleMine: { backgroundColor: theme.inverse, borderBottomRightRadius: TAIL },
   bubbleTheirs: { backgroundColor: theme.surface, borderBottomLeftRadius: TAIL },
+  pinned: { gap: space.sm, marginTop: space.sm },
   bubbleText: { fontSize: 15, lineHeight: 21, color: theme.ink },
   bubbleTextMine: { color: theme.inverseInk },
   error: { color: theme.danger, paddingHorizontal: space.md, paddingBottom: space.xs, fontSize: 14 },
+  // Lines the first chip up with the composer and leaves a clear gap above it.
+  mentions: { paddingHorizontal: space.sm, paddingTop: space.xs, paddingBottom: space.sm },
   composer: {
     flexDirection: 'row',
     alignItems: 'flex-end',

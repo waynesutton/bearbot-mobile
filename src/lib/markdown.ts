@@ -2,7 +2,8 @@
 // bold, italic and links. Kept free of React so node can test it. Anything it
 // doesn't know (tables, HTML) stays as plain text.
 
-export type Span = { text: string; bold?: boolean; italic?: boolean; code?: boolean; href?: string };
+// image: the address of a picture written mid-sentence; text is its caption.
+export type Span = { text: string; bold?: boolean; italic?: boolean; code?: boolean; href?: string; file?: string; image?: string };
 
 export type Block =
   | { type: 'heading'; level: 1 | 2 | 3; spans: Span[] }
@@ -11,25 +12,62 @@ export type Block =
   | { type: 'item'; marker: string; depth: number; spans: Span[] }
   | { type: 'quote'; spans: Span[] }
   | { type: 'code'; lang: string; text: string }
+  | { type: 'print'; id: string }
+  // A picture on a line of its own. src is as the agent wrote it.
+  | { type: 'image'; alt: string; src: string }
   | { type: 'rule' };
 
-const INLINE = /(`[^`\n]+`)|(\*\*[^*\n]+?\*\*)|(\[[^\]\n]+\]\([^)\n]+\))|(\*[^*\s][^*\n]*?\*)|(\bhttps?:\/\/[^\s<>)\]]+)/g;
+export function markdownPath(value: string): string | undefined {
+  if (/^(?!file:\/\/\/)[a-z][\w+.-]*:|^\/\//i.test(value)) return;
+  try {
+    const path = decodeURIComponent(value.replace(/^file:\/\//i, '').split(/[?#]/)[0]);
+    if (path.length <= 1024 && !/[\x00-\x1f]/.test(path) && /\.(md|markdown)(?::\d+(?::\d+)?)?$/i.test(path)) {
+      return path.replace(/:\d+(?::\d+)?$/, '');
+    }
+  } catch { return; }
+}
 
+const INLINE = /(`[^`\n]+`)|(\*\*[^*\n]+?\*\*)|(\[[^\]\n]+\]\([^)\n]+\))|(\*[^*\s][^*\n]*?\*)|(\bhttps?:\/\/[^\s<>)\]]+)|(?:^|\s)((?:[~./\w-]+)\.(?:md|markdown))(?=$|[\s,;!?)。]|\.(?:\s|$))/gi;
+
+// ![caption](address), ![caption](<address with spaces>), with or without a "title".
+const IMAGE = /!\[([^\]\n]*)\]\((?:<([^>\n]+)>|([^)\n]+?))(?:\s+"[^"\n]*")?\)/g;
+
+// Pictures first, so the link rule below doesn't leave a stray "!" behind.
 export function parseInline(text: string): Span[] {
+  const out: Span[] = [];
+  let last = 0;
+  for (const m of text.matchAll(IMAGE)) {
+    const at = m.index ?? 0;
+    if (at > last) out.push(...parseText(text.slice(last, at)));
+    out.push({ text: m[1] || 'Picture', image: (m[2] ?? m[3]).trim() });
+    last = at + m[0].length;
+  }
+  if (last < text.length) out.push(...parseText(text.slice(last)));
+  return out;
+}
+
+function parseText(text: string): Span[] {
   const out: Span[] = [];
   let last = 0;
   for (const m of text.matchAll(INLINE)) {
     const at = m.index ?? 0;
     if (at > last) out.push({ text: text.slice(last, at) });
     const s = m[0];
-    if (m[1]) out.push({ text: s.slice(1, -1), code: true });
-    else if (m[2]) out.push({ text: s.slice(2, -2), bold: true });
+    if (m[1]) {
+      const label = s.slice(1, -1);
+      const file = markdownPath(label);
+      out.push({ text: label, code: true, ...(file ? { file } : {}) });
+    } else if (m[2]) out.push({ text: s.slice(2, -2), bold: true });
     else if (m[3]) {
       const close = s.indexOf('](');
       const href = s.slice(close + 2, -1);
-      // Only web links open on a phone. Others (files, threads) show as their words.
-      out.push(/^https?:\/\//i.test(href) ? { text: s.slice(1, close), href } : { text: s.slice(1, close) });
+      const file = markdownPath(href);
+      out.push(file ? { text: s.slice(1, close), file } : /^https?:\/\//i.test(href) ? { text: s.slice(1, close), href } : { text: s.slice(1, close) });
     } else if (m[4]) out.push({ text: s.slice(1, -1), italic: true });
+    else if (m[6]) {
+      if (s !== m[6]) out.push({ text: s[0] });
+      out.push({ text: m[6], file: markdownPath(m[6]) });
+    }
     else out.push({ text: s, href: s });
     last = at + s.length;
   }
@@ -49,17 +87,29 @@ export function parseMarkdown(source: string): Block[] {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
 
-    const fence = /^\s*```\s*([\w-]*)/.exec(line);
+    const fence = /^\s*(`{3,}|~{3,})\s*([\w-]*)\s*(\S*)/.exec(line);
     if (fence) {
       flush();
       const body: string[] = [];
       // An unclosed fence (a reply still streaming) runs to the end.
-      for (i++; i < lines.length && !/^\s*```\s*$/.test(lines[i]); i++) body.push(lines[i]);
-      blocks.push({ type: 'code', lang: fence[1].toLowerCase(), text: body.join('\n') });
+      const end = new RegExp('^\\s*' + fence[1][0] + '{' + fence[1].length + ',}\\s*$');
+      for (i++; i < lines.length && !end.test(lines[i]); i++) body.push(lines[i]);
+      const lang = fence[2].toLowerCase();
+      const text = body.join('\n');
+      const id = fence[3] || text.trim().split(/\s+/)[0];
+      if ((lang === 'print' || lang === 'page') && /^pg_[a-z0-9_]{1,77}$/.test(id)) {
+        blocks.push({ type: 'print', id });
+      } else blocks.push({ type: 'code', lang, text });
       continue;
     }
     if (!line.trim()) {
       flush();
+      continue;
+    }
+    const picture = new RegExp('^\\s*' + IMAGE.source + '\\s*$').exec(line);
+    if (picture) {
+      flush();
+      blocks.push({ type: 'image', alt: picture[1], src: (picture[2] ?? picture[3]).trim() });
       continue;
     }
     const heading = /^(#{1,6})\s+(.*)$/.exec(line);

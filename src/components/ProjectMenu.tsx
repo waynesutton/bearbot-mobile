@@ -68,7 +68,7 @@ export function useProjectMenu(onArchived?: () => void) {
     const key = `project:${project.runnerId}:${project.id}`;
     const actions: { label: string; run: () => void }[] = [
       { label: stars.includes(key) ? 'Remove star' : 'Star project', run: () => toggleStar(key) },
-      { label: 'Highlights', run: () => router.push({ pathname: '/project-info', params: project }) },
+      { label: 'View and edit project', run: () => router.push({ pathname: '/project-info', params: project }) },
       ...(canEdit ? [{ label: 'Rename…', run: () => rename(project) }] : []),
       {
         label: 'Copy project name',

@@ -32,7 +32,11 @@ export type ThreadRow = {
   asked?: string;
   recap?: string;
   next?: string[];
-  looseEnds?: { kind: string; text: string }[];
+  // "one" when only one follow-up makes sense, with the agent's pick as an index.
+  nextPick?: 'one';
+  nextSuggested?: number;
+  // threadId is set for an open thread, and at for a booked check-in (kind "scheduled").
+  looseEnds?: { kind: string; text: string; threadId?: string; at?: string }[];
   completion?: { tasks: { id: string; title: string; status: 'completed' | 'pending' | 'blocked' }[] };
   // Link buttons the thread's folder gives it, such as its website.
   links?: { title: string; url: string }[];
@@ -50,6 +54,10 @@ export type ThreadRow = {
   // The agent's open questions under its last reply, and which card they are.
   asks?: Ask[];
   asksSeq?: number;
+  // What it's waiting on, if anything. The Done card only shows with none of these.
+  waitState?: string;
+  pendingApproval?: object;
+  waitingForNetwork?: { since: string };
   view: 'inbox' | 'hibernating' | 'den';
 };
 
@@ -194,6 +202,15 @@ export const phoneThread = makeFunctionReference<'query', { token: string; threa
   'phone:thread',
 );
 
+// A picture a thread put in front of you, held in the backend's file storage, so
+// it shows whichever Mac the thread runs on. `src` is the address as the agent
+// wrote it in Markdown, or picture:N for the Nth photo in one of your messages.
+// A pinned one has no src and goes under its reply.
+export type PhoneImage = { seq: number; src?: string; pinned?: boolean; url: string; width?: number; height?: number; mediaType?: string };
+
+// A thread's pictures from a message seq on, live (API 37).
+export const phoneImages = makeFunctionReference<'query', { token: string; threadId: string; from: number }, PhoneImage[]>('phone:images');
+
 export const phoneRunners = makeFunctionReference<'query', { token: string }, RunnerRow[]>('phone:runners');
 
 export const phoneProjects = makeFunctionReference<'query', { token: string }, ProjectRow[]>('phone:projects');
@@ -211,8 +228,9 @@ export const phoneUpdateProject = makeFunctionReference<
   string
 >('phone:updateProject');
 
-// A project's threads. A project belongs to one runner, so both ids are needed.
-export const phoneProjectThreads = makeFunctionReference<'query', { token: string; runnerId: string; projectId: string }, ThreadRow[]>(
+// A project's threads, archived ones too: the newest 50, or up to `limit`.
+// A project belongs to one runner, so both ids are needed.
+export const phoneProjectThreads = makeFunctionReference<'query', { token: string; runnerId: string; projectId: string; limit?: number }, ThreadRow[]>(
   'phone:projectThreads',
 );
 
@@ -239,6 +257,7 @@ export type ThreadChange =
   | { snooze: { until?: string; untilRestart?: boolean } }
   | { wake: true }
   | { archive: true }
+  | { unarchive: true }
   | { title: string }
   | { star: boolean }
   // The model picker: null puts the model or effort back to the default, or takes the thread out of its pool.
@@ -362,3 +381,6 @@ export const phoneSetTaskState = makeFunctionReference<
   { token: string; runnerId: string; taskId: string; rev: number; state: 'todo' | 'done' },
   { rev: number } | null
 >('phone:setTaskState');
+
+export type PublishedPrint = { id: string; slug: string; title: string; summary: string; version: number; kind: string };
+export const printsList = makeFunctionReference<'query', { token: string }, PublishedPrint[]>('prints:list');

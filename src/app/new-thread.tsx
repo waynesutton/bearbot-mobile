@@ -13,7 +13,8 @@ import { useStoredKeys } from '../lib/project-stars';
 import { usePairedSession } from '../lib/session';
 import { usePhotos } from '../lib/use-photos';
 import { withPictureMarkers } from '../lib/uploads';
-import { haptic } from '../lib/motion';
+import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
+import { haptic, EASE_OUT_FN } from '../lib/motion';
 import { AddPhotosButton } from '../components/AddPhotosButton';
 import { ModelPill } from '../components/ThreadTools';
 import { ModelSheet } from '../components/ModelSheet';
@@ -34,6 +35,7 @@ export default function NewThreadScreen() {
   const savePrefs = useMutation(phoneSetUserPrefs).withOptimisticUpdate((store, { token, patch }) => {
     store.setQuery(phoneUserPrefs, { token }, { ...store.getQuery(phoneUserPrefs, { token }), ...patch });
   });
+  const reduced = useReducedMotion();
   const [pickerOpen, setPickerOpen] = useState(false);
   // Picks belong to one Mac: another has its own pools and logins.
   const [draft, setDraft] = useState<{ runnerId: string; picks: Draft } | null>(null);
@@ -261,13 +263,12 @@ export default function NewThreadScreen() {
           </>
         ) : null}
 
-        {/* One card holds the task, its photos, and the buttons. */}
+        {newProject ? <>
+          <Stack.Screen options={{ title: 'New project' }} />
+          <Text style={styles.note}>A Threadbear agent will create the project on the selected Mac in a new thread.{params.star === '1' ? ' The project will appear in Stars.' : ''}</Text>
+        </> : <ThreadMentions caret={caret} token={session.token} value={text} onChange={setText} />}
         <View style={styles.card}>
-          {newProject ? <>
-            <Stack.Screen options={{ title: 'New project' }} />
-            <Text style={styles.note}>A Threadbear agent will create the project on the selected Mac in a new thread.{params.star === '1' ? ' The project will appear in Stars.' : ''}</Text>
-          </> : <ThreadMentions caret={caret} token={session.token} value={text} onChange={setText} />}
-        <TextInput
+          <TextInput
             onSelectionChange={event => setCaret(event.nativeEvent.selection.end)}
             style={styles.input}
             value={text}
@@ -284,24 +285,26 @@ export default function NewThreadScreen() {
               <PhotoTray photos={photos.photos} onRemove={photos.remove} />
             </View>
           ) : null}
-          {setup ? (
-            <View style={styles.model}>
-              <ModelPill
-                label={macPicks ? 'Default model' : pillLabel(setup)}
-                disabled={starting}
-                onOpen={() => {
-                  Keyboard.dismiss();
-                  setPickerOpen(true);
-                }}
-              />
-            </View>
-          ) : null}
-          <View style={styles.cardFooter}>
+        </View>
+        <View style={styles.cardFooter}>
+          <View style={styles.tools}>
             {!newProject && <AddPhotosButton onLibrary={photos.library} onCamera={photos.camera} onScan={photos.scan} onFiles={photos.files} disabled={starting || photos.full} />}
-            <PressableScale accessibilityRole="button" style={[styles.start, !canStart && styles.disabled]} onPress={onStart} disabled={!canStart}>
-              {starting ? <ActivityIndicator color={theme.inverseInk} /> : <Text style={styles.startText}>{newProject ? 'Ask agent to create' : runner && !runnerOnline ? 'Queue thread' : 'Start thread'}</Text>}
-            </PressableScale>
+            {setup ? (
+              <Animated.View entering={reduced ? undefined : FadeIn.duration(160).easing(EASE_OUT_FN)} style={styles.model}>
+                <ModelPill
+                  label={macPicks ? 'Default model' : pillLabel(setup)}
+                  disabled={starting}
+                  onOpen={() => {
+                    Keyboard.dismiss();
+                    setPickerOpen(true);
+                  }}
+                />
+              </Animated.View>
+            ) : null}
           </View>
+          <PressableScale accessibilityRole="button" style={[styles.start, !canStart && styles.disabled]} onPress={onStart} disabled={!canStart}>
+            {starting ? <ActivityIndicator color={theme.inverseInk} /> : <Text style={styles.startText}>{newProject ? 'Ask agent to create' : runner && !runnerOnline ? 'Queue thread' : 'Start thread'}</Text>}
+          </PressableScale>
         </View>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -354,12 +357,12 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   tray: { marginBottom: space.xs },
-  cardFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  // A row of its own: next to the buttons, the model's name was cut short.
-  model: { flexDirection: 'row', marginBottom: space.sm },
+  cardFooter: { gap: space.sm },
+  tools: { flexDirection: 'row', maxWidth: '100%', alignItems: 'center', gap: space.sm },
+  // Keep long model names readable on narrow phones.
+  model: { flexDirection: 'row', flexShrink: 1 },
   error: { color: theme.danger, fontSize: 14, marginLeft: space.xs },
-  // Stays on the right on builds with no photo button.
-  start: { marginLeft: 'auto', minWidth: 124, height: 40, backgroundColor: theme.inverse, borderRadius: radius.pill, paddingHorizontal: space.md, alignItems: 'center', justifyContent: 'center' },
+  start: { minHeight: 44, backgroundColor: theme.inverse, borderRadius: radius.pill, paddingHorizontal: space.md, alignItems: 'center', justifyContent: 'center' },
   startText: { color: theme.inverseInk, fontSize: 15, fontWeight: '600' },
   disabled: { opacity: 0.4 },
   waiting: { flex: 1, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center', padding: space.lg, gap: space.sm },

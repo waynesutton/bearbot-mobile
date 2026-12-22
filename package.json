@@ -36,7 +36,7 @@
     "start": "expo start",
     "ios": "expo run:ios --device",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/lib/home-groups.test.ts src/lib/pairing.test.ts src/lib/uploads.test.ts src/lib/runners.test.ts src/lib/asks.test.ts src/lib/markdown.test.ts src/lib/tasks.test.ts src/lib/thread-menu.test.ts src/lib/models.test.ts src/lib/model-picker.test.ts",
+    "test": "node --test src/lib/home-groups.test.ts src/lib/pairing.test.ts src/lib/uploads.test.ts src/lib/runners.test.ts src/lib/asks.test.ts src/lib/markdown.test.ts src/lib/tasks.test.ts src/lib/thread-menu.test.ts src/lib/models.test.ts src/lib/model-picker.test.ts src/lib/project-edit.test.ts src/lib/header-icons.test.ts src/lib/done-card.test.ts src/lib/project-threads.test.ts",
     "doctor": "expo-doctor",
     "update:phone": "npx -y eas-cli@latest update --channel production --environment production --platform ios",
     "lint": "expo lint"
