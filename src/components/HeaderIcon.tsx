@@ -15,7 +15,7 @@ export const HEADER_ICONS: Record<HeaderId, { label: string; symbol?: Symbol; gl
   stars: { label: 'Stars', symbol: 'star', glyph: '☆' },
   running: { label: 'Running', symbol: 'play' },
   tasks: { label: 'Tasks', symbol: 'checklist', glyph: '✓' },
-  menu: { label: 'Menu', symbol: 'line.3.horizontal', glyph: '≡' },
+  menu: { label: 'Menu', symbol: 'ellipsis', glyph: '⋯' },
   projects: { label: 'Projects', symbol: 'square.grid.2x2', glyph: '⊞' },
   hibernating: { label: 'Hibernating', symbol: 'moon', glyph: '☾' },
   archive: { label: 'Archive', symbol: 'archivebox' },

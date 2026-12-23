@@ -5,6 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SessionProvider, useSession } from '../lib/session';
 import { UiStyleProvider } from '../lib/ui-style';
 import { AppErrorBoundary } from '../components/AppErrorBoundary';
+import { MenuProvider } from '../components/GlassMenu';
 import { BearLoader, LAUNCH_BG } from '../components/BearLoader';
 import { theme } from '../lib/theme';
 
@@ -37,6 +38,7 @@ function AppStack({ onSignOut }: { onSignOut: () => Promise<void> }) {
   return (
     <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
     <AppErrorBoundary onSignOut={onSignOut}>
+      <MenuProvider>
       <Stack
         screenOptions={{
           headerTintColor: theme.ink,
@@ -62,8 +64,11 @@ function AppStack({ onSignOut }: { onSignOut: () => Promise<void> }) {
         <Stack.Screen name="new-thread" options={{ title: 'New thread' }} />
         <Stack.Screen name="prints" options={{ title: 'Prints and files' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+        <Stack.Screen name="color" options={{ title: 'App color' }} />
+        <Stack.Screen name="project-colors" options={{ title: 'Project colors' }} />
         <Stack.Screen name="header-icons" options={{ title: 'Header icons' }} />
       </Stack>
+      </MenuProvider>
     </AppErrorBoundary>
     </ThemeProvider>
   );

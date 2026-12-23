@@ -7,10 +7,12 @@ import { useSession } from '../lib/session';
 import { parsePairingText } from '../lib/pairing';
 import { haptic } from '../lib/motion';
 import { edge, theme, useEdge, radius, space } from '../lib/theme';
+import { useAccent } from '../lib/use-accent';
 
 const HOW_TO = 'On your Mac, open Threadbear Settings, go to Phone and browser, and show the pairing code.';
 
 export default function PairScreen() {
+  const accent = useAccent();
   const { ink } = useEdge();
   const { pair } = useSession();
   const [text, setText] = useState('');
@@ -71,8 +73,8 @@ export default function PairScreen() {
           />
         </View>
       ) : (
-        <Pressable accessibilityRole="button" style={styles.primary} onPress={startScan} disabled={busy}>
-          <Text style={styles.primaryText}>Scan the code</Text>
+        <Pressable accessibilityRole="button" style={[styles.primary, { backgroundColor: accent.fill }]} onPress={startScan} disabled={busy}>
+          <Text style={[styles.primaryText, { color: accent.ink }]}>Scan the code</Text>
         </Pressable>
       )}
 
@@ -106,8 +108,8 @@ const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: theme.bg, padding: space.lg, gap: space.sm },
   lead: { fontSize: 15, color: theme.muted, lineHeight: 21 },
   cameraBox: { height: 280, borderRadius: radius.md, overflow: 'hidden', backgroundColor: '#000000' },
-  primary: { backgroundColor: theme.inverse, borderRadius: radius.md, paddingVertical: 14, alignItems: 'center' },
-  primaryText: { color: theme.inverseInk, fontSize: 16, fontWeight: '600' },
+  primary: { borderRadius: radius.md, paddingVertical: 14, alignItems: 'center' },
+  primaryText: { fontSize: 16, fontWeight: '600' },
   or: { textAlign: 'center', color: theme.muted, marginVertical: space.xs },
   input: {
     borderWidth: 1,

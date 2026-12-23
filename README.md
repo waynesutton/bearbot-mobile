@@ -43,21 +43,22 @@ Zero third party UI kits or styling libraries. Every screen uses React Native `S
 | --- | --- | --- | --- |
 | Framework | `expo` | `~58.1.3` | Managed native config, Continuous Native Generation (`prebuild`), and native module resolution |
 | UI runtime | `react-native` + `react` | `0.88.2` / `19.3.0` | Native iOS views, Hermes JS runtime, and custom light plus One Dark Pro dark theme |
-| Navigation | `expo-router` | `~58.1.0` | File based native stack (15 routes inside `src/app/`) with `bearbot://` URL scheme |
+| Navigation | `expo-router` | `~58.1.0` | File based native stack (17 routes inside `src/app/`) with `bearbot://` URL scheme |
 | Live backend | `convex` | `^1.51.2` | `ConvexReactClient` live queries, optimistic updates, and 32 hand typed `phone:*` endpoints |
 | Icons and motion | `expo-symbols`, `expo-font`, `expo-haptics`, Reanimated 4 | `~58.0.5` / `~58.0.8` | Native SF Symbols with drawn fallbacks, spring transitions, haptics switch, and Reduce Motion support |
-| Camera and media | `expo-camera`, `expo-image-picker`, `expo-document-picker`, `react-native-document-scanner-plugin` | `58.0.x` / `^2.0.4` | QR pairing scan, photo library, camera capture, Files image picker, and page edge scanning |
-| Security | `expo-secure-store` | `~58.0.4` | iOS Keychain storage for session token, Classic or Bot layout, Appearance, Haptics, Header icons, project stars, and per project Show all threads switches |
+| Camera and media | `expo-camera`, `expo-image-picker`, `expo-document-picker`, `expo-clipboard`, `react-native-document-scanner-plugin` | `58.0.x` / `^2.0.4` | QR pairing scan, photo library, camera capture, Files image picker, pasting copied pictures, and page edge scanning |
+| Security | `expo-secure-store` | `~58.0.4` | iOS Keychain storage for session token, Classic or Bot layout, Appearance, app and project colors, Haptics, Header icons, project stars, and per project Show all threads switches |
 | OTA delivery | `expo-updates` (EAS Update) | `~58.0.23` | Wireless JS and UI updates on the `production` channel (`appVersion` runtime policy) |
-| Quality | `typescript`, `eslint-config-expo`, Node test runner | `~6.0.3` / Node 26 | Strict typecheck (`tsc --noEmit`), lint (`expo lint`), and 94 passing unit tests across 15 files |
+| Quality | `typescript`, `eslint-config-expo`, Node test runner | `~6.0.3` / Node 26 | Strict typecheck (`tsc --noEmit`), lint (`expo lint`), and 100 passing unit tests across 16 files |
 
-## What it does (v1.18.0)
+## What it does (v1.24.1)
 
 * **Pairing:** Scan your Mac's Threadbear QR code or paste the one use `TBPAIR1_` text. Validates HTTPS origin and code format locally before calling `tokens:claim`.
 * **Appearance and haptics:** Full dark mode using One Dark Pro colors (`System`, `Light`, or `Dark` in Settings → General), grouped Settings cards, and a **Haptics** toggle that silences all tactile feedback when off.
+* **App and project colors:** Pick a color for buttons and your messages in **Settings → General → App color**, from ten swatches or a hex code. Give any project its own color and it overrides the app color there. Reset one project, all projects, or the app color.
 * **Customizable home header:** Pick up to 7 icons for the top bar and reorder them in **Settings → General → Header icons** with a live preview. Any remaining views stay in the dynamic More menu.
 * **Projects and Show all threads:** Open any project from Bot view, edit Name, Goals, State, and Notes from Project details, or flip **Show all threads** (remembered per project) to load up to 1,000 running, hibernating, and archived threads. Swipe a thread left to archive (or **Restore** an archived thread), and right to hibernate or wake.
-* **Live threads, Done cards, and inline pictures:** Real time Markdown replies, `WorkingPill` progress, interactive `AskCard` answer buttons, animated `DoneCard` summaries with follow up checkboxes and Archive Undo, `#thread` mention chips, Move to project, and inline pictures or video links via `phone:images`.
+* **Live threads, Done cards, and inline pictures:** Real time Markdown replies with a copy icon on every draft and code box, `WorkingPill` progress, interactive `AskCard` answer buttons, animated `DoneCard` summaries with follow up checkboxes and Archive Undo, `#thread` mention chips, Move to project, and inline pictures or video links via `phone:images`.
 * **Starred first model picker:** Port of Threadbear's `ModelPicker.swift` opening on starred models for the active pool, with provider tabs, search, Dedicated Pool, Effort, and Login usage menus synced to the Mac.
 * **Offline thread queue:** Start a thread on an offline Mac and Bearbot queues it for up to 14 days on that specific Mac, showing Offline, Queued, or Starting on home until it runs.
 * **Prints and local Markdown:** Open **More → Prints and files** to browse published Prints grouped by runner, open any Print in the browser, request private Prints from a chosen runner in chat, or read local `.md` files (up to 512 KB) from iOS Files with Reader and Source views.

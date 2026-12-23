@@ -33,6 +33,7 @@ import {
 import { effortTitle } from '../lib/models';
 import { EASE_OUT, haptic } from '../lib/motion';
 import { edge, theme, themed, radius, space } from '../lib/theme';
+import { useAccent } from '../lib/use-accent';
 import { Icon } from './Icon';
 import { ProviderMark } from './ProviderMark';
 
@@ -67,6 +68,7 @@ export function ModelSheet(props: Props) {
 }
 
 function Sheet({ open, onClose, context, token, now, onPick }: Props) {
+  const accent = useAccent();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const reduced = useReducedMotion();
@@ -316,10 +318,10 @@ function Sheet({ open, onClose, context, token, now, onPick }: Props) {
                             key={id}
                             accessibilityRole="tab"
                             accessibilityState={{ selected }}
-                            style={[styles.tab, selected && styles.tabOn]}
+                            style={[styles.tab, selected && { backgroundColor: accent.fill }]}
                             onPress={() => openProvider(id)}
                           >
-                            <Text style={[styles.tabText, selected && styles.tabTextOn]}>{id === ALL_MODELS ? 'All' : providerTitle(id)}</Text>
+                            <Text style={[styles.tabText, selected && { color: accent.ink }]}>{id === ALL_MODELS ? 'All' : providerTitle(id)}</Text>
                           </Pressable>
                         );
                       })}
@@ -501,9 +503,7 @@ const styles = StyleSheet.create({
   tools: { flexDirection: 'row', gap: 8, marginHorizontal: space.md, marginVertical: 12 },
   stripRow: { gap: 8, paddingHorizontal: space.md, paddingBottom: 8 },
   tab: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: theme.surface },
-  tabOn: { backgroundColor: theme.inverse },
   tabText: { fontSize: 14, fontWeight: '600', color: theme.ink },
-  tabTextOn: { color: theme.inverseInk },
   search: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -35,7 +35,8 @@ test('move picks list the Mac\'s live projects and leave the others', () => {
     { id: 'p_x', title: 'Other Mac', runnerId: 'r2', archived: false },
   ];
   const picks = moveChoices(projects, 'r1', ['p_a']);
-  assert.deepEqual(picks.map((p) => p.label), ['✓ Abstract', 'Bearbot', 'No project']);
+  assert.deepEqual(picks.map((p) => p.label), ['Abstract', 'Bearbot', 'No project']);
+  assert.deepEqual(picks.map((p) => Boolean(p.current)), [true, false, false]);
   assert.equal(moveIsNoop(picks[0], ['p_a']), true);
   assert.equal(moveIsNoop(picks[1], ['p_a']), false);
   assert.deepEqual(JSON.parse(moveRequest('t1', picks[1]).split('\n')[1]), { threadId: 't1', join: 'p_b', leave: ['p_a'] });

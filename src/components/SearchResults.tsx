@@ -10,7 +10,9 @@ import { phoneProjects, phoneSearch, type ProjectRow, type ThreadRow } from '../
 import { haptic } from '../lib/motion';
 import { PressableScale } from './PressableScale';
 import { ThreadItem } from './ThreadItem';
+import { projectKey } from '../lib/accent';
 import { theme, radius, space } from '../lib/theme';
+import { useAccent } from '../lib/use-accent';
 
 // Wait for a pause in typing before asking the backend.
 const PAUSE_MS = 250;
@@ -22,6 +24,7 @@ type Item = { kind: 'heading'; key: string; title: string } | { kind: 'project';
 
 // topInset is the status bar's height: the tabs sit just under it.
 export function SearchResults({ token, text, topInset, bottomSpace }: { token: string; text: string; topInset: number; bottomSpace: number }) {
+  const accent = useAccent();
   const typed = text.trim();
   const [asked, setAsked] = useState('');
   const [tab, setTab] = useState<Tab>('All');
@@ -77,13 +80,13 @@ export function SearchResults({ token, text, topInset, bottomSpace }: { token: s
                 key={name}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
-                style={[styles.tab, on && styles.tabOn]}
+                style={[styles.tab, on && { backgroundColor: accent.fill }]}
                 onPress={() => {
                   if (!on) haptic.select();
                   setTab(name);
                 }}
               >
-                <Text style={[styles.tabText, on && styles.tabTextOn]}>{name}</Text>
+                <Text style={[styles.tabText, on && { color: accent.ink }]}>{name}</Text>
               </PressableScale>
             );
           })}
@@ -95,6 +98,7 @@ export function SearchResults({ token, text, topInset, bottomSpace }: { token: s
 
 // A project in the list: its round bot, its name, and what it is.
 function ProjectLine({ project }: { project: ProjectRow }) {
+  const accent = useAccent([projectKey(project.runnerId, project.id)]);
   const glyph = (project.title.trim().charAt(0) || '?').toUpperCase();
   return (
     <PressableScale
@@ -103,7 +107,7 @@ function ProjectLine({ project }: { project: ProjectRow }) {
       style={styles.project}
       onPress={() => router.push({ pathname: '/project', params: { id: project.id, title: project.title, runnerId: project.runnerId } })}
     >
-      <View style={styles.avatar}>{project.icon?.url ? <Image source={{ uri: project.icon.url }} style={styles.avatarImage} /> : <Text style={styles.avatarText}>{glyph}</Text>}</View>
+      <View style={[styles.avatar, { backgroundColor: accent.mine }]}>{project.icon?.url ? <Image source={{ uri: project.icon.url }} style={styles.avatarImage} /> : <Text style={[styles.avatarText, { color: accent.mineInk }]}>{glyph}</Text>}</View>
       <Text style={styles.projectTitle} numberOfLines={1}>
         {project.title}
       </Text>
@@ -123,16 +127,14 @@ const styles = StyleSheet.create({
   tabs: { position: 'absolute', top: 0, left: 0, right: 0, paddingBottom: space.sm, backgroundColor: theme.bg },
   tabsRow: { paddingHorizontal: space.md, gap: space.xs + 2 },
   tab: { height: TAB, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: theme.surface, justifyContent: 'center' },
-  tabOn: { backgroundColor: theme.inverse },
   tabText: { fontSize: 14, fontWeight: '600', color: theme.ink },
-  tabTextOn: { color: theme.inverseInk },
   emptyWrap: { flexGrow: 1, alignItems: 'center' },
   empty: { color: theme.muted, textAlign: 'center', paddingHorizontal: space.lg, paddingTop: space.lg, fontSize: 15, lineHeight: 21 },
   heading: { fontSize: 13, fontWeight: '600', color: theme.muted, paddingHorizontal: space.md, paddingTop: space.md, paddingBottom: space.xs },
   project: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.md, paddingVertical: 10 },
-  avatar: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2, backgroundColor: theme.mine, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  avatar: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarImage: { width: AVATAR, height: AVATAR },
-  avatarText: { color: theme.mineInk, fontSize: 18, fontWeight: '600' },
+  avatarText: { fontSize: 18, fontWeight: '600' },
   projectTitle: { flex: 1, fontSize: 17, color: theme.ink },
   projectKind: { fontSize: 13, color: theme.muted },
 });

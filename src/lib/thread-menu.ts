@@ -47,16 +47,16 @@ export function shortFolder(cwd: string | undefined): string | undefined {
   return parts.length <= 2 ? cwd : `…/${parts.slice(-2).join('/')}`;
 }
 
-export type MovePick = { label: string; join?: string; leave: string[] };
+export type MovePick = { label: string; join?: string; leave: string[]; current?: boolean };
 
-// The picks for Move to project: each live project on the thread's Mac, with a
-// tick on the ones it's in, then No project when it's in any. Moving takes the
+// The picks for Move to project: each live project on the thread's Mac, marking
+// the ones it's in as current, then No project when it's in any. Moving takes the
 // thread out of every other project.
 export function moveChoices(projects: { id: string; title: string; runnerId: string; archived: boolean }[], runnerId: string, inIds: string[]): MovePick[] {
   const picks: MovePick[] = projects
     .filter((p) => p.runnerId === runnerId && !p.archived)
     .sort((a, b) => a.title.localeCompare(b.title))
-    .map((p) => ({ label: inIds.includes(p.id) ? `✓ ${p.title}` : p.title, join: p.id, leave: inIds.filter((id) => id !== p.id) }));
+    .map((p) => ({ label: p.title, join: p.id, leave: inIds.filter((id) => id !== p.id), ...(inIds.includes(p.id) ? { current: true } : {}) }));
   if (inIds.length) picks.push({ label: 'No project', leave: inIds });
   return picks;
 }

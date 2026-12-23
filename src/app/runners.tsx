@@ -7,6 +7,7 @@ import { useQuery } from 'convex/react';
 import { phoneCloudChoices, phoneRunners, type CloudService, type RunnerRow } from '../lib/api';
 import { usePairedSession } from '../lib/session';
 import { edge, theme, radius, space, RUNNER_ONLINE_MS, timeAgo } from '../lib/theme';
+import { useAccent } from '../lib/use-accent';
 
 export default function RunnersScreen() {
   const session = usePairedSession();
@@ -78,6 +79,7 @@ function RunnerCard({ runner, now }: { runner: RunnerRow; now: number }) {
 }
 
 function CloudCard({ service, repoCount, onStart }: { service: CloudService; repoCount: number; onStart: () => void }) {
+  const accent = useAccent();
   return (
     <View style={styles.card}>
       <View style={styles.top}>
@@ -91,8 +93,8 @@ function CloudCard({ service, repoCount, onStart }: { service: CloudService; rep
         <Text style={styles.meta}>
           {repoCount} {repoCount === 1 ? 'repo' : 'repos'} ready
         </Text>
-        <PressableScale accessibilityRole="button" style={styles.startBtn} onPress={onStart}>
-          <Text style={styles.startBtnText}>New thread</Text>
+        <PressableScale accessibilityRole="button" style={[styles.startBtn, { backgroundColor: accent.fill }]} onPress={onStart}>
+          <Text style={[styles.startBtnText, { color: accent.ink }]}>New thread</Text>
         </PressableScale>
       </View>
     </View>
@@ -115,6 +117,6 @@ const styles = StyleSheet.create({
   name: { flex: 1, fontSize: 17, fontWeight: '600', color: theme.ink, letterSpacing: -0.2 },
   meta: { fontSize: 13, color: theme.muted },
   cloudFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.xs },
-  startBtn: { backgroundColor: theme.inverse, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 8 },
-  startBtnText: { color: theme.inverseInk, fontSize: 14, fontWeight: '600' },
+  startBtn: { borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: 8 },
+  startBtnText: { fontSize: 14, fontWeight: '600' },
 });

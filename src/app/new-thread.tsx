@@ -10,6 +10,7 @@ import { useMutation, useQueries, useQuery } from 'convex/react';
 import { type CommandState, phoneAccounts, phoneCloudChoices, phoneCommand, phoneCreate, phoneProject, phoneProjects, phoneRunners, phoneSetUserPrefs, phoneUserPrefs } from '../lib/api';
 import { isOnline, startTarget, startStatus } from '../lib/runners';
 import { useStoredKeys } from '../lib/project-stars';
+import { projectKey as accentKey } from '../lib/accent';
 import { usePairedSession } from '../lib/session';
 import { usePhotos } from '../lib/use-photos';
 import { withPictureMarkers } from '../lib/uploads';
@@ -20,7 +21,9 @@ import { ModelPill } from '../components/ThreadTools';
 import { ModelSheet } from '../components/ModelSheet';
 import { applyChange, applyToDraft, createArgs, newThreadContext, pillLabel, rememberPick, type Draft, type PickerChange } from '../lib/model-picker';
 import { PhotoTray } from '../components/PhotoTray';
+import { PasteBox } from '../components/PasteBox';
 import { edge, theme, useEdge, radius, space } from '../lib/theme';
+import { AccentScope, useAccent } from '../lib/use-accent';
 
 export default function NewThreadScreen() {
   const { ink } = useEdge();
@@ -56,6 +59,9 @@ export default function NewThreadScreen() {
   const [projectKey, setProjectKey] = useState<string | null>(params.projectId && params.runnerId ? `${params.runnerId}/${params.projectId}` : null);
   const projects = useQuery(phoneProjects, { token: session.token });
   const picked = projects?.find((p) => `${p.runnerId}/${p.id}` === projectKey && !p.archived);
+  // The screen takes the picked project's color.
+  const colorKeys = picked ? [accentKey(picked.runnerId, picked.id)] : [];
+  const accent = useAccent(colorKeys);
   // The list leaves a project's folders out, so ask for the picked one's.
   const pickedFull = useQuery(phoneProject, picked ? { token: session.token, runnerId: picked.runnerId, id: picked.id } : 'skip');
   // Another screen can fill in the message, for you to read before you start it.
@@ -175,6 +181,7 @@ export default function NewThreadScreen() {
   const runnerOnline = runner ? isOnline(runner, now) : false;
 
   return (
+    <AccentScope projects={colorKeys}>
     <View style={styles.wrap}>
       {/* iOS insets the scroll view by the keyboard's real overlap and keeps the focused field in view. */}
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="interactive">
@@ -189,7 +196,7 @@ export default function NewThreadScreen() {
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on }}
                 accessibilityLabel={`${r.name}, ${online ? 'online' : 'offline'}`}
-                style={[styles.tab, on && styles.tabOn]}
+                style={[styles.tab, on && { backgroundColor: accent.fill }]}
                 onPress={() => {
                   if (!on) haptic.select();
                   setPickedId(r.runnerId);
@@ -197,8 +204,8 @@ export default function NewThreadScreen() {
                   if (projectKey && picked?.runnerId !== r.runnerId) setProjectKey(null);
                 }}
               >
-                <View style={[styles.dot, online ? (on ? styles.dotOnPicked : styles.dotOn) : on ? styles.dotOffPicked : styles.dotOff]} />
-                <Text style={[styles.tabText, on && styles.tabTextOn]} numberOfLines={1}>
+                <View style={[styles.dot, online ? (on ? { backgroundColor: accent.ink } : styles.dotOn) : on ? styles.dotOffPicked : styles.dotOff]} />
+                <Text style={[styles.tabText, on && { color: accent.ink }]} numberOfLines={1}>
                   {r.name}
                 </Text>
               </PressableScale>
@@ -224,13 +231,13 @@ export default function NewThreadScreen() {
               <PressableScale
                 accessibilityRole="radio"
                 accessibilityState={{ checked: !picked }}
-                style={[styles.tab, !picked && styles.tabOn]}
+                style={[styles.tab, !picked && { backgroundColor: accent.fill }]}
                 onPress={() => {
                   if (picked) { haptic.select(); setPickedId(picked.runnerId); }
                   setProjectKey(null);
                 }}
               >
-                <Text style={[styles.tabText, !picked && styles.tabTextOn]}>Auto</Text>
+                <Text style={[styles.tabText, !picked && { color: accent.ink }]}>Auto</Text>
               </PressableScale>
               {open.map((p) => {
                 const key = `${p.runnerId}/${p.id}`;
@@ -240,13 +247,13 @@ export default function NewThreadScreen() {
                     key={key}
                     accessibilityRole="radio"
                     accessibilityState={{ checked: on }}
-                    style={[styles.tab, on && styles.tabOn]}
+                    style={[styles.tab, on && { backgroundColor: accent.fill }]}
                     onPress={() => {
                       if (!on) haptic.select();
                       setProjectKey(key);
                     }}
                   >
-                    <Text style={[styles.tabText, on && styles.tabTextOn]} numberOfLines={1}>
+                    <Text style={[styles.tabText, on && { color: accent.ink }]} numberOfLines={1}>
                       {p.title}
                     </Text>
                   </PressableScale>
@@ -270,6 +277,7 @@ export default function NewThreadScreen() {
           <Text style={styles.note}>A Threadbear agent will create the project on the selected Mac in a new thread.{params.star === '1' ? ' The project will appear in Stars.' : ''}</Text>
         </> : <ThreadMentions caret={caret} token={session.token} value={text} onChange={setText} />}
         <View style={styles.card}>
+          <PasteBox onImages={photos.pasted}>
           <TextInput
             onSelectionChange={event => setCaret(event.nativeEvent.selection.end)}
             style={styles.input}
@@ -282,6 +290,7 @@ export default function NewThreadScreen() {
             autoFocus
             editable={!starting}
           />
+          </PasteBox>
           {photos.photos.length ? (
             <View style={styles.tray}>
               <PhotoTray photos={photos.photos} onRemove={photos.remove} />
@@ -304,8 +313,8 @@ export default function NewThreadScreen() {
               </Animated.View>
             ) : null}
           </View>
-          <PressableScale accessibilityRole="button" style={[styles.start, !canStart && styles.disabled]} onPress={onStart} disabled={!canStart}>
-            {starting ? <ActivityIndicator color={theme.inverseInk} /> : <Text style={styles.startText}>{newProject ? 'Ask agent to create' : runner && !runnerOnline ? 'Queue thread' : 'Start thread'}</Text>}
+          <PressableScale accessibilityRole="button" style={[styles.start, { backgroundColor: accent.fill }, !canStart && styles.disabled]} onPress={onStart} disabled={!canStart}>
+            {starting ? <ActivityIndicator color={accent.ink} /> : <Text style={[styles.startText, { color: accent.ink }]}>{newProject ? 'Ask agent to create' : runner && !runnerOnline ? 'Queue thread' : 'Start thread'}</Text>}
           </PressableScale>
         </View>
 
@@ -314,6 +323,7 @@ export default function NewThreadScreen() {
       </ScrollView>
       {setup ? <ModelSheet open={pickerOpen} onClose={() => setPickerOpen(false)} context={setup} token={session.token} now={now} onPick={onPick} /> : null}
     </View>
+    </AccentScope>
   );
 }
 
@@ -336,14 +346,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.sm + 4,
     paddingVertical: 9,
   },
-  tabOn: { backgroundColor: theme.inverse },
   tabText: { flexShrink: 1, fontSize: 14, fontWeight: '600', color: theme.ink },
-  tabTextOn: { color: theme.inverseInk },
   tabChevron: { fontSize: 16, lineHeight: 18, color: theme.muted },
   // Online is a solid dot, offline a hollow ring, in the tab's own text color.
   dot: { width: 7, height: 7, borderRadius: 3.5 },
   dotOn: { backgroundColor: theme.running },
-  dotOnPicked: { backgroundColor: theme.inverseInk },
   dotOff: { borderWidth: 1.5, borderColor: edge.ring },
   dotOffPicked: { borderWidth: 1.5, borderColor: edge.ring },
   card: { marginTop: space.xs, backgroundColor: theme.surface, borderRadius: radius.lg + 4, padding: 6 },
@@ -364,8 +371,8 @@ const styles = StyleSheet.create({
   // Keep long model names readable on narrow phones.
   model: { flexDirection: 'row', flexShrink: 1 },
   error: { color: theme.danger, fontSize: 14, marginLeft: space.xs },
-  start: { minHeight: 44, backgroundColor: theme.inverse, borderRadius: radius.pill, paddingHorizontal: space.md, alignItems: 'center', justifyContent: 'center' },
-  startText: { color: theme.inverseInk, fontSize: 15, fontWeight: '600' },
+  start: { minHeight: 44, borderRadius: radius.pill, paddingHorizontal: space.md, alignItems: 'center', justifyContent: 'center' },
+  startText: { fontSize: 15, fontWeight: '600' },
   disabled: { opacity: 0.4 },
   waiting: { flex: 1, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center', padding: space.lg, gap: space.sm },
   waitTitle: { fontSize: 18, fontWeight: '600', color: theme.ink, textAlign: 'center' },

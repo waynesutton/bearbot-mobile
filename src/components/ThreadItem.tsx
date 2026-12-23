@@ -4,6 +4,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import type { ThreadRow } from '../lib/api';
 import { theme, radius, space, timeAgo } from '../lib/theme';
+import { useAccent } from '../lib/use-accent';
+import { projectKey } from '../lib/accent';
 import { haptic } from '../lib/motion';
 import { PulseDot } from './PulseDot';
 import { plainPreview } from '../lib/markdown';
@@ -12,7 +14,10 @@ import { plainPreview } from '../lib/markdown';
 // whether or not they have a mark.
 export const THREAD_GUTTER = 18;
 
-export function ThreadItem({ thread }: { thread: ThreadRow }) {
+// `find` opens the thread at those words.
+export function ThreadItem({ thread, find }: { thread: ThreadRow; find?: string }) {
+  const projects = (thread.projects ?? []).map((p) => projectKey(thread.runnerId, p.id));
+  const accent = useAccent(projects);
   const running = thread.status === 'running';
   return (
     <Pressable
@@ -20,12 +25,12 @@ export function ThreadItem({ thread }: { thread: ThreadRow }) {
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       onPress={() => {
         haptic.tap();
-        router.push(`/thread/${encodeURIComponent(thread.threadId)}`);
+        router.push({ pathname: '/thread/[id]', params: { id: thread.threadId, ...(projects.length ? { projects: projects.join(',') } : {}), ...(find ? { find } : {}) } });
       }}
     >
       {/* A breathing dot while the agent runs, a solid dot for unread. */}
       <View style={styles.gutter}>
-        {running ? <PulseDot /> : thread.unread ? <View style={styles.dot} /> : null}
+        {running ? <PulseDot /> : thread.unread ? <View style={[styles.dot, { backgroundColor: accent.fill }]} /> : null}
       </View>
       <View style={styles.body}>
         <View style={styles.rowTop}>
@@ -51,7 +56,7 @@ const styles = StyleSheet.create({
   gutter: { width: THREAD_GUTTER, height: 22, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, gap: 4, paddingLeft: space.xs },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.inverse },
+  dot: { width: 8, height: 8, borderRadius: 4 },
   title: { flex: 1, fontSize: 17, lineHeight: 22, fontWeight: '700', color: theme.ink, letterSpacing: -0.2 },
   titleRead: { fontWeight: '500' },
   time: { fontSize: 13, color: theme.muted, fontVariant: ['tabular-nums'] },

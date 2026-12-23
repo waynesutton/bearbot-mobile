@@ -19,11 +19,21 @@
 | `src/lib/runners.test.ts` | Tests for the default Mac choice. |
 | `src/lib/motion.ts` | Shared easing curves, press timing, the app's haptic moments and their on/off switch. |
 | `src/lib/theme.ts` | Every color with its light and dark side, border colors, spacing, radius, and "5m" time labels. |
-| `src/lib/ui-style.tsx` | Saved look and feel: layout, header icons, System, Light or Dark, and haptics. |
+| `src/lib/ui-style.tsx` | Saved look and feel: layout, header icons, System, Light or Dark, app and project colors, and haptics. |
+| `src/lib/accent.ts` | The color choices, which one wins (project, app, default), and readable words on any color. Tested. |
+| `src/lib/use-accent.tsx` | `useAccent()`, the button color for the current screen, and `AccentScope`, which gives a screen its project's color. |
+| `src/app/color.tsx` | Pick the app color, or one project's color, with a live preview and a reset. |
+| `src/app/project-colors.tsx` | Every project with its color, and Reset all project colors. |
 | `src/components/PressableScale.tsx` | A button that dips to 97% on press, or dims with Reduce Motion on. |
 | `src/app/tasks.tsx` | Tasks as a list or a board, with tick, add and hold to move. |
 | `src/app/task.tsx` | Add a task, or edit one's title, notes, column, due date and priority. |
 | `src/components/TaskRow.tsx` | One task, as a list row or a board card. |
+| `src/components/GlassMenu.tsx` | The app's one menu, on Liquid Glass, drawn over every screen. Open it with `useMenu()`. |
+| `src/lib/menu-place.ts` | Where a menu goes for the button that opened it. Tested. |
+| `src/components/Find.tsx` | The find bar, and the marks on found words. |
+| `src/lib/find.ts` | Which passages of a thread, or threads of a project, have the words. Tested. |
+| `src/lib/use-thread-find.ts` | Find in thread: loads older messages, steps between matches and scrolls to them. |
+| `src/lib/use-settled.ts` | A value once typing has paused, so the backend isn't asked on every letter. |
 | `src/components/ThreadMenu.tsx` | The three dots menu on an open thread. |
 | `src/app/prints.tsx` | Published Prints grouped by runner, a way to ask a runner for its private ones, and the local Markdown reader. |
 | `src/app/highlights.tsx` | A thread's highlights: task list, next steps, links and projects. |
@@ -44,6 +54,7 @@
 | `src/lib/done-card.ts` | When the Done card shows, and the words and times on it. Tested. |
 | `src/components/PrintCard.tsx` | Print cards and the draft action for Mac documents. |
 | `src/components/Markdown.tsx` | Formatted agent replies. |
+| `src/components/CopyButton.tsx` | The copy icon on a text box in a reply, with a tick once copied. |
 | `src/lib/tasks.ts` | Groups tasks into columns and labels due dates. Tested. |
 | `src/lib/use-tasks.ts` | Loads the tasks of the Mac with Tasks on, and the board's columns, live. |
 | `src/lib/asks.ts` | Builds the message that answers an agent's questions. Tested. |
@@ -52,9 +63,12 @@
 | `src/components/PulseDot.tsx` | A dot that breathes while an agent runs. Still with Reduce Motion on. |
 | `src/components/Icon.tsx` | iPhone system icons (SF Symbols), with a drawn fallback on builds without them. |
 | `src/components/AddPhotosButton.tsx` | The + button next to a message box and its attach menu. |
-| `src/lib/use-photos.ts` | Picks, uploads and removes photos for the next message. |
+| `src/components/PasteBox.tsx` | Goes around a message box, so pictures pasted into it land in the photo tray. |
+| `modules/paste-images/` | The native half of `PasteBox.tsx`: a local Expo module that takes pictures from a paste. |
+| `src/lib/outgoing.ts` | Builds the one message every send button sends: card picks, words and photos. Tested. |
+| `src/lib/use-photos.ts` | Picks, pastes, uploads and removes photos for the next message. |
 | `src/components/PhotoTray.tsx` | Photos waiting to send above the composer, with upload status and remove. |
-| `src/lib/picker.ts` | Loads the photo picker only when the build has its native code. |
+| `src/lib/picker.ts` | Loads the photo picker, file picker, scanner and clipboard only when the build has its native code. |
 | `src/lib/uploads.ts` | Photo upload to the backend, upload limits, and `[Picture N]` markers. |
 | `src/lib/uploads.test.ts` | Tests for the photo markers and upload error text. |
 | `src/app/runners.tsx` | Runners: Macs with online status, plus cloud machines with a New thread button. |

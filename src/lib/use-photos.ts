@@ -112,6 +112,12 @@ export function usePhotos(token: string, onError: (message: string | null) => vo
     pasteImage().catch((e) => onError(e instanceof Error ? e.message : 'Could not paste the picture.'));
   }
 
+  // Pictures pasted straight into the message box (PasteBox).
+  function pasted(uris: string[]) {
+    onError(uris.length ? null : 'Could not read the pasted picture.');
+    if (uris.length) add(uris.map((uri) => ({ uri, mimeType: 'image/jpeg' })));
+  }
+
   function scan() {
     onError(null);
     scanDocument().catch((e) => onError(e instanceof Error ? e.message : 'Could not scan the document.'));
@@ -141,6 +147,7 @@ export function usePhotos(token: string, onError: (message: string | null) => vo
     scan,
     files,
     paste,
+    pasted,
     remove,
     clear: () => setPhotos([]),
     full: photos.length >= MAX_PHOTOS,

@@ -17,6 +17,10 @@ export type Block =
   | { type: 'image'; alt: string; src: string }
   | { type: 'rule' };
 
+// Sketches and diagrams an agent draws for the Mac app. A phone can't draw
+// them, so it says what's there instead of dumping the source.
+export const DRAWN_ON_MAC: Record<string, string> = { html: 'Sketch', mermaid: 'Diagram', slack: '', email: '', draft: '' };
+
 export function markdownPath(value: string): string | undefined {
   if (/^(?!file:\/\/\/)[a-z][\w+.-]*:|^\/\//i.test(value)) return;
   try {

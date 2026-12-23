@@ -49,6 +49,8 @@ export type ThreadRow = {
   snoozedUntilRestart?: boolean;
   // A shared thread has a link: <site>/s/<slug>.
   share?: { access: 'off' | 'link' | 'people'; slug: string };
+  // The seq of its first message, on its Mac.
+  earliestSeq?: number;
   // The projects this thread is in. Missing when it's in none.
   projects?: { id: string; title: string }[];
   // The agent's open questions under its last reply, and which card they are.
@@ -201,6 +203,13 @@ export const phoneThreads = makeFunctionReference<'query', { token: string; view
 export const phoneThread = makeFunctionReference<'query', { token: string; threadId: string }, { thread: ThreadRow; messages: ThreadMessage[] }>(
   'phone:thread',
 );
+
+// A page of a thread's text messages, oldest first: the newest, or those before `beforeSeq`.
+export const phoneMessages = makeFunctionReference<
+  'query',
+  { token: string; threadId: string; beforeSeq?: number; limit?: number; noImages?: boolean },
+  { messages: ThreadMessage[]; hasMore: boolean }
+>('phone:messages');
 
 // A picture a thread put in front of you, held in the backend's file storage, so
 // it shows whichever Mac the thread runs on. `src` is the address as the agent

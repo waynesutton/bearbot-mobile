@@ -4,6 +4,7 @@ import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQueries, useQuery } from 'convex/react';
 import { phoneProject, phoneUpdateProject, phoneCommand, phoneCreate, PROJECT_EDIT_API, type CommandState } from '../lib/api';
+import { projectKey } from '../lib/accent';
 import { fields, keys, projectEdit, editRequest, type Brief } from '../lib/project-edit';
 import { PressableScale } from '../components/PressableScale';
 import { EASE_OUT_FN } from '../lib/motion';
@@ -11,6 +12,7 @@ import { usePairedSession } from '../lib/session';
 import { Markdown } from '../components/Markdown';
 import { shortFolder } from '../lib/thread-menu';
 import { theme, space } from '../lib/theme';
+import { useAccent } from '../lib/use-accent';
 
 export default function ProjectInfoScreen() {
   const session = usePairedSession();
@@ -18,6 +20,7 @@ export default function ProjectInfoScreen() {
   const project = useQuery(phoneProject, { token: session.token, runnerId: String(params.runnerId), id: String(params.id) });
 
   const reduced = useReducedMotion();
+  const accent = useAccent([projectKey(String(params.runnerId), String(params.id))]);
   const rename = useMutation(phoneUpdateProject);
   const create = useMutation(phoneCreate);
   const [editor, setEditor] = useState<{ base: Brief; draft: Brief }>();
@@ -78,8 +81,8 @@ export default function ProjectInfoScreen() {
           {edit?.conflict || !project ? <Text style={styles.error}>The project changed. Copy your edits, cancel and reopen it.</Text>
             : agent ? <Text style={styles.muted}>This starts a thread on the project’s Mac. The agent receives only the fields you changed.</Text> : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
-          <PressableScale accessibilityRole="button" disabled={!edit?.valid || sending} onPress={save} style={[styles.save, (!edit?.valid || sending) && styles.dim]}>
-            <Text style={styles.saveText}>{sending ? 'Sending…' : agent ? 'Ask agent to update' : 'Save name'}</Text>
+          <PressableScale accessibilityRole="button" disabled={!edit?.valid || sending} onPress={save} style={[styles.save, { backgroundColor: accent.fill }, (!edit?.valid || sending) && styles.dim]}>
+            <Text style={[styles.saveText, { color: accent.ink }]}>{sending ? 'Sending…' : agent ? 'Ask agent to update' : 'Save name'}</Text>
           </PressableScale>
         </Animated.View>
       </ScrollView>
@@ -142,8 +145,8 @@ const styles = StyleSheet.create({
   form: { gap: space.md },
   input: { backgroundColor: theme.surface, color: theme.ink, fontSize: 16, padding: 14, borderRadius: 16 },
   multiline: { minHeight: 96, maxHeight: 240, textAlignVertical: 'top' },
-  save: { backgroundColor: theme.inverse, borderRadius: 99, padding: 14, alignItems: 'center' },
-  saveText: { color: theme.inverseInk, fontWeight: '600', fontSize: 16 },
+  save: { borderRadius: 99, padding: 14, alignItems: 'center' },
+  saveText: { fontWeight: '600', fontSize: 16 },
   dim: { opacity: 0.4 },
   error: { color: theme.danger },
   wrap: { flex: 1, backgroundColor: theme.bg },

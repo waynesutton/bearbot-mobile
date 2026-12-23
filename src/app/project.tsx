@@ -5,24 +5,32 @@ import { StyleSheet, Switch, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from 'convex/react';
-import { phoneProjects, phoneProjectThreads, phoneThreads } from '../lib/api';
+import { phoneProjects, phoneProjectThreads, phoneSearch, phoneThreads } from '../lib/api';
+import { projectKey } from '../lib/accent';
+import { findInProject } from '../lib/find';
+import { useSettled } from '../lib/use-settled';
 import { allThreadsLimit, mergeThreads } from '../lib/project-threads';
 import { useStoredKeys } from '../lib/project-stars';
 import { usePairedSession } from '../lib/session';
 import { NO_PROJECT, inNoProject } from '../components/BotGrid';
+import { FindBar } from '../components/Find';
+import { KeyboardView } from '../components/KeyboardView';
 import { ThreadList } from '../components/ThreadList';
 import { Icon } from '../components/Icon';
 import { ProjectMenuButton } from '../components/ProjectMenu';
 import { PressableScale } from '../components/PressableScale';
 import { edge, theme, radius, space, timeAgo } from '../lib/theme';
+import { AccentScope, useAccent } from '../lib/use-accent';
 
 export default function ProjectScreen() {
   const session = usePairedSession();
-  const params = useLocalSearchParams<{ id: string; runnerId?: string; title?: string }>();
+  const params = useLocalSearchParams<{ id: string; runnerId?: string; title?: string; find?: string }>();
   const id = String(params.id);
   const runnerId = params.runnerId ? String(params.runnerId) : undefined;
   const loose = id === NO_PROJECT || !runnerId;
   const insets = useSafeAreaInsets();
+  const colorKeys = loose ? [] : [projectKey(runnerId, id)];
+  const accent = useAccent(colorKeys);
 
   const inbox = useQuery(phoneThreads, loose ? { token: session.token, view: 'inbox' } : 'skip');
   const projectThreads = useQuery(phoneProjectThreads, loose ? 'skip' : { token: session.token, runnerId, projectId: id });
@@ -41,9 +49,17 @@ export default function ProjectScreen() {
     saved.toggle(showAllKey, on);
   }
 
+  // Find: this project's threads by title, last reply, or anything said in them.
+  const [finding, setFinding] = useState(params.find === '1' && !loose);
+  const [query, setQuery] = useState('');
+  const asked = useSettled(query.trim());
+  const searched = useQuery(phoneSearch, finding && asked ? { token: session.token, text: asked, everywhere: true } : 'skip');
+  const looking = Boolean(query.trim()) && (asked !== query.trim() || searched === undefined);
+
+  // Find looks through every thread too, archived ones as well.
   const whole = useQuery(
     phoneProjectThreads,
-    showAll && project && runnerId ? { token: session.token, runnerId, projectId: id, limit: allThreadsLimit(project.threadCount) } : 'skip',
+    (showAll || finding) && project && runnerId ? { token: session.token, runnerId, projectId: id, limit: allThreadsLimit(project.threadCount) } : 'skip',
   );
   const sleeping = useQuery(phoneThreads, showAll && loose ? { token: session.token, view: 'hibernating' } : 'skip');
   const archived = useQuery(phoneThreads, showAll && loose ? { token: session.token, view: 'den' } : 'skip');
@@ -54,10 +70,13 @@ export default function ProjectScreen() {
     ? inbox && (showAll ? mergeThreads(inbox, sleeping, archived) : inbox).filter(inNoProject)
     : showAll ? (whole ?? projectThreads) : projectThreads?.filter((t) => !t.archivedAt);
 
+  const found = finding && query.trim() && runnerId ? findInProject(whole ?? projectThreads ?? [], searched ?? [], { id, runnerId }, query) : undefined;
+
   const title = project?.title ?? params.title ?? (loose ? 'No project' : 'Project');
 
   return (
-    <View style={styles.wrap}>
+    <AccentScope projects={colorKeys}>
+    <KeyboardView style={styles.wrap}>
       <View style={[styles.header, { paddingTop: insets.top + space.xs }]}>
         <PressableScale accessibilityRole="button" accessibilityLabel="Back" style={styles.action} onPress={() => router.back()}>
           <Icon name="chevron.left" size={20} color={theme.ink} fallback={<Text style={styles.arrow}>‹</Text>} />
@@ -77,9 +96,10 @@ export default function ProjectScreen() {
           )}
         </PressableScale>
         <View style={styles.action}>
-          {!loose && runnerId && <ProjectMenuButton project={{ id, runnerId, title }} />}
+          {!loose && runnerId && <ProjectMenuButton project={{ id, runnerId, title }} onFind={() => setFinding(true)} />}
         </View>
       </View>
+      {finding ? null : (
       <View style={styles.showAll}>
         <View style={styles.showAllText}>
           <Text style={styles.showAllLabel}>Show all threads</Text>
@@ -90,26 +110,43 @@ export default function ProjectScreen() {
           accessibilityHint="Includes running, hibernating and archived threads"
           value={showAll}
           onValueChange={changeShowAll}
-          trackColor={{ true: theme.inverse, false: theme.fill }}
+          trackColor={{ true: accent.fill, false: theme.fill }}
         />
       </View>
+      )}
       <ThreadList
-        threads={threads}
+        threads={found ?? threads}
+        find={found && query.trim()}
         swipeToken={session.token}
-        bottomSpace={88}
-        empty={loose ? 'Every thread is in a project.' : showAll || !project?.threadCount ? 'No threads in this project yet.' : 'No open threads. Turn on Show all threads to see archived ones.'}
+        bottomSpace={finding ? space.md : 88}
+        empty={found ? (looking ? 'Looking' : `Nothing in this project for "${query.trim()}".`) : loose ? 'Every thread is in a project.' : showAll || !project?.threadCount ? 'No threads in this project yet.' : 'No open threads. Turn on Show all threads to see archived ones.'}
       />
       {/* Starts a thread in this project. From "No project" it opens with no project picked. */}
+      {finding ? (
+        <FindBar
+          value={query}
+          onChange={setQuery}
+          onClose={() => {
+            setFinding(false);
+            setQuery('');
+          }}
+          placeholder="Find in this project's threads"
+          autoFocus
+          count={found?.length ? String(found.length) : undefined}
+        />
+      ) : (
       <PressableScale
         accessibilityRole="button"
         accessibilityLabel={loose ? 'New thread' : 'New thread in this project'}
-        style={[styles.fab, { bottom: Math.max(insets.bottom, space.md) }]}
+        style={[styles.fab, { bottom: Math.max(insets.bottom, space.md), backgroundColor: accent.fill }]}
         onPress={() => router.push(loose || !runnerId ? '/new-thread' : { pathname: '/new-thread', params: { projectId: id, runnerId } })}
       >
-        <Text style={styles.fabPlus}>+</Text>
-        <Text style={styles.fabText}>New thread</Text>
+        <Text style={[styles.fabPlus, { color: accent.ink }]}>+</Text>
+        <Text style={[styles.fabText, { color: accent.ink }]}>New thread</Text>
       </PressableScale>
-    </View>
+      )}
+    </KeyboardView>
+    </AccentScope>
   );
 }
 
@@ -142,12 +179,11 @@ const styles = StyleSheet.create({
     height: 48,
     paddingHorizontal: space.md + 2,
     borderRadius: radius.pill,
-    backgroundColor: theme.inverse,
     shadowColor: '#000',
     shadowOpacity: 0.18,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
   },
-  fabPlus: { color: theme.inverseInk, fontSize: 20, lineHeight: 22, fontWeight: '500' },
-  fabText: { color: theme.inverseInk, fontSize: 15, fontWeight: '600' },
+  fabPlus: { fontSize: 20, lineHeight: 22, fontWeight: '500' },
+  fabText: { fontSize: 15, fontWeight: '600' },
 });

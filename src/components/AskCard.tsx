@@ -1,26 +1,31 @@
 // The agent's open questions, under its last reply. Tap an answer for each
-// question you want to answer, then send them as one message.
-import { useState } from 'react';
+// question you want to answer, then send them as one message, here or with the
+// arrow by the message box. The screen holds the picks, so both send the same.
 import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
-import { answersMessage, pickedAnswers, webLinks, type Ask, type AskAnswer } from '../lib/asks';
+import { pickedAnswers, webLinks, type Ask } from '../lib/asks';
 import { haptic } from '../lib/motion';
 import { edge, theme, radius, space } from '../lib/theme';
+import { useAccent } from '../lib/use-accent';
 import { PressableScale } from './PressableScale';
 
 export function AskCard({
   asks,
-  extra,
+  picks,
+  onPicks,
   sending,
+  blocked,
   onSend,
 }: {
   asks: Ask[];
-  // What's typed in the message box. It goes after the answers.
-  extra: string;
-  sending: boolean;
-  onSend: (text: string, answers: AskAnswer[]) => void;
-}) {
   // Ask index to option index.
-  const [picks, setPicks] = useState<Record<number, number>>({});
+  picks: Record<number, number>;
+  onPicks: (picks: Record<number, number>) => void;
+  sending: boolean;
+  // A photo is still uploading, or failed.
+  blocked: boolean;
+  onSend: () => void;
+}) {
+  const accent = useAccent();
   const picked = pickedAnswers(asks, picks);
   const open = asks.filter((a) => !a.ticked && a.options?.length).length;
 
@@ -45,25 +50,23 @@ export function AskCard({
                   accessibilityRole="radio"
                   accessibilityState={{ checked: on }}
                   disabled={sending}
-                  style={[styles.option, on && styles.optionOn]}
+                  style={[styles.option, on && { backgroundColor: accent.fill }]}
                   onPress={() => {
                     haptic.select();
                     // Tapping the picked answer again takes it back.
-                    setPicks((p) => {
-                      const next = { ...p };
-                      if (on) delete next[i];
-                      else next[i] = n;
-                      return next;
-                    });
+                    const next = { ...picks };
+                    if (on) delete next[i];
+                    else next[i] = n;
+                    onPicks(next);
                   }}
                 >
-                  <View style={[styles.radio, on && styles.radioOn]} />
+                  <View style={[styles.radio, on && styles.radioOn, on && { backgroundColor: accent.ink }]} />
                   <View style={styles.optionText}>
-                    <Text style={[styles.optionLabel, on && styles.optionLabelOn]}>
+                    <Text style={[styles.optionLabel, on && { color: accent.ink }]}>
                       {label}
-                      {ask.suggested === n ? <Text style={[styles.suggested, on && styles.suggestedOn]}>{'  Suggested'}</Text> : null}
+                      {ask.suggested === n ? <Text style={[styles.suggested, on && { color: accent.faint }]}>{'  Suggested'}</Text> : null}
                     </Text>
-                    {note ? <Text style={[styles.optionNote, on && styles.optionNoteOn]}>{note}</Text> : null}
+                    {note ? <Text style={[styles.optionNote, on && { color: accent.faint }]}>{note}</Text> : null}
                   </View>
                 </PressableScale>
               );
@@ -74,14 +77,14 @@ export function AskCard({
       {open ? (
         <PressableScale
           accessibilityRole="button"
-          style={[styles.send, (!picked.length || sending) && styles.disabled]}
-          disabled={!picked.length || sending}
-          onPress={() => onSend(answersMessage(asks, picks, extra), picked.map((p) => p.answer))}
+          style={[styles.send, { backgroundColor: accent.fill }, (!picked.length || sending || blocked) && styles.disabled]}
+          disabled={!picked.length || sending || blocked}
+          onPress={onSend}
         >
           {sending ? (
-            <ActivityIndicator color={theme.inverseInk} />
+            <ActivityIndicator color={accent.ink} />
           ) : (
-            <Text style={styles.sendText}>{picked.length > 1 ? `Send ${picked.length} answers` : 'Send answer'}</Text>
+            <Text style={[styles.sendText, { color: accent.ink }]}>{picked.length > 1 ? `Send ${picked.length} answers` : 'Send answer'}</Text>
           )}
         </PressableScale>
       ) : null}
@@ -96,17 +99,13 @@ const styles = StyleSheet.create({
   why: { fontSize: 13, lineHeight: 18, color: theme.muted },
   link: { fontSize: 14, color: theme.link, textDecorationLine: 'underline' },
   option: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, backgroundColor: theme.surface, borderRadius: radius.md, paddingHorizontal: space.sm + 2, paddingVertical: space.sm },
-  optionOn: { backgroundColor: theme.inverse },
   radio: { width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, borderColor: edge.ring, marginTop: 2 },
-  radioOn: { borderColor: 'transparent', backgroundColor: theme.inverseInk },
+  radioOn: { borderColor: 'transparent' },
   optionText: { flex: 1, gap: 2 },
   optionLabel: { fontSize: 15, lineHeight: 20, fontWeight: '600', color: theme.ink },
-  optionLabelOn: { color: theme.inverseInk },
   suggested: { fontSize: 12, fontWeight: '500', color: theme.muted },
-  suggestedOn: { color: theme.line },
   optionNote: { fontSize: 13, lineHeight: 18, color: theme.muted },
-  optionNoteOn: { color: theme.line },
-  send: { height: 44, borderRadius: radius.pill, backgroundColor: theme.inverse, alignItems: 'center', justifyContent: 'center' },
-  sendText: { color: theme.inverseInk, fontSize: 15, fontWeight: '600' },
+  send: { height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  sendText: { fontSize: 15, fontWeight: '600' },
   disabled: { opacity: 0.4 },
 });

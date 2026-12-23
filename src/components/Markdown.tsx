@@ -1,24 +1,24 @@
 // An agent's reply, formatted: headings, lists, quotes, code, bold, italic and
 // links. The parsing lives in src/lib/markdown.ts.
+import { CopyButton } from './CopyButton';
 import { DraftRead, PrintCard } from './PrintCard';
 import { ReplyPicture, ReplyPictures } from './Pictures';
 import { useContext, useMemo } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { parseMarkdown, type Block, type Span } from '../lib/markdown';
+import { DRAWN_ON_MAC, parseMarkdown, type Block, type Span } from '../lib/markdown';
+import { FindBlock, useMarks } from './Find';
 import { edge, theme, radius, space } from '../lib/theme';
 
 const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
-
-// Sketches and diagrams an agent draws for the Mac app. A phone can't draw
-// them, so it says what's there instead of dumping the source.
-const DRAWN_ON_MAC: Record<string, string> = { html: 'Sketch', mermaid: 'Diagram', slack: '', email: '', draft: '' };
 
 export function Markdown({ text }: { text: string }) {
   const blocks = useMemo(() => parseMarkdown(text), [text]);
   return (
     <View style={styles.wrap}>
       {blocks.map((b, i) => (
-        <BlockView key={i} block={b} />
+        <FindBlock key={i} block={i}>
+          <BlockView block={b} />
+        </FindBlock>
       ))}
     </View>
   );
@@ -65,18 +65,32 @@ function BlockView({ block }: { block: Block }) {
       const drawn = DRAWN_ON_MAC[block.lang];
       if (drawn) return <Text style={styles.note}>{drawn}, shown in Threadbear on your Mac</Text>;
       return (
-        // Long lines scroll sideways instead of wrapping, so code keeps its shape.
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.code} contentContainerStyle={styles.codeContent}>
-          <Text style={styles.codeText} selectable>
-            {block.text}
-          </Text>
-        </ScrollView>
+        <View style={styles.code}>
+          {/* Copy has its own row, so it never covers the text and stays put while the lines scroll. */}
+          <View style={styles.codeBar}>
+            <Text style={styles.codeLang} numberOfLines={1}>{block.lang}</Text>
+            <CopyButton text={block.text} />
+          </View>
+          {/* Long lines scroll sideways instead of wrapping, so code keeps its shape. */}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.codeScroll} contentContainerStyle={styles.codeContent}>
+            <Text style={styles.codeText} selectable>
+              <CodeText text={block.text} />
+            </Text>
+          </ScrollView>
+        </View>
       );
     }
   }
 }
 
+function CodeText({ text }: { text: string }) {
+  return <>{useMarks(text)(text, 0)}</>;
+}
+
 function Spans({ spans }: { spans: Span[] }) {
+  const mark = useMarks(spans.map((s) => s.text).join(''));
+  // Where each piece starts in the whole passage, since found words can run across them.
+  const starts = spans.map((_s, i) => spans.slice(0, i).reduce((n, s) => n + s.text.length, 0));
   const draft = useContext(DraftRead);
   const pictures = useContext(ReplyPictures);
   return (
@@ -94,7 +108,7 @@ function Spans({ spans }: { spans: Span[] }) {
             style={[s.bold && styles.bold, s.italic && styles.italic, s.code && styles.inlineCode, open && styles.link]}
             {...(open ? { accessibilityRole: 'link' as const, accessibilityHint: file ? 'Draft a request to read this Mac file in the thread' : undefined, onPress: open } : {})}
           >
-            {s.text}
+            {mark(s.text, starts[i])}
           </Text>
         );
       })}
@@ -118,8 +132,11 @@ const styles = StyleSheet.create({
   italic: { fontStyle: 'italic' },
   inlineCode: { color: theme.code, fontFamily: MONO, fontSize: 13.5 },
   link: { color: theme.link, textDecorationLine: 'underline' },
-  code: { flexGrow: 0, backgroundColor: theme.bg, borderRadius: radius.sm },
-  codeContent: { padding: space.sm },
+  code: { backgroundColor: theme.bg, borderRadius: radius.sm, overflow: 'hidden' },
+  codeBar: { flexDirection: 'row', alignItems: 'center', paddingLeft: space.sm },
+  codeLang: { flex: 1, fontSize: 12, color: theme.muted },
+  codeScroll: { flexGrow: 0 },
+  codeContent: { paddingHorizontal: space.sm, paddingBottom: space.sm },
   codeText: { fontFamily: MONO, fontSize: 12.5, lineHeight: 18, color: theme.ink },
   note: { fontSize: 13, color: theme.muted, fontStyle: 'italic' },
 });

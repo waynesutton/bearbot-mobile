@@ -5,9 +5,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { router } from 'expo-router';
 import type { ThreadRow } from '../lib/api';
-import { cardHibernateChoices, endText, followUpMessage, linkWords, orderedEnds, toggleFollowUp } from '../lib/done-card';
+import { cardHibernateChoices, endText, linkWords, orderedEnds, toggleFollowUp } from '../lib/done-card';
 import { EASE_CARD, EASE_CARD_FN, haptic } from '../lib/motion';
 import { edge, theme, radius, space } from '../lib/theme';
+import { useAccent } from '../lib/use-accent';
 import { DrawnCheck, Tick } from './DrawnCheck';
 import { Icon } from './Icon';
 import { PressableScale } from './PressableScale';
@@ -17,12 +18,15 @@ const QUICK_MS = 150;
 const SEND_HEIGHT = 44;
 const appear = { from: { opacity: 0, transform: [{ translateY: 10 }] }, to: { opacity: 1, transform: [{ translateY: 0 }] } };
 
-const c = { bg: theme.bg, line: theme.line, ink: theme.ink, muted: theme.muted, fill: theme.fill, accent: theme.inverse, onAccent: theme.inverseInk };
+const c = { bg: theme.bg, line: theme.line, ink: theme.ink, muted: theme.muted, fill: theme.fill };
 type Colors = typeof c;
 
 export function DoneCard({
   thread,
+  picked,
+  onPicked,
   sending,
+  blocked,
   onSend,
   onSent,
   onArchive,
@@ -31,9 +35,14 @@ export function DoneCard({
   onLeft,
 }: {
   thread: ThreadRow;
+  // The ticked follow-ups. The screen holds them, so the arrow by the message box sends them too.
+  picked: number[];
+  onPicked: (picked: number[]) => void;
   sending: boolean;
+  // A photo is still uploading, or failed.
+  blocked: boolean;
   // Resolves to false when it couldn't be sent, and the card comes back.
-  onSend: (text: string) => Promise<boolean>;
+  onSend: () => Promise<boolean>;
   // The ticked follow-ups are sent and the card has faded.
   onSent: () => void;
   onArchive: () => void;
@@ -43,7 +52,7 @@ export function DoneCard({
   onLeft: () => void;
 }) {
   const reduced = useReducedMotion();
-  const [picked, setPicked] = useState<number[]>([]);
+  const accent = useAccent();
   const [leaving, setLeaving] = useState(false);
   const left = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(left.current), []);
@@ -55,10 +64,10 @@ export function DoneCard({
   const quick = reduced ? 0 : QUICK_MS;
 
   async function send() {
-    if (busy || !picked.length) return;
+    if (busy || blocked || !picked.length) return;
     setLeaving(true);
     const faded = new Promise((done) => setTimeout(done, quick));
-    const [sent] = await Promise.all([onSend(followUpMessage(next, picked)), faded]);
+    const [sent] = await Promise.all([onSend(), faded]);
     if (sent) onSent();
     else setLeaving(false);
   }
@@ -138,10 +147,10 @@ export function DoneCard({
                   style={[styles.row, styles.followUp]}
                   onPress={() => {
                     haptic.select();
-                    setPicked((p) => toggleFollowUp(p, i, pickOne));
+                    onPicked(toggleFollowUp(picked, i, pickOne));
                   }}
                 >
-                  <FollowUpMark on={on} colors={c} />
+                  <FollowUpMark on={on} />
                   <View style={styles.words}>
                     <Text style={[styles.text, { color: c.ink }]}>{linkWords(step)}</Text>
                     {pickOne && thread.nextSuggested === i ? <Text style={[styles.recommended, { color: c.muted }]}>★ Recommended</Text> : null}
@@ -163,8 +172,8 @@ export function DoneCard({
                 },
               ]}
             >
-              <PressableScale accessibilityRole="button" dip={SEND_DIP} disabled={busy || !picked.length} style={[styles.send, { backgroundColor: c.accent }]} onPress={send}>
-                <Text style={[styles.pillText, { color: c.onAccent }]} maxFontSizeMultiplier={1.5}>Send</Text>
+              <PressableScale accessibilityRole="button" dip={SEND_DIP} disabled={busy || blocked || !picked.length} style={[styles.send, { backgroundColor: accent.fill }, blocked && styles.disabled]} onPress={send}>
+                <Text style={[styles.pillText, { color: accent.ink }]} maxFontSizeMultiplier={1.5}>Send</Text>
               </PressableScale>
             </Animated.View>
           </View>
@@ -188,7 +197,8 @@ export function DoneCard({
 }
 
 // The empty circle beside a follow-up. Ticked, it fills and the tick draws.
-function FollowUpMark({ on, colors }: { on: boolean; colors: Colors }) {
+function FollowUpMark({ on }: { on: boolean }) {
+  const accent = useAccent();
   const fill = useSharedValue(on ? 1 : 0);
   const tick = useSharedValue(on ? 1 : 0);
 
@@ -201,8 +211,8 @@ function FollowUpMark({ on, colors }: { on: boolean; colors: Colors }) {
   const filled = useAnimatedStyle(() => ({ transform: [{ scale: fill.get() }] }));
   return (
     <View style={[styles.mark, styles.circle, { borderColor: edge.ring }]}>
-      <Animated.View style={[styles.circleFill, { backgroundColor: colors.accent }, filled]}>
-        <Tick size={MARK} stroke={2} color={colors.onAccent} progress={tick} />
+      <Animated.View style={[styles.circleFill, { backgroundColor: accent.fill }, filled]}>
+        <Tick size={MARK} stroke={2} color={accent.ink} progress={tick} />
       </Animated.View>
     </View>
   );
@@ -325,6 +335,7 @@ const styles = StyleSheet.create({
   circleFill: { position: 'absolute', top: -1.5, left: -1.5, width: MARK, height: MARK, borderRadius: MARK / 2 },
   sendWrap: { overflow: 'hidden', justifyContent: 'flex-end' },
   send: { height: SEND_HEIGHT, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  disabled: { opacity: 0.4 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pill: { height: 34, borderRadius: radius.pill, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
   quiet: { paddingHorizontal: 8 },

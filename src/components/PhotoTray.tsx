@@ -2,7 +2,8 @@
 // uploads as soon as it's picked, so it shows a spinner until it's ready.
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
-import { edge, theme, radius, space } from '../lib/theme';
+import { edge, radius, space } from '../lib/theme';
+import { useAccent } from '../lib/use-accent';
 import { EASE_IN_OUT_FN, EASE_OUT_FN } from '../lib/motion';
 
 // A picked photo fades in, a removed one fades out, and the rest slide over to
@@ -20,6 +21,7 @@ export type TrayPhoto = {
 };
 
 export function PhotoTray({ photos, onRemove }: { photos: TrayPhoto[]; onRemove: (key: string) => void }) {
+  const accent = useAccent();
   if (!photos.length) return null;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tray} contentContainerStyle={styles.content}>
@@ -42,8 +44,8 @@ export function PhotoTray({ photos, onRemove }: { photos: TrayPhoto[]; onRemove:
               <Text style={styles.failed}>Failed</Text>
             </View>
           ) : null}
-          <Pressable accessibilityRole="button" accessibilityLabel={`Remove picture ${i + 1}`} hitSlop={8} style={styles.remove} onPress={() => onRemove(p.key)}>
-            <Text style={styles.removeText}>×</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Remove picture ${i + 1}`} hitSlop={8} style={[styles.remove, { backgroundColor: accent.fill }]} onPress={() => onRemove(p.key)}>
+            <Text style={[styles.removeText, { color: accent.ink }]}>×</Text>
           </Pressable>
         </Animated.View>
       ))}
@@ -68,9 +70,8 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: theme.inverse,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  removeText: { color: theme.inverseInk, fontSize: 14, lineHeight: 16, fontWeight: '700' },
+  removeText: { fontSize: 14, lineHeight: 16, fontWeight: '700' },
 });

@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.24.1
+
+- The home menu is now three dots, the same as on a thread and a project, and the button that shows projects as a list is two stacked rows. Before, both were stacked lines and hard to tell apart.
+
+## 1.24.0
+
+- Find in thread: in the three dots menu on a thread. It looks through the whole conversation, not only the newest messages, marks what it finds, and the arrows step from match to match. Older messages stay loaded when you close it, so you can read on from there.
+- Find in threads: in a project's menu, and when you hold a project. It lists the project's threads that match by title, last reply or anything said in them, archived ones too. A thread found by its words opens at the match.
+- New menus on Liquid Glass, with an icon on every row, that open from the button you tapped. They replace the boxes in the middle of the screen for the home menu, Create, a project's menu, Hibernate and Move to project. Before iOS 26 they're a solid card.
+- It works over the air: the glass module was already in the app through Expo Router.
+
+## 1.23.0
+
+- The arrow by the message box now sends what you picked on a card, so you don't have to press the card's own button. It lights up as soon as you pick an answer or tick a follow-up.
+- Every send button does the same thing: your picks, your words and your photos go as one message. Before, the arrow dropped a picked answer, and the cards could leave words or photos behind.
+
+## 1.22.0
+
+- Paste a picture straight into the message box, from the keyboard's paste suggestion or by holding the box and tapping Paste. It lands with your other photos, in open threads and new ones. Words paste as before.
+- It uses a small native module of our own (`modules/paste-images`), so it works after the next cable install. On an older build the message box works as it did.
+
+## 1.21.0
+
+- App color: pick one color for buttons, switches, whatever is selected, and your own messages. It's in Settings, under Appearance, with ten colors or your own hex code. Reset to default brings the original look back.
+- Project colors: give a project its own color, and it wins over the app color in that project, its threads and its circle. Set it from Settings or the project's menu. Reset to app color clears one project, and Reset all project colors clears them all.
+- Words on a button switch between white and black so they stay readable, in light and dark. A color too close to the background is shifted until the button shows.
+- Colors are saved on this phone.
+
+## 1.20.0
+
+- Copy icon on every text box in a reply: drafts, commands and code. Tap it to copy the whole box, including lines that run off the screen. It turns into a tick once copied.
+- It works over the air, with no cable install.
+
+## 1.19.0
+
+- Paste image: the attach menu adds the picture you last copied to your message, in open threads and new ones. If nothing is copied, it says so.
+- It uses `expo-clipboard`, which is native code, so it works after the next cable install. On an older build the row stays dimmed and says so.
+
 ## 1.18.0
 
 - Prints and files groups published Prints by the runner that made them, so ones from your other Macs and cloud runners are easy to find. The names need the matching backend change; until then the list stays as one group.

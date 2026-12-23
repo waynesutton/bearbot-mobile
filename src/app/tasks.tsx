@@ -12,10 +12,12 @@ import { haptic } from '../lib/motion';
 import { PressableScale } from '../components/PressableScale';
 import { TaskRow, isClosed } from '../components/TaskRow';
 import { theme, radius, space } from '../lib/theme';
+import { useAccent } from '../lib/use-accent';
 
 type Layout = 'list' | 'board';
 
 export default function TasksScreen() {
+  const accent = useAccent();
   const session = usePairedSession();
   const { available, runner, tasks, board } = useTasks(session.token);
   // Both show on the tap: the list changes at once and the backend's answer
@@ -111,8 +113,8 @@ export default function TasksScreen() {
         options={{
           headerRight: () => (
             <PressableScale accessibilityRole="button" accessibilityLabel="New task" hitSlop={12} onPress={() => router.push('/task')}>
-              <View style={styles.newTask}>
-                <Text style={styles.newTaskText}>+</Text>
+              <View style={[styles.newTask, { backgroundColor: accent.fill }]}>
+                <Text style={[styles.newTaskText, { color: accent.ink }]}>+</Text>
               </View>
             </PressableScale>
           ),
@@ -126,13 +128,13 @@ export default function TasksScreen() {
               key={v}
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
-              style={[styles.tab, on && styles.tabOn]}
+              style={[styles.tab, on && { backgroundColor: accent.fill }]}
               onPress={() => {
                 if (!on) haptic.select();
                 setPicked(v);
               }}
             >
-              <Text style={[styles.tabText, on && styles.tabTextOn]}>{v === 'list' ? 'List' : 'Board'}</Text>
+              <Text style={[styles.tabText, on && { color: accent.ink }]}>{v === 'list' ? 'List' : 'Board'}</Text>
             </PressableScale>
           );
         })}
@@ -186,14 +188,12 @@ const styles = StyleSheet.create({
   empty: { color: theme.muted, textAlign: 'center', padding: space.lg, fontSize: 15, lineHeight: 21 },
   emptyWrap: { flexGrow: 1, justifyContent: 'center' },
   error: { color: theme.danger, fontSize: 14, paddingHorizontal: space.md, paddingBottom: space.xs },
-  newTask: { width: 28, height: 28, borderRadius: 14, backgroundColor: theme.inverse, alignItems: 'center', justifyContent: 'center' },
-  newTaskText: { color: theme.inverseInk, fontSize: 20, lineHeight: 22, fontWeight: '500' },
+  newTask: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  newTaskText: { fontSize: 20, lineHeight: 22, fontWeight: '500' },
   // The List and Board switch: two small tabs in one capsule.
   tabs: { flexDirection: 'row', alignSelf: 'flex-start', margin: space.md, marginBottom: space.sm, padding: 3, borderRadius: radius.pill, backgroundColor: theme.surface },
   tab: { paddingHorizontal: space.md, paddingVertical: 7, borderRadius: radius.pill },
-  tabOn: { backgroundColor: theme.inverse },
   tabText: { fontSize: 14, fontWeight: '600', color: theme.ink },
-  tabTextOn: { color: theme.inverseInk },
   listContent: { paddingBottom: space.lg * 2 },
   section: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingTop: space.md, paddingBottom: space.xs },
   sectionName: { fontSize: 13, fontWeight: '600', color: theme.muted },

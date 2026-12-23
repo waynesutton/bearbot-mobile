@@ -10,8 +10,10 @@ import { phoneCloudChoices, phoneStartCloudThread } from '../lib/api';
 import { usePairedSession } from '../lib/session';
 import { haptic } from '../lib/motion';
 import { edge, theme, useEdge, radius, space } from '../lib/theme';
+import { useAccent } from '../lib/use-accent';
 
 export default function CloudNewScreen() {
+  const accent = useAccent();
   const { ink } = useEdge();
   const [caret, setCaret] = useState<number>();
   const queueStar = useQueueStar();
@@ -78,8 +80,8 @@ export default function CloudNewScreen() {
           {cloud.services.map((s) => {
             const on = s.serviceId === serviceId;
             return (
-              <PressableScale key={s.serviceId} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[styles.chip, on && styles.chipOn]} onPress={() => setPickedServiceId(s.serviceId)}>
-                <Text style={[styles.chipText, on && styles.chipTextOn]}>{s.name}</Text>
+              <PressableScale key={s.serviceId} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[styles.chip, on && styles.on, on && { backgroundColor: accent.fill }]} onPress={() => setPickedServiceId(s.serviceId)}>
+                <Text style={[styles.chipText, on && { color: accent.ink }]}>{s.name}</Text>
               </PressableScale>
             );
           })}
@@ -100,7 +102,7 @@ export default function CloudNewScreen() {
                     {r.subfolder ? `  ·  ${r.subfolder}` : ''}
                   </Text>
                 </View>
-                <View style={[styles.radio, on && styles.radioOn]} />
+                <View style={[styles.radio, on && styles.on, on && { backgroundColor: accent.fill }]} />
               </PressableScale>
             );
           })}
@@ -113,8 +115,8 @@ export default function CloudNewScreen() {
               {cloud.logins.map((l) => {
                 const on = l === login;
                 return (
-                  <PressableScale key={l} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[styles.chip, on && styles.chipOn]} onPress={() => setPickedLogin(l)}>
-                    <Text style={[styles.chipText, on && styles.chipTextOn]}>{l}</Text>
+                  <PressableScale key={l} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[styles.chip, on && styles.on, on && { backgroundColor: accent.fill }]} onPress={() => setPickedLogin(l)}>
+                    <Text style={[styles.chipText, on && { color: accent.ink }]}>{l}</Text>
                   </PressableScale>
                 );
               })}
@@ -137,8 +139,8 @@ export default function CloudNewScreen() {
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
-        <PressableScale accessibilityRole="button" style={[styles.start, !canStart && styles.disabled]} onPress={onStart} disabled={!canStart}>
-          {starting ? <ActivityIndicator color={theme.inverseInk} /> : <Text style={styles.startText}>Start cloud thread</Text>}
+        <PressableScale accessibilityRole="button" style={[styles.start, { backgroundColor: accent.fill }, !canStart && styles.disabled]} onPress={onStart} disabled={!canStart}>
+          {starting ? <ActivityIndicator color={accent.ink} /> : <Text style={[styles.startText, { color: accent.ink }]}>Start cloud thread</Text>}
         </PressableScale>
       </ScrollView>
     </View>
@@ -152,9 +154,8 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, fontWeight: '600', color: theme.muted, marginTop: space.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   chip: { borderWidth: 1, borderColor: edge.line, borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: 8 },
-  chipOn: { borderColor: 'transparent', backgroundColor: theme.inverse },
+  on: { borderColor: 'transparent' },
   chipText: { fontSize: 14, fontWeight: '600', color: theme.ink },
-  chipTextOn: { color: theme.inverseInk },
   list: { gap: space.xs },
   row: {
     flexDirection: 'row',
@@ -169,7 +170,6 @@ const styles = StyleSheet.create({
   rowTitle: { fontSize: 15, fontWeight: '600', color: theme.ink },
   rowMeta: { fontSize: 13, color: theme.muted },
   radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: edge.ring, backgroundColor: theme.bg },
-  radioOn: { borderColor: 'transparent', backgroundColor: theme.inverse },
   input: {
     minHeight: 100,
     borderWidth: 1,
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   error: { color: theme.danger, fontSize: 14 },
-  start: { marginTop: space.sm, backgroundColor: theme.inverse, borderRadius: radius.md, paddingVertical: 14, alignItems: 'center' },
-  startText: { color: theme.inverseInk, fontSize: 16, fontWeight: '600' },
+  start: { marginTop: space.sm, borderRadius: radius.md, paddingVertical: 14, alignItems: 'center' },
+  startText: { fontSize: 16, fontWeight: '600' },
   disabled: { opacity: 0.4 },
 });

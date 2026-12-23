@@ -10,6 +10,7 @@ import { addDays, boardColumns, columnOf, dueLabel, placeIn, ymd } from '../lib/
 import { haptic } from '../lib/motion';
 import { PressableScale } from '../components/PressableScale';
 import { theme, radius, space } from '../lib/theme';
+import { useAccent } from '../lib/use-accent';
 
 export default function TaskScreen() {
   const session = usePairedSession();
@@ -37,6 +38,7 @@ function Note({ title, text }: { title: string; text: string }) {
 }
 
 function NewTask({ token, runner }: { token: string; runner: RunnerRow }) {
+  const accent = useAccent();
   const create = useMutation(phoneCreateTask);
   const [title, setTitle] = useState('');
   const [saving, setSaving] = useState(false);
@@ -79,8 +81,8 @@ function NewTask({ token, runner }: { token: string; runner: RunnerRow }) {
           />
           <View style={styles.cardFooter}>
             <Text style={styles.hint}>Goes to Backlog on {runner.name}</Text>
-            <PressableScale accessibilityRole="button" style={[styles.primary, !canSave && styles.disabled]} disabled={!canSave} onPress={onAdd}>
-              {saving ? <ActivityIndicator color={theme.inverseInk} /> : <Text style={styles.primaryText}>Add task</Text>}
+            <PressableScale accessibilityRole="button" style={[styles.primary, { backgroundColor: accent.fill }, !canSave && styles.disabled]} disabled={!canSave} onPress={onAdd}>
+              {saving ? <ActivityIndicator color={accent.ink} /> : <Text style={[styles.primaryText, { color: accent.ink }]}>Add task</Text>}
             </PressableScale>
           </View>
         </View>
@@ -101,6 +103,7 @@ const PRIORITIES: { label: string; value: Task['priority'] | null }[] = [
 // The form reads the task once, when it opens, so a change made on the Mac
 // doesn't wipe what you're typing. Saving sends only what you changed.
 function TaskDetail({ token, runner, task, columns }: { token: string; runner: RunnerRow; task: Task; columns: TaskColumn[] }) {
+  const accent = useAccent();
   const update = useMutation(tasksWebUpdate);
   const startColumn = columnOf(task, columns);
   const [title, setTitle] = useState(task.title);
@@ -159,8 +162,8 @@ function TaskDetail({ token, runner, task, columns }: { token: string; runner: R
         options={{
           title: task.type === 'question' ? `Question #${task.number}` : `Task #${task.number}`,
           headerRight: () => (
-            <PressableScale accessibilityRole="button" style={[styles.save, !canSave && styles.disabled]} disabled={!canSave} onPress={onSave}>
-              {saving ? <ActivityIndicator color={theme.inverseInk} /> : <Text style={styles.primaryText}>Save</Text>}
+            <PressableScale accessibilityRole="button" style={[styles.save, { backgroundColor: accent.fill }, !canSave && styles.disabled]} disabled={!canSave} onPress={onSave}>
+              {saving ? <ActivityIndicator color={accent.ink} /> : <Text style={[styles.primaryText, { color: accent.ink }]}>Save</Text>}
             </PressableScale>
           ),
         }}
@@ -185,6 +188,7 @@ function TaskDetail({ token, runner, task, columns }: { token: string; runner: R
 
 // One row of small tabs that scrolls sideways, with the picked one in black.
 function Chips<T extends string | null | undefined>({ label, options, value, onPick }: { label: string; options: { label: string; value: T }[]; value: T; onPick: (value: T) => void }) {
+  const accent = useAccent();
   return (
     <View style={styles.group}>
       <Text style={styles.label}>{label}</Text>
@@ -196,13 +200,13 @@ function Chips<T extends string | null | undefined>({ label, options, value, onP
               key={String(o.value)}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
-              style={[styles.chip, on && styles.chipOn]}
+              style={[styles.chip, on && { backgroundColor: accent.fill }]}
               onPress={() => {
                 if (!on) haptic.select();
                 onPick(o.value);
               }}
             >
-              <Text style={[styles.chipText, on && styles.chipTextOn]}>{o.label}</Text>
+              <Text style={[styles.chipText, on && { color: accent.ink }]}>{o.label}</Text>
             </PressableScale>
           );
         })}
@@ -220,8 +224,8 @@ const styles = StyleSheet.create({
   cardFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, paddingLeft: space.sm + 2 },
   hint: { flexShrink: 1, fontSize: 13, lineHeight: 18, color: theme.muted },
   error: { color: theme.danger, fontSize: 14, marginLeft: space.xs },
-  primary: { minWidth: 104, height: 40, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: theme.inverse, alignItems: 'center', justifyContent: 'center' },
-  primaryText: { color: theme.inverseInk, fontSize: 15, fontWeight: '600' },
+  primary: { minWidth: 104, height: 40, paddingHorizontal: space.md, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  primaryText: { fontSize: 15, fontWeight: '600' },
   disabled: { opacity: 0.4 },
   editCard: { backgroundColor: theme.surface, borderRadius: radius.lg, paddingHorizontal: space.md, paddingVertical: space.sm },
   editTitle: { fontSize: 18, lineHeight: 24, fontWeight: '600', color: theme.ink, paddingVertical: space.sm },
@@ -233,8 +237,6 @@ const styles = StyleSheet.create({
   chips: { flexGrow: 0, marginHorizontal: -space.md },
   chipsContent: { paddingHorizontal: space.md, gap: space.xs + 2 },
   chip: { backgroundColor: theme.surface, borderRadius: radius.pill, paddingHorizontal: space.sm + 4, paddingVertical: 9 },
-  chipOn: { backgroundColor: theme.inverse },
   chipText: { fontSize: 14, fontWeight: '600', color: theme.ink },
-  chipTextOn: { color: theme.inverseInk },
-  save: { minWidth: 64, height: 32, paddingHorizontal: space.sm + 4, borderRadius: radius.pill, backgroundColor: theme.inverse, alignItems: 'center', justifyContent: 'center' },
+  save: { minWidth: 64, height: 32, paddingHorizontal: space.sm + 4, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
 });

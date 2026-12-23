@@ -3,9 +3,12 @@
 import { FlatList, Image, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import type { ProjectRow, ThreadRow } from '../lib/api';
+import { projectKey } from '../lib/accent';
 import { PressableScale } from './PressableScale';
+import { anchorOf } from './GlassMenu';
 import { useProjectMenu } from './ProjectMenu';
 import { theme, useEdge, radius, space } from '../lib/theme';
+import { useAccent } from '../lib/use-accent';
 
 // The id the project screen uses for threads that are in no project.
 export const NO_PROJECT = 'none';
@@ -62,6 +65,7 @@ export function BotGrid({ projects, threads, list = false, bottomSpace = 0, topS
 
 // The round bot: the project's picture when it has one, otherwise its first letter.
 function Bot({ tile, list }: { tile: Tile; list: boolean }) {
+  const accent = useAccent(tile.runnerId ? [projectKey(tile.runnerId, tile.id)] : []);
   const { bg } = useEdge();
   const loose = tile.id === NO_PROJECT;
   const glyph = (tile.title.trim().charAt(0) || '?').toUpperCase();
@@ -72,14 +76,14 @@ function Bot({ tile, list }: { tile: Tile; list: boolean }) {
       accessibilityLabel={tile.needsYou ? `${tile.title}, ${tile.needsYou} need you` : tile.title}
       style={list ? styles.row : styles.bot}
       // Hold a bot for its menu. The No project bot has none.
-      onLongPress={tile.runnerId ? () => openMenu({ id: tile.id, runnerId: tile.runnerId!, title: tile.title }) : undefined}
+      onLongPress={tile.runnerId ? (e) => openMenu({ id: tile.id, runnerId: tile.runnerId!, title: tile.title }, anchorOf(e), true) : undefined}
       onPress={() =>
         router.push({ pathname: '/project', params: { id: tile.id, title: tile.title, ...(tile.runnerId ? { runnerId: tile.runnerId } : {}) } })
       }
     >
       <View>
-        <View style={[styles.avatar, list && styles.small, loose && styles.avatarLoose]}>
-          {tile.imageUrl ? <Image source={{ uri: tile.imageUrl }} style={list ? styles.small : styles.avatarImage} /> : <Text style={[styles.avatarText, list && styles.smallText, loose && styles.avatarTextLoose]}>{loose ? '···' : glyph}</Text>}
+        <View style={[styles.avatar, { backgroundColor: accent.mine }, list && styles.small, loose && styles.avatarLoose]}>
+          {tile.imageUrl ? <Image source={{ uri: tile.imageUrl }} style={list ? styles.small : styles.avatarImage} /> : <Text style={[styles.avatarText, { color: accent.mineInk }, list && styles.smallText, loose && styles.avatarTextLoose]}>{loose ? '···' : glyph}</Text>}
         </View>
         {tile.needsYou ? (
           <View style={[styles.badge, { borderColor: bg }]}>
@@ -112,14 +116,13 @@ const styles = StyleSheet.create({
     width: AVATAR,
     height: AVATAR,
     borderRadius: AVATAR / 2,
-    backgroundColor: theme.mine,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
   avatarLoose: { backgroundColor: theme.surface },
   avatarImage: { width: AVATAR, height: AVATAR },
-  avatarText: { fontSize: 28, fontWeight: '700', color: theme.mineInk },
+  avatarText: { fontSize: 28, fontWeight: '700' },
   avatarTextLoose: { color: theme.ink },
   badge: {
     position: 'absolute',

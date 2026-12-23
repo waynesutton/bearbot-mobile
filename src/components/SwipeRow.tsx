@@ -10,6 +10,7 @@ import { phoneUpdateThread, type ThreadChange, type ThreadRow } from '../lib/api
 import { hibernateChoices } from '../lib/thread-menu';
 import { haptic } from '../lib/motion';
 import { theme, space } from '../lib/theme';
+import { useAccent } from '../lib/use-accent';
 
 // Past this share of the row's width, letting go finishes the swipe.
 const COMMIT = 0.4;
@@ -17,6 +18,7 @@ const COMMIT = 0.4;
 const FLICK = 0.5;
 
 export function SwipeRow({ thread, token, children }: { thread: ThreadRow; token: string; children: ReactNode }) {
+  const accent = useAccent();
   const { width } = useWindowDimensions();
   const update = useMutation(phoneUpdateThread);
   const [x] = useState(() => new Animated.Value(0));
@@ -126,8 +128,8 @@ export function SwipeRow({ thread, token, children }: { thread: ThreadRow; token
       <Animated.View style={[styles.under, styles.hibernate, { opacity: leftShown }]}>
         <Text style={styles.hibernateText}>{asleep ? 'Wake' : 'Hibernate'}</Text>
       </Animated.View>
-      <Animated.View style={[styles.under, styles.archive, { opacity: rightShown }]}>
-        <Text style={styles.archiveText}>{archived ? 'Restore' : 'Archive'}</Text>
+      <Animated.View style={[styles.under, styles.archive, { backgroundColor: accent.fill, opacity: rightShown }]}>
+        <Text style={[styles.archiveText, { color: accent.ink }]}>{archived ? 'Restore' : 'Archive'}</Text>
       </Animated.View>
       <Animated.View style={[styles.row, { transform: [{ translateX: x }] }]} {...pan.panHandlers}>
         {children}
@@ -140,8 +142,8 @@ const styles = StyleSheet.create({
   under: { ...StyleSheet.absoluteFill, justifyContent: 'center', paddingHorizontal: space.lg },
   hibernate: { backgroundColor: theme.surface, alignItems: 'flex-start' },
   hibernateText: { fontSize: 15, fontWeight: '600', color: theme.ink },
-  archive: { backgroundColor: theme.inverse, alignItems: 'flex-end' },
-  archiveText: { fontSize: 15, fontWeight: '600', color: theme.inverseInk },
+  archive: { alignItems: 'flex-end' },
+  archiveText: { fontSize: 15, fontWeight: '600' },
   // The row needs its own background so the labels don't show through it.
   row: { backgroundColor: theme.bg },
 });

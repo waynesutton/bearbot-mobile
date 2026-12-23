@@ -1,4 +1,4 @@
-// Settings: light or dark, haptics, your runners, which Threadbear this iPhone is paired with, the inbox layout, and how to sign out.
+// Settings: light or dark, button colors, haptics, your runners, which Threadbear this iPhone is paired with, the inbox layout, and how to sign out.
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useQuery } from 'convex/react';
@@ -8,9 +8,11 @@ import { useState } from 'react';
 import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 import { usePairedSession, useSession } from '../lib/session';
+import { colorName, type Hex } from '../lib/accent';
 import { haptic } from '../lib/motion';
 import { useUiStyle, type AppearanceChoice } from '../lib/ui-style';
 import { edge, theme, radius, space } from '../lib/theme';
+import { accentFor, useAccent } from '../lib/use-accent';
 
 const LOOKS: { id: AppearanceChoice; label: string }[] = [
   { id: 'system', label: 'System' },
@@ -23,9 +25,10 @@ const LOOKS: { id: AppearanceChoice; label: string }[] = [
 const followsSystem = Number(Constants.platform?.ios?.buildNumber ?? 0) >= 2;
 
 export default function SettingsScreen() {
+  const accent = useAccent();
   const session = usePairedSession();
   const { signOut } = useSession();
-  const { style, setStyle, appearance, setAppearance, haptics, setHaptics } = useUiStyle();
+  const { style, setStyle, appearance, setAppearance, colors, haptics, setHaptics } = useUiStyle();
 
   // Signing out deletes the token from this iPhone. Clearing the session
   // remounts the screens, and the launch screen sends the phone to pairing.
@@ -41,6 +44,7 @@ export default function SettingsScreen() {
   const [now] = useState(() => Date.now());
   const online = runners?.filter((r) => isOnline(r, now)).length;
 
+  const custom = Object.values(colors.projects);
   const host = new URL(session.deploymentURL).host;
   return (
     <ScrollView style={styles.wrap} contentContainerStyle={styles.content}>
@@ -56,13 +60,13 @@ export default function SettingsScreen() {
                   key={id}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: on }}
-                  style={[styles.segment, on && styles.segmentOn]}
+                  style={[styles.segment, on && { backgroundColor: accent.fill }]}
                   onPress={() => {
                     if (!on) haptic.select();
                     setAppearance(id);
                   }}
                 >
-                  <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{label}</Text>
+                  <Text style={[styles.segmentText, on && { color: accent.ink }]}>{label}</Text>
                 </Pressable>
               );
             })}
@@ -71,6 +75,20 @@ export default function SettingsScreen() {
             <Text style={styles.detail}>This build stays light on System. It follows your iPhone after the next cable install. Light and Dark work now.</Text>
           ) : null}
         </View>
+        <View style={styles.rule} />
+        <LinkRow
+          title="App color"
+          detail={colors.app ? `${colorName(colors.app)}, on buttons and your messages.` : 'Pick a color for buttons and your messages.'}
+          dots={[colors.app]}
+          onPress={() => router.push('/color')}
+        />
+        <View style={styles.rule} />
+        <LinkRow
+          title="Project colors"
+          detail={custom.length ? `${custom.length} ${custom.length === 1 ? 'project has its' : 'projects have their'} own color.` : 'Give a project its own color.'}
+          dots={custom.slice(0, 3)}
+          onPress={() => router.push('/project-colors')}
+        />
         <View style={styles.rule} />
         <View style={styles.row}>
           <View style={styles.words}>
@@ -85,7 +103,7 @@ export default function SettingsScreen() {
               // Felt only when turning it on: once off, it stays silent.
               haptic.success();
             }}
-            trackColor={{ true: theme.inverse, false: theme.fill }}
+            trackColor={{ true: accent.fill, false: theme.fill }}
           />
         </View>
         <View style={styles.rule} />
@@ -146,8 +164,8 @@ function Fact({ label, value }: { label: string; value: string }) {
   );
 }
 
-// A row that opens another screen.
-function LinkRow({ title, detail, onPress }: { title: string; detail: string; onPress: () => void }) {
+// A row that opens another screen. `dots` shows the colors picked there; no color is the default.
+function LinkRow({ title, detail, dots = [], onPress }: { title: string; detail: string; dots?: (Hex | undefined)[]; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="link"
@@ -161,6 +179,7 @@ function LinkRow({ title, detail, onPress }: { title: string; detail: string; on
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.detail}>{detail}</Text>
       </View>
+      {dots.map((hex, i) => <View key={i} style={[styles.colorDot, { backgroundColor: accentFor(hex).fill }]} />)}
       <Text style={styles.chevron}>›</Text>
     </Pressable>
   );
@@ -168,6 +187,7 @@ function LinkRow({ title, detail, onPress }: { title: string; detail: string; on
 
 // One option in a choice group. A radio dot shows which one is on.
 function Choice({ title, detail, selected, onPress }: { title: string; detail: string; selected: boolean; onPress: () => void }) {
+  const accent = useAccent();
   return (
     <Pressable
       accessibilityRole="radio"
@@ -182,7 +202,7 @@ function Choice({ title, detail, selected, onPress }: { title: string; detail: s
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.detail}>{detail}</Text>
       </View>
-      <View style={[styles.radio, selected && styles.radioOn]} />
+      <View style={[styles.radio, selected && styles.radioOn, selected && { backgroundColor: accent.fill }]} />
     </Pressable>
   );
 }
@@ -201,14 +221,13 @@ const styles = StyleSheet.create({
   detail: { fontSize: 13, color: theme.muted, lineHeight: 18 },
   value: { flexShrink: 1, fontSize: 15, color: theme.muted },
   chevron: { fontSize: 22, color: theme.muted },
+  colorDot: { width: 20, height: 20, borderRadius: 10 },
   pressed: { opacity: 0.6 },
   segments: { flexDirection: 'row', padding: 3, borderRadius: radius.pill, backgroundColor: theme.fill },
   segment: { flex: 1, minHeight: 38, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  segmentOn: { backgroundColor: theme.inverse },
   segmentText: { fontSize: 15, fontWeight: '600', color: theme.ink },
-  segmentTextOn: { color: theme.inverseInk },
   radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: edge.ring },
-  radioOn: { borderColor: 'transparent', backgroundColor: theme.inverse },
+  radioOn: { borderColor: 'transparent' },
   signOut: { marginTop: space.lg, minHeight: 52, alignItems: 'center', justifyContent: 'center' },
   signOutText: { color: theme.danger, fontSize: 16, fontWeight: '600' },
 });

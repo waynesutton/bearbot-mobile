@@ -30,6 +30,10 @@ export const theme = {
   attention: themed('#0A0A0A', '#E5C07B'),
   warning: themed('#C76A00', '#D19A66'),
   danger: themed('#B00020', '#F0808A'),
+  // Behind found words, and the passage you're on. Both read with black words, in light and dark.
+  hit: '#FFE27A',
+  hitNow: '#FFB02E',
+  hitInk: '#0A0A0A',
 } as const;
 
 // Borders need their own colors: React Native draws a border with the build's own

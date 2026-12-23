@@ -2,11 +2,13 @@ import { useProjectStars } from '../lib/project-stars';
 // A project's menu: the three dots on its screen, or a hold on its bot in the
 // grid. Rename and Archive show once the backend has phone:updateProject
 // (API 166). Before that the menu opens the details and copies the name.
-import { ActionSheetIOS, Alert, Clipboard, StyleSheet, View } from 'react-native';
+import { Alert, Clipboard, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useMutation } from 'convex/react';
 import { PROJECT_EDIT_API, phoneUpdateProject } from '../lib/api';
 import { usePairedSession } from '../lib/session';
+import type { Rect } from '../lib/menu-place';
+import { anchorOf, useMenu } from './GlassMenu';
 import { Icon } from './Icon';
 import { PressableScale } from './PressableScale';
 import { haptic } from '../lib/motion';
@@ -16,7 +18,9 @@ export type ProjectRef = { id: string; runnerId: string; title: string };
 
 // Returns the function that opens the menu. `onArchived` runs after an
 // archive is sent, so the project's own screen can step back to the grid.
-export function useProjectMenu(onArchived?: () => void) {
+// That screen passes `onFind` too, since it's already where the search happens.
+export function useProjectMenu(onArchived?: () => void, onFind?: () => void) {
+  const menu = useMenu();
   const session = usePairedSession();
   const { stars, toggle: toggleStar } = useProjectStars();
   const update = useMutation(phoneUpdateProject);
@@ -64,38 +68,38 @@ export function useProjectMenu(onArchived?: () => void) {
     ]);
   }
 
-  return function open(project: ProjectRef) {
+  // `beside` is for a hold on a project, which stays in view next to its menu.
+  return function open(project: ProjectRef, anchor: Rect, beside = false) {
     const key = `project:${project.runnerId}:${project.id}`;
-    const actions: { label: string; run: () => void }[] = [
-      { label: stars.includes(key) ? 'Remove star' : 'Star project', run: () => toggleStar(key) },
-      { label: 'View and edit project', run: () => router.push({ pathname: '/project-info', params: project }) },
-      ...(canEdit ? [{ label: 'Rename…', run: () => rename(project) }] : []),
-      {
-        label: 'Copy project name',
-        run: () => {
-          Clipboard.setString(project.title);
-          haptic.success();
-        },
-      },
-      ...(canEdit ? [{ label: 'Archive', run: () => archive(project) }] : []),
-    ];
+    const starred = stars.includes(key);
+    const copy = () => {
+      Clipboard.setString(project.title);
+      haptic.success();
+    };
     haptic.select();
-    ActionSheetIOS.showActionSheetWithOptions(
-      {
-        title: project.title,
-        options: [...actions.map((a) => a.label), 'Cancel'],
-        cancelButtonIndex: actions.length,
-        ...(canEdit ? { destructiveButtonIndex: actions.length - 1 } : {}),
-      },
-      (i) => actions[i]?.run(),
-    );
+    menu({
+      anchor,
+      beside,
+      title: beside ? project.title : undefined,
+      groups: [
+        [
+          { label: 'Find in threads', icon: 'magnifyingglass', onPress: onFind ?? (() => router.push({ pathname: '/project', params: { ...project, find: '1' } })) },
+          { label: 'View and edit project', icon: 'info.circle', onPress: () => router.push({ pathname: '/project-info', params: project }) },
+          { label: starred ? 'Remove star' : 'Star project', icon: starred ? 'star.slash' : 'star', onPress: () => toggleStar(key) },
+          { label: 'Project color', icon: 'paintpalette', onPress: () => router.push({ pathname: '/color', params: project }) },
+          ...(canEdit ? [{ label: 'Rename', icon: 'pencil' as const, onPress: () => rename(project) }] : []),
+          { label: 'Copy project name', icon: 'doc.on.doc', onPress: copy },
+        ],
+        canEdit ? [{ label: 'Archive', icon: 'archivebox', danger: true, onPress: () => archive(project) }] : [],
+      ],
+    });
   };
 }
 
-export function ProjectMenuButton({ project }: { project: ProjectRef }) {
-  const open = useProjectMenu(() => router.back());
+export function ProjectMenuButton({ project, onFind }: { project: ProjectRef; onFind: () => void }) {
+  const open = useProjectMenu(() => router.back(), onFind);
   return (
-    <PressableScale accessibilityRole="button" accessibilityLabel="Project menu" hitSlop={10} style={styles.button} onPress={() => open(project)}>
+    <PressableScale accessibilityRole="button" accessibilityLabel="Project menu" hitSlop={10} style={styles.button} onPress={(e) => open(project, anchorOf(e))}>
       <Icon
         name="ellipsis"
         size={18}

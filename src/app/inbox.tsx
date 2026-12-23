@@ -1,7 +1,7 @@
 // Inbox: your threads, live from the Mac's mirror. Threads that need you come first.
 // In the bot view, the screen is a grid or list of projects instead, and each one opens its own threads.
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { Alert, Keyboard, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -12,6 +12,7 @@ import { useUiStyle } from '../lib/ui-style';
 import { homeGroups } from '../lib/home-groups';
 import { useProjectStars } from '../lib/project-stars';
 import { useProjectMenu } from '../components/ProjectMenu';
+import { anchorOf, useMenu } from '../components/GlassMenu';
 import { PendingStarts } from '../components/PendingStarts';
 import { PendingStars } from '../components/PendingStars';
 import { HomeShortcuts, type HomeView } from '../components/HomeShortcuts';
@@ -22,6 +23,7 @@ import { EASE_OUT, haptic } from '../lib/motion';
 import { Icon } from '../components/Icon';
 import { PressableScale } from '../components/PressableScale';
 import { edge, theme, useEdge, space } from '../lib/theme';
+import { useAccent } from '../lib/use-accent';
 
 export default function InboxScreen() {
   const { style } = useUiStyle();
@@ -29,12 +31,14 @@ export default function InboxScreen() {
 }
 
 function Home() {
+  const accent = useAccent();
   const session = usePairedSession();
   const { style, projectList } = useUiStyle();
   const [selected, select] = useState<HomeView>();
   const view = selected ?? (style === 'bot' ? 'Projects' : 'Inbox');
   const { stars } = useProjectStars();
-  const menu = useProjectMenu();
+  const projectMenu = useProjectMenu();
+  const menu = useMenu();
   const insets = useSafeAreaInsets();
 
   // Search starts as a round button at the bottom left and opens into a bar to type in.
@@ -67,13 +71,19 @@ function Home() {
   }
 
   // New items made while looking at Stars are starred once they exist.
-  function create() {
+  function create(e: GestureResponderEvent) {
     const star = view === 'Stars' ? '1' : '0';
-    Alert.alert('Create', star === '1' ? 'New items go into Stars.' : undefined, [
-      { text: 'New thread', onPress: () => router.push({ pathname: '/new-thread', params: { star } }) },
-      { text: 'New project', onPress: () => router.push({ pathname: '/new-thread', params: { star, newProject: '1' } }) },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+    haptic.select();
+    menu({
+      anchor: anchorOf(e),
+      // Above the button: glass over solid black only smudges it.
+      beside: true,
+      title: star === '1' ? 'New items go into Stars.' : undefined,
+      groups: [[
+        { label: 'New thread', icon: 'square.and.pencil', onPress: () => router.push({ pathname: '/new-thread', params: { star } }) },
+        { label: 'New project', icon: 'folder.badge.plus', onPress: () => router.push({ pathname: '/new-thread', params: { star, newProject: '1' } }) },
+      ]],
+    });
   }
 
   const rest = Math.max(insets.bottom, space.md);
@@ -111,7 +121,7 @@ function Home() {
             <Text style={styles.label}>Projects</Text>
             {starred.map(({ id, runnerId, title }) => (
               <PressableScale key={runnerId + ':' + id} accessibilityRole="button" style={styles.project}
-                onLongPress={() => menu({ id, runnerId, title })}
+                onLongPress={(e) => projectMenu({ id, runnerId, title }, anchorOf(e), true)}
                 onPress={() => router.push({ pathname: '/project', params: { id, runnerId, title } })}>
                 <Icon name="folder" color={theme.ink} size={20} fallback={<Text style={{ color: theme.ink }}>★</Text>} />
                 <Text numberOfLines={1} style={styles.name}>{title}</Text>
@@ -158,8 +168,8 @@ function Home() {
           <Text style={styles.searchCloseText}>✕</Text>
         </PressableScale>
       ) : (
-        <PressableScale accessibilityRole="button" accessibilityLabel="Create" style={[styles.fab, { bottom: Math.max(insets.bottom, space.md) }]} onPress={create}>
-          <Icon name="plus" size={24} color={theme.inverseInk} fallback={<Text style={styles.plus}>+</Text>} />
+        <PressableScale accessibilityRole="button" accessibilityLabel="Create" style={[styles.fab, { bottom: Math.max(insets.bottom, space.md), backgroundColor: accent.fill }]} onPress={create}>
+          <Icon name="plus" size={24} color={accent.ink} fallback={<Text style={[styles.plus, { color: accent.ink }]}>+</Text>} />
         </PressableScale>
       )}
     </View>
@@ -188,7 +198,6 @@ const styles = StyleSheet.create({
     width: FAB,
     height: FAB,
     borderRadius: FAB / 2,
-    backgroundColor: theme.inverse,
     alignItems: 'center',
     justifyContent: 'center',
     // Lifts it off the list behind it.
@@ -197,7 +206,7 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
   },
-  plus: { fontSize: 30, lineHeight: 32, fontWeight: '300', color: theme.inverseInk },
+  plus: { fontSize: 30, lineHeight: 32, fontWeight: '300' },
   wrap: { flex: 1, backgroundColor: theme.bg },
   search: {
     position: 'absolute',

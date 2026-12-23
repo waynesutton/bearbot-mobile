@@ -1,9 +1,10 @@
-// How the app looks and feels: the inbox's layout, the header's icons, light or dark, and haptics.
+// How the app looks and feels: the inbox's layout, the header's icons, light or dark, button colors, and haptics.
 // Saved in the Keychain beside the session. expo-secure-store is already in the
 // app, so this needs no new native module.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Appearance } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
+import { NO_COLORS, parseColors, withAppColor, withProjectColor, type AccentColors, type Hex } from './accent';
 import { DEFAULT_HEADER, isDefaultHeader, parseHeader, type HeaderId } from './header-icons';
 import { setHapticsEnabled } from './motion';
 
@@ -16,6 +17,7 @@ const UI_STYLE_KEY = 'bearbot.ui.v1';
 const LIST_KEY = 'bearbot.projectList.v1';
 const HEADER_KEY = 'bearbot.header.v1';
 const APPEARANCE_KEY = 'bearbot.appearance.v1';
+const COLORS_KEY = 'bearbot.colors.v1';
 const HAPTICS_KEY = 'bearbot.haptics.v1';
 
 // Turns the whole app, with its alerts, menus and keyboard. The colors in theme.ts follow.
@@ -32,6 +34,12 @@ type UiStyleValue = {
   setStyle: (next: UiStyle) => void;
   appearance: AppearanceChoice;
   setAppearance: (next: AppearanceChoice) => void;
+  colors: AccentColors;
+  // No color resets to the default look.
+  setAppColor: (hex?: Hex) => void;
+  // No color resets the project to the app's color.
+  setProjectColor: (key: string, hex?: Hex) => void;
+  resetProjectColors: () => void;
   haptics: boolean;
   setHaptics: (on: boolean) => void;
 };
@@ -43,6 +51,7 @@ export function UiStyleProvider({ children }: { children: ReactNode }) {
   const [projectList, setList] = useState(false);
   const [style, setStyleState] = useState<UiStyle>('classic');
   const [appearance, setAppearanceState] = useState<AppearanceChoice>('system');
+  const [colors, setColors] = useState<AccentColors>(NO_COLORS);
   const [haptics, setHapticsState] = useState(true);
   // False until the saved choice is read, so the inbox never flashes the wrong look.
   const [ready, setReady] = useState(false);
@@ -59,6 +68,7 @@ export function UiStyleProvider({ children }: { children: ReactNode }) {
           setAppearanceState(look);
           applyAppearance(look);
         }
+        setColors(parseColors(await SecureStore.getItemAsync(COLORS_KEY)));
         const feel = (await SecureStore.getItemAsync(HAPTICS_KEY)) !== 'off';
         setHapticsState(feel);
         setHapticsEnabled(feel);
@@ -88,6 +98,14 @@ export function UiStyleProvider({ children }: { children: ReactNode }) {
     SecureStore.setItemAsync(APPEARANCE_KEY, next).catch(() => {});
   }, []);
 
+  const saveColors = useCallback((next: AccentColors) => {
+    setColors(next);
+    SecureStore.setItemAsync(COLORS_KEY, JSON.stringify(next)).catch(() => {});
+  }, []);
+  const setAppColor = useCallback((hex?: Hex) => saveColors(withAppColor(colors, hex)), [colors, saveColors]);
+  const setProjectColor = useCallback((key: string, hex?: Hex) => saveColors(withProjectColor(colors, key, hex)), [colors, saveColors]);
+  const resetProjectColors = useCallback(() => saveColors({ ...colors, projects: {} }), [colors, saveColors]);
+
   const setHaptics = useCallback((on: boolean) => {
     setHapticsState(on);
     setHapticsEnabled(on);
@@ -101,7 +119,7 @@ export function UiStyleProvider({ children }: { children: ReactNode }) {
     save.catch(() => {});
   }, []);
 
-  const value = useMemo(() => ({ header, setHeader, style, setStyle, projectList, setProjectList, appearance, setAppearance, haptics, setHaptics }), [header, setHeader, style, setStyle, projectList, setProjectList, appearance, setAppearance, haptics, setHaptics]);
+  const value = useMemo(() => ({ header, setHeader, style, setStyle, projectList, setProjectList, appearance, setAppearance, colors, setAppColor, setProjectColor, resetProjectColors, haptics, setHaptics }), [header, setHeader, style, setStyle, projectList, setProjectList, appearance, setAppearance, colors, setAppColor, setProjectColor, resetProjectColors, haptics, setHaptics]);
 
   if (!ready) return null;
   return <UiStyleContext.Provider value={value}>{children}</UiStyleContext.Provider>;
