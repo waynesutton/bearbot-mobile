@@ -3,7 +3,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { Task } from '../lib/api';
 import { dueLabel } from '../lib/tasks';
-import { theme, radius, space } from '../lib/theme';
+import { edge, theme, radius, space } from '../lib/theme';
 import { PressableScale } from './PressableScale';
 import { Icon } from './Icon';
 
@@ -62,9 +62,9 @@ export function TaskRow({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, paddingHorizontal: space.md, paddingVertical: 12 },
-  card: { backgroundColor: theme.bg, borderRadius: radius.md, paddingHorizontal: space.sm + 2 },
-  tick: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: theme.muted, alignItems: 'center', justifyContent: 'center' },
-  tickOn: { backgroundColor: theme.inverse, borderColor: theme.inverse },
+  card: { backgroundColor: theme.raised, borderRadius: radius.md, paddingHorizontal: space.sm + 2 },
+  tick: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: edge.ring, alignItems: 'center', justifyContent: 'center' },
+  tickOn: { backgroundColor: theme.inverse, borderColor: 'transparent' },
   tickMark: { color: theme.inverseInk, fontSize: 12, lineHeight: 14, fontWeight: '700' },
   body: { flex: 1, gap: 3 },
   title: { fontSize: 16, lineHeight: 22, color: theme.ink },

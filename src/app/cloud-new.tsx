@@ -9,9 +9,10 @@ import { useAction, useQuery } from 'convex/react';
 import { phoneCloudChoices, phoneStartCloudThread } from '../lib/api';
 import { usePairedSession } from '../lib/session';
 import { haptic } from '../lib/motion';
-import { theme, radius, space } from '../lib/theme';
+import { edge, theme, useEdge, radius, space } from '../lib/theme';
 
 export default function CloudNewScreen() {
+  const { ink } = useEdge();
   const [caret, setCaret] = useState<number>();
   const queueStar = useQueueStar();
   const session = usePairedSession();
@@ -89,7 +90,7 @@ export default function CloudNewScreen() {
           {cloud.repos.map((r) => {
             const on = r.repoId === repoId;
             return (
-              <PressableScale key={r.repoId} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[styles.row, on && styles.rowOn]} onPress={() => setPickedRepoId(r.repoId)}>
+              <PressableScale key={r.repoId} accessibilityRole="radio" accessibilityState={{ checked: on }} style={[styles.row, on && { borderColor: ink }]} onPress={() => setPickedRepoId(r.repoId)}>
                 <View style={styles.rowText}>
                   <Text style={styles.rowTitle} numberOfLines={1}>
                     {r.label}
@@ -150,8 +151,8 @@ const styles = StyleSheet.create({
   empty: { color: theme.muted, textAlign: 'center', padding: space.lg, fontSize: 15 },
   label: { fontSize: 13, fontWeight: '600', color: theme.muted, marginTop: space.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
-  chip: { borderWidth: 1, borderColor: theme.line, borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: 8 },
-  chipOn: { borderColor: theme.ink, backgroundColor: theme.inverse },
+  chip: { borderWidth: 1, borderColor: edge.line, borderRadius: radius.sm, paddingHorizontal: space.md, paddingVertical: 8 },
+  chipOn: { borderColor: 'transparent', backgroundColor: theme.inverse },
   chipText: { fontSize: 14, fontWeight: '600', color: theme.ink },
   chipTextOn: { color: theme.inverseInk },
   list: { gap: space.xs },
@@ -160,20 +161,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: space.sm,
     borderWidth: 1,
-    borderColor: theme.line,
+    borderColor: edge.line,
     borderRadius: radius.md,
     padding: space.md,
   },
-  rowOn: { borderColor: theme.ink },
   rowText: { flex: 1, gap: 2 },
   rowTitle: { fontSize: 15, fontWeight: '600', color: theme.ink },
   rowMeta: { fontSize: 13, color: theme.muted },
-  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: theme.ink, backgroundColor: theme.bg },
-  radioOn: { backgroundColor: theme.ink },
+  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: edge.ring, backgroundColor: theme.bg },
+  radioOn: { borderColor: 'transparent', backgroundColor: theme.inverse },
   input: {
     minHeight: 100,
     borderWidth: 1,
-    borderColor: theme.line,
+    borderColor: edge.line,
     borderRadius: radius.md,
     padding: space.md,
     fontSize: 16,

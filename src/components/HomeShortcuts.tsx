@@ -61,7 +61,7 @@ export function HomeShortcuts({ view, select }: { view: HomeView; select: (next:
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.md },
   button: { width: 44, height: 48, justifyContent: 'center', alignItems: 'center' },
-  mark: { position: 'absolute', bottom: 0, width: 17, height: 3, borderRadius: 2, backgroundColor: theme.ink },
+  mark: { position: 'absolute', bottom: 0, width: 17, height: 3, borderRadius: 2, backgroundColor: theme.inverse },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: space.md, paddingRight: space.sm, minHeight: 36 },
   title: { fontSize: 14, fontWeight: '400', color: theme.ink },
   toggle: { width: 44, height: 36, justifyContent: 'center', alignItems: 'center' },

@@ -5,9 +5,9 @@ import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Keyboard, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { PressableScale } from './PressableScale';
-import { documentScanAvailable, filePickerAvailable, photosAvailable } from '../lib/picker';
+import { clipboardAvailable, documentScanAvailable, filePickerAvailable, photosAvailable } from '../lib/picker';
 import { EASE_OUT, haptic } from '../lib/motion';
-import { theme, radius, space } from '../lib/theme';
+import { edge, theme, radius, space } from '../lib/theme';
 import { Icon } from './Icon';
 
 const IN_MS = 170;
@@ -17,8 +17,9 @@ const GREEN = '#34A853';
 const GREY = '#8E8E93';
 const YELLOW = '#F4B400';
 const BLUE = '#1A73E8';
+const PURPLE = '#7E57C2';
 
-export function AddPhotosButton({ onLibrary, onCamera, onScan, onFiles, disabled }: { onLibrary: () => void; onCamera: () => void; onScan: () => void; onFiles: () => void; disabled: boolean }) {
+export function AddPhotosButton({ onLibrary, onCamera, onScan, onFiles, onPaste, disabled }: { onLibrary: () => void; onCamera: () => void; onScan: () => void; onFiles: () => void; onPaste: () => void; disabled: boolean }) {
   const button = useRef<ComponentRef<typeof View>>(null);
   const window = useWindowDimensions();
   const reduced = useReducedMotion();
@@ -95,6 +96,7 @@ export function AddPhotosButton({ onLibrary, onCamera, onScan, onFiles, disabled
             ]}
           >
             <Row label="Photo" color={GREEN} glyph={<PhotoGlyph />} onPress={() => close(onLibrary)} />
+            <Row label="Paste image" color={PURPLE} glyph={<ClipboardGlyph />} note={clipboardAvailable ? undefined : 'Needs a cable install'} onPress={clipboardAvailable ? () => close(onPaste) : undefined} />
             <Row label="Take photo" color={GREY} glyph={<CameraGlyph />} onPress={() => close(onCamera)} />
             <Row label="Scan document" color={YELLOW} glyph={<PageGlyph />} note={documentScanAvailable ? undefined : 'Needs a cable install'} onPress={documentScanAvailable ? () => close(onScan) : undefined} />
             <Row label="Choose file" color={BLUE} glyph={<FolderGlyph />} note={filePickerAvailable ? 'Pictures only for now' : 'Needs a cable install'} onPress={filePickerAvailable ? () => close(onFiles) : undefined} />
@@ -132,6 +134,13 @@ function PhotoGlyph() {
     </View>
   );
 }
+function ClipboardGlyph() {
+  return (
+    <View style={styles.clipboard}>
+      <View style={styles.clipboardClip} />
+    </View>
+  );
+}
 function CameraGlyph() {
   return (
     <View style={styles.camera}>
@@ -160,7 +169,7 @@ const BADGE = 36;
 const WHITE = '#FFFFFF';
 
 const styles = StyleSheet.create({
-  add: { borderWidth: 1, borderColor: theme.line, borderRadius: radius.pill, backgroundColor: theme.bg, width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  add: { borderWidth: 1, borderColor: edge.line, borderRadius: radius.pill, backgroundColor: theme.bg, width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   plus: { color: theme.ink, fontSize: 24, lineHeight: 28, fontWeight: '400' },
   disabled: { opacity: 0.4 },
   menu: {
@@ -168,9 +177,9 @@ const styles = StyleSheet.create({
     width: 250,
     paddingVertical: space.xs,
     borderRadius: radius.lg + 4,
-    backgroundColor: theme.bg,
+    backgroundColor: theme.raised,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: theme.line,
+    borderColor: edge.line,
     shadowColor: '#000',
     shadowOpacity: 0.16,
     shadowRadius: 24,
@@ -184,6 +193,8 @@ const styles = StyleSheet.create({
   badge: { width: BADGE, height: BADGE, borderRadius: BADGE / 2, alignItems: 'center', justifyContent: 'center' },
   photo: { width: 18, height: 14, borderRadius: 3, borderWidth: 2, borderColor: WHITE, alignItems: 'flex-end' },
   photoSun: { width: 4, height: 4, borderRadius: 2, backgroundColor: WHITE, margin: 1 },
+  clipboard: { width: 14, height: 17, borderRadius: 3, borderWidth: 2, borderColor: WHITE, alignItems: 'center' },
+  clipboardClip: { width: 6, height: 4, borderRadius: 1, backgroundColor: WHITE, marginTop: -3 },
   camera: { width: 18, height: 13, borderRadius: 3, backgroundColor: WHITE, alignItems: 'center', justifyContent: 'center' },
   cameraLens: { width: 6, height: 6, borderRadius: 3, backgroundColor: GREY },
   page: { width: 13, height: 16, borderRadius: 2, backgroundColor: WHITE, justifyContent: 'center', gap: 2, paddingHorizontal: 2 },

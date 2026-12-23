@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
-import { EASE_OUT, PRESS_MS } from '../lib/motion';
+import { EASE_OUT, haptic, PRESS_MS } from '../lib/motion';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -13,7 +13,7 @@ const DIP: Dip = { scale: 0.97, ms: PRESS_MS, ease: EASE_OUT };
 
 type Props = Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle>; dip?: Dip };
 
-export function PressableScale({ style, dip = DIP, onPressIn, onPressOut, pressRetentionOffset, ...rest }: Props) {
+export function PressableScale({ style, dip = DIP, onPress, onPressIn, onPressOut, pressRetentionOffset, ...rest }: Props) {
   const reduced = useReducedMotion();
   const [pressed, setPressed] = useState(false);
 
@@ -22,6 +22,15 @@ export function PressableScale({ style, dip = DIP, onPressIn, onPressOut, pressR
       {...rest}
       // A finger that drifts a little still counts as the same press.
       pressRetentionOffset={pressRetentionOffset ?? 16}
+      // After the button's own work, so a button with its own haptic doesn't buzz twice.
+      onPress={
+        onPress
+          ? (e) => {
+              onPress(e);
+              haptic.tap();
+            }
+          : undefined
+      }
       onPressIn={(e) => {
         setPressed(true);
         onPressIn?.(e);

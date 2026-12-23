@@ -130,9 +130,9 @@ const styles = StyleSheet.create({
   empty: { color: theme.muted, textAlign: 'center', paddingHorizontal: space.lg, paddingTop: space.lg, fontSize: 15, lineHeight: 21 },
   heading: { fontSize: 13, fontWeight: '600', color: theme.muted, paddingHorizontal: space.md, paddingTop: space.md, paddingBottom: space.xs },
   project: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.md, paddingVertical: 10 },
-  avatar: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2, backgroundColor: theme.inverse, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  avatar: { width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2, backgroundColor: theme.mine, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   avatarImage: { width: AVATAR, height: AVATAR },
-  avatarText: { color: theme.inverseInk, fontSize: 18, fontWeight: '600' },
+  avatarText: { color: theme.mineInk, fontSize: 18, fontWeight: '600' },
   projectTitle: { flex: 1, fontSize: 17, color: theme.ink },
   projectKind: { fontSize: 13, color: theme.muted },
 });

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import type { ThreadRow } from '../lib/api';
 import { theme, radius, space, timeAgo } from '../lib/theme';
+import { haptic } from '../lib/motion';
 import { PulseDot } from './PulseDot';
 import { plainPreview } from '../lib/markdown';
 
@@ -17,7 +18,10 @@ export function ThreadItem({ thread }: { thread: ThreadRow }) {
     <Pressable
       accessibilityRole="button"
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-      onPress={() => router.push(`/thread/${encodeURIComponent(thread.threadId)}`)}
+      onPress={() => {
+        haptic.tap();
+        router.push(`/thread/${encodeURIComponent(thread.threadId)}`);
+      }}
     >
       {/* A breathing dot while the agent runs, a solid dot for unread. */}
       <View style={styles.gutter}>
@@ -47,7 +51,7 @@ const styles = StyleSheet.create({
   gutter: { width: THREAD_GUTTER, height: 22, alignItems: 'center', justifyContent: 'center' },
   body: { flex: 1, gap: 4, paddingLeft: space.xs },
   rowTop: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.ink },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: theme.inverse },
   title: { flex: 1, fontSize: 17, lineHeight: 22, fontWeight: '700', color: theme.ink, letterSpacing: -0.2 },
   titleRead: { fontWeight: '500' },
   time: { fontSize: 13, color: theme.muted, fontVariant: ['tabular-nums'] },
@@ -59,7 +63,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.sm,
     paddingVertical: 4,
     borderRadius: radius.pill,
-    backgroundColor: theme.inverse,
+    backgroundColor: theme.attention,
     color: theme.inverseInk,
     fontSize: 12,
     fontWeight: '600',

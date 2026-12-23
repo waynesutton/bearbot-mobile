@@ -1,11 +1,12 @@
 {
   "name": "bearbot-mobile",
-  "version": "1.16.0",
+  "version": "1.18.0",
   "main": "expo-router/entry",
   "dependencies": {
     "convex": "^1.51.2",
     "expo": "~58.1.3",
     "expo-camera": "~58.0.15",
+    "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",
     "expo-document-picker": "~58.0.5",
     "expo-font": "~58.0.12",
@@ -36,7 +37,7 @@
     "start": "expo start",
     "ios": "expo run:ios --device",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/lib/home-groups.test.ts src/lib/pairing.test.ts src/lib/uploads.test.ts src/lib/runners.test.ts src/lib/asks.test.ts src/lib/markdown.test.ts src/lib/tasks.test.ts src/lib/thread-menu.test.ts src/lib/models.test.ts src/lib/model-picker.test.ts src/lib/project-edit.test.ts src/lib/header-icons.test.ts src/lib/done-card.test.ts src/lib/project-threads.test.ts",
+    "test": "node --test src/lib/home-groups.test.ts src/lib/pairing.test.ts src/lib/uploads.test.ts src/lib/runners.test.ts src/lib/asks.test.ts src/lib/markdown.test.ts src/lib/tasks.test.ts src/lib/thread-menu.test.ts src/lib/models.test.ts src/lib/model-picker.test.ts src/lib/project-edit.test.ts src/lib/header-icons.test.ts src/lib/done-card.test.ts src/lib/project-threads.test.ts src/lib/prints.test.ts",
     "doctor": "expo-doctor",
     "update:phone": "npx -y eas-cli@latest update --channel production --environment production --platform ios",
     "lint": "expo lint"

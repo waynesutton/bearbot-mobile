@@ -1,13 +1,13 @@
 // The card under a finished turn that needs nothing: what's still open, the
 // agent's follow-ups to tick and send, and pills to archive or hibernate.
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View, useColorScheme } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { router } from 'expo-router';
 import type { ThreadRow } from '../lib/api';
 import { cardHibernateChoices, endText, followUpMessage, linkWords, orderedEnds, toggleFollowUp } from '../lib/done-card';
 import { EASE_CARD, EASE_CARD_FN, haptic } from '../lib/motion';
-import { theme, radius, space } from '../lib/theme';
+import { edge, theme, radius, space } from '../lib/theme';
 import { DrawnCheck, Tick } from './DrawnCheck';
 import { Icon } from './Icon';
 import { PressableScale } from './PressableScale';
@@ -17,12 +17,8 @@ const QUICK_MS = 150;
 const SEND_HEIGHT = 44;
 const appear = { from: { opacity: 0, transform: [{ translateY: 10 }] }, to: { opacity: 1, transform: [{ translateY: 0 }] } };
 
-// The app is light only for now (app.json), so dark waits here until it isn't.
-const palettes = {
-  light: { bg: theme.bg, line: theme.line, ink: theme.ink, muted: theme.muted, fill: '#E3E3E8', accent: theme.inverse, onAccent: theme.inverseInk },
-  dark: { bg: '#1C1C1E', line: '#38383A', ink: '#FFFFFF', muted: '#98989F', fill: '#2C2C2E', accent: '#FFFFFF', onAccent: '#0A0A0A' },
-};
-type Colors = (typeof palettes)['dark'];
+const c = { bg: theme.bg, line: theme.line, ink: theme.ink, muted: theme.muted, fill: theme.fill, accent: theme.inverse, onAccent: theme.inverseInk };
+type Colors = typeof c;
 
 export function DoneCard({
   thread,
@@ -46,7 +42,6 @@ export function DoneCard({
   // The card has faded after Archive or a hibernate choice.
   onLeft: () => void;
 }) {
-  const c: Colors = palettes[useColorScheme() === 'dark' ? 'dark' : 'light'];
   const reduced = useReducedMotion();
   const [picked, setPicked] = useState<number[]>([]);
   const [leaving, setLeaving] = useState(false);
@@ -91,12 +86,12 @@ export function DoneCard({
       <Animated.View
         style={[
           styles.card,
-          { backgroundColor: c.bg, borderColor: c.line },
+          { backgroundColor: c.bg, borderColor: edge.line },
           reduced ? null : { animationName: appear, animationDuration: 500, animationTimingFunction: EASE_CARD, animationFillMode: 'both' },
         ]}
       >
         <View style={styles.header} accessible accessibilityRole="header" accessibilityLabel="Done">
-          <DrawnCheck size={18} color={c.muted} />
+          <DrawnCheck size={18} color={edge.ring} />
           <Text style={[styles.title, { color: c.muted }]}>Done</Text>
         </View>
 
@@ -205,7 +200,7 @@ function FollowUpMark({ on, colors }: { on: boolean; colors: Colors }) {
 
   const filled = useAnimatedStyle(() => ({ transform: [{ scale: fill.get() }] }));
   return (
-    <View style={[styles.mark, styles.circle, { borderColor: colors.muted }]}>
+    <View style={[styles.mark, styles.circle, { borderColor: edge.ring }]}>
       <Animated.View style={[styles.circleFill, { backgroundColor: colors.accent }, filled]}>
         <Tick size={MARK} stroke={2} color={colors.onAccent} progress={tick} />
       </Animated.View>

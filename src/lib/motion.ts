@@ -16,15 +16,35 @@ export const EASE_IN_OUT_FN = Easing.bezier(0.77, 0, 0.175, 1);
 // Press feedback stays under 150ms: it's felt dozens of times a day.
 export const PRESS_MS = 120;
 
+// The Haptics switch in Settings. ui-style.tsx reads the saved choice and sets it here.
+let enabled = true;
+export function setHapticsEnabled(on: boolean) {
+  enabled = on;
+}
+
+// A plain tap right after another haptic is the same press, so it stays silent.
+const SAME_PRESS_MS = 80;
+let last = 0;
+
+function play(run: () => Promise<void>) {
+  if (!enabled) return;
+  last = Date.now();
+  // Failures are ignored: haptics are off for many people and that's fine.
+  run().catch(() => {});
+}
+
 // One haptic per meaningful moment, always alongside something visible.
-// Failures are ignored: haptics are off for many people and that's fine.
 export const haptic = {
+  // Any button or row that opens something. The lightest one.
+  tap: () => {
+    if (Date.now() - last > SAME_PRESS_MS) play(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft));
+  },
   // A choice ticks over: a project in the bot strip, a runner on New thread.
-  select: () => Haptics.selectionAsync().catch(() => {}),
+  select: () => play(() => Haptics.selectionAsync()),
   // Stopping a running agent.
-  stop: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {}),
+  stop: () => play(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)),
   // A thread started, or the phone paired.
-  success: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {}),
+  success: () => play(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)),
   // A send, upload or start failed.
-  error: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {}),
+  error: () => play(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)),
 };

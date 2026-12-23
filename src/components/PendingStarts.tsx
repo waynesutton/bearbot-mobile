@@ -5,7 +5,7 @@ import { phoneCommand, phoneRunners, type CommandState, type RunnerRow } from '.
 import { useStoredKeys } from '../lib/project-stars';
 import { startStatus } from '../lib/runners';
 import { usePairedSession } from '../lib/session';
-import { space, theme } from '../lib/theme';
+import { edge, space, theme } from '../lib/theme';
 import { PressableScale } from './PressableScale';
 
 type Receipt = { commandId: string; runnerId: string; name: string; preview: string };
@@ -60,7 +60,7 @@ function Pending({ receipt, runners, dismiss }: { receipt: Receipt; runners?: Ru
 const styles = StyleSheet.create({
   list: { maxHeight: '25%', flexGrow: 0 },
   rows: { paddingHorizontal: space.md },
-  row: { paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.line },
+  row: { paddingVertical: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: edge.line },
   title: { color: theme.ink, fontSize: 16, fontWeight: '600' },
   detail: { color: theme.muted, fontSize: 14, marginTop: 3 },
   dismiss: { color: theme.ink, paddingVertical: space.sm, fontWeight: '600' },

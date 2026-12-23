@@ -21,15 +21,16 @@ import { ThreadMenu } from '../../components/ThreadMenu';
 import { ThreadTools } from '../../components/ThreadTools';
 import { ModelSheet } from '../../components/ModelSheet';
 import { applyChange, pillLabel, threadContext, type PickerChange, type PickerContext } from '../../lib/model-picker';
-import { DraftRead } from '../../components/PrintCard';
+import { DraftRead, ThreadRunner } from '../../components/PrintCard';
 import { Markdown } from '../../components/Markdown';
 import { Picture, ReplyPictures, SentPictures } from '../../components/Pictures';
 import { isDone } from '../../lib/done-card';
 import type { AskAnswer } from '../../lib/asks';
 import { Icon } from '../../components/Icon';
-import { theme, radius, space } from '../../lib/theme';
+import { edge, theme, useEdge, radius, space } from '../../lib/theme';
 
 export default function ThreadScreen() {
+  const { ink } = useEdge();
   const [caret, setCaret] = useState<number>();
   const session = usePairedSession();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -188,7 +189,7 @@ export default function ThreadScreen() {
           a plain back arrow, the title in a capsule, and the three dots menu. */}
       <View style={[styles.bar, { paddingTop: insets.top + space.xs }]} pointerEvents="box-none">
         <PressableScale accessibilityRole="button" accessibilityLabel="Back" hitSlop={8} style={styles.barButton} onPress={() => router.back()}>
-          <Icon name="chevron.left" size={16} color={theme.ink} fallback={<View style={styles.chevron} />} />
+          <Icon name="chevron.left" size={16} color={theme.ink} fallback={<View style={[styles.chevron, { borderColor: ink }]} />} />
         </PressableScale>
         <View style={styles.barTitleWrap} pointerEvents="none">
           <View style={styles.barTitlePill}>
@@ -234,6 +235,7 @@ export default function ThreadScreen() {
       {data === undefined ? (
         <Text style={styles.empty}>Loading thread</Text>
       ) : (
+        <ThreadRunner.Provider value={runners?.find((r) => r.runnerId === data.thread.runnerId)}>
         <DraftRead.Provider value={(request) => {
           if (draft.trim()) {
             setError('Save or send your current draft before requesting a document.');
@@ -271,6 +273,7 @@ export default function ThreadScreen() {
             ListEmptyComponent={<Text style={styles.empty}>No messages yet.</Text>}
           />
         </DraftRead.Provider>
+        </ThreadRunner.Provider>
       )}
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -285,7 +288,7 @@ export default function ThreadScreen() {
       {/* One capsule holds the photo button, the message and the round buttons. */}
       <ThreadMentions caret={caret} token={session.token} value={draft} onChange={setDraft} current={id} style={styles.mentions} />
         <View style={styles.composer}>
-        <AddPhotosButton onLibrary={photos.library} onCamera={photos.camera} onScan={photos.scan} onFiles={photos.files} disabled={sending || photos.full} />
+        <AddPhotosButton onLibrary={photos.library} onCamera={photos.camera} onScan={photos.scan} onFiles={photos.files} onPaste={photos.paste} disabled={sending || photos.full} />
         <TextInput
             onSelectionChange={event => setCaret(event.nativeEvent.selection.end)}
           style={styles.input}
@@ -297,7 +300,7 @@ export default function ThreadScreen() {
           editable={!sending}
         />
         {running ? (
-          <PressableScale accessibilityRole="button" accessibilityLabel="Stop" hitSlop={6} style={styles.stop} onPress={onStop}>
+          <PressableScale accessibilityRole="button" accessibilityLabel="Stop" hitSlop={6} style={[styles.stop, { borderColor: ink }]} onPress={onStop}>
             <View style={styles.stopSquare} />
           </PressableScale>
         ) : null}
@@ -317,7 +320,7 @@ export default function ThreadScreen() {
   );
 }
 
-// One message. Yours sit on the right in black, the agent's on the left in grey.
+// One message. Yours sit on the right in black (blue slate in dark), the agent's on the left in grey.
 // The corner nearest the sender is tighter, so each bubble points at who said it.
 function Bubble({ message, pictures }: { message: ThreadMessage; pictures: PhoneImage[] }) {
   const mine = message.role === 'user';
@@ -351,9 +354,9 @@ const BAR = 36;
 const TAIL = 6;
 // A white backing with a hairline edge and a light shadow, for what floats over the messages.
 const floating = {
-  backgroundColor: theme.bg,
+  backgroundColor: theme.raised,
   borderWidth: StyleSheet.hairlineWidth,
-  borderColor: theme.line,
+  borderColor: edge.line,
   shadowColor: '#000',
   shadowOpacity: 0.1,
   shadowRadius: 8,
@@ -369,7 +372,7 @@ const styles = StyleSheet.create({
   barTitlePill: { maxWidth: '100%', height: BAR, borderRadius: BAR / 2, paddingHorizontal: space.md, justifyContent: 'center', ...floating },
   barTitle: { fontSize: 15, fontWeight: '600', color: theme.ink },
   // A drawn back arrow: two sides of a small square, turned.
-  chevron: { width: 9, height: 9, marginLeft: 3, borderLeftWidth: 2, borderBottomWidth: 2, borderColor: theme.ink, transform: [{ rotate: '45deg' }] },
+  chevron: { width: 9, height: 9, marginLeft: 3, borderLeftWidth: 2, borderBottomWidth: 2, transform: [{ rotate: '45deg' }] },
   dots: { flexDirection: 'row', gap: 2.5 },
   dot: { width: 3, height: 3, borderRadius: 1.5, backgroundColor: theme.ink },
   list: { padding: space.md, gap: space.sm },
@@ -378,11 +381,11 @@ const styles = StyleSheet.create({
   rowEnd: { justifyContent: 'flex-end' },
   rowStart: { justifyContent: 'flex-start' },
   bubble: { maxWidth: '88%', borderRadius: radius.lg, paddingHorizontal: space.md, paddingVertical: space.sm },
-  bubbleMine: { backgroundColor: theme.inverse, borderBottomRightRadius: TAIL },
+  bubbleMine: { backgroundColor: theme.mine, borderBottomRightRadius: TAIL },
   bubbleTheirs: { backgroundColor: theme.surface, borderBottomLeftRadius: TAIL },
   pinned: { gap: space.sm, marginTop: space.sm },
   bubbleText: { fontSize: 15, lineHeight: 21, color: theme.ink },
-  bubbleTextMine: { color: theme.inverseInk },
+  bubbleTextMine: { color: theme.mineInk },
   error: { color: theme.danger, paddingHorizontal: space.md, paddingBottom: space.xs, fontSize: 14 },
   // Lines the first chip up with the composer and leaves a clear gap above it.
   mentions: { paddingHorizontal: space.sm, paddingTop: space.xs, paddingBottom: space.sm },
@@ -414,7 +417,6 @@ const styles = StyleSheet.create({
     borderRadius: ROUND / 2,
     backgroundColor: theme.bg,
     borderWidth: 1.5,
-    borderColor: theme.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },

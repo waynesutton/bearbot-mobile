@@ -7,7 +7,7 @@ import { Icon } from '../components/Icon';
 import { addIcon, DEFAULT_HEADER, hiddenIcons, isDefaultHeader, isLocked, MAX_HEADER, moveIcon, removeIcon, type HeaderId } from '../lib/header-icons';
 import { haptic } from '../lib/motion';
 import { useUiStyle } from '../lib/ui-style';
-import { radius, space, theme } from '../lib/theme';
+import { edge, radius, space, theme } from '../lib/theme';
 
 export default function HeaderIconsScreen() {
   const { header, setHeader } = useUiStyle();
@@ -72,9 +72,9 @@ function Action({ label, symbol, glyph, disabled = false, onPress }: {
 const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: theme.bg },
   content: { padding: space.md, paddingBottom: space.lg * 2 },
-  preview: { flexDirection: 'row', justifyContent: 'space-between', borderWidth: 1, borderColor: theme.line, borderRadius: radius.md, paddingVertical: space.xs },
+  preview: { flexDirection: 'row', justifyContent: 'space-between', borderWidth: 1, borderColor: edge.line, borderRadius: radius.md, paddingVertical: space.xs },
   section: { fontSize: 13, fontWeight: '600', color: theme.muted, marginTop: space.lg, marginBottom: space.xs },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 52, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.line },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 52, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: edge.line },
   cell: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, paddingLeft: space.xs },
   name: { fontSize: 16, color: theme.ink },
@@ -82,5 +82,5 @@ const styles = StyleSheet.create({
   glyph: { fontSize: 22, color: theme.ink },
   disabled: { opacity: 0.2 },
   pressed: { opacity: 0.5 },
-  reset: { marginTop: space.lg, borderWidth: 1, borderColor: theme.line, borderRadius: radius.md, paddingVertical: 14, alignItems: 'center' },
+  reset: { marginTop: space.lg, borderWidth: 1, borderColor: edge.line, borderRadius: radius.md, paddingVertical: 14, alignItems: 'center' },
 });

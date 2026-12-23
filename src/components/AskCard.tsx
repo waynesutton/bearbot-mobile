@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
 import { answersMessage, pickedAnswers, webLinks, type Ask, type AskAnswer } from '../lib/asks';
 import { haptic } from '../lib/motion';
-import { theme, radius, space } from '../lib/theme';
+import { edge, theme, radius, space } from '../lib/theme';
 import { PressableScale } from './PressableScale';
 
 export function AskCard({
@@ -90,15 +90,15 @@ export function AskCard({
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderColor: theme.line, borderRadius: radius.lg, padding: space.md, gap: space.md, marginTop: space.xs },
+  card: { borderWidth: 1, borderColor: edge.line, borderRadius: radius.lg, padding: space.md, gap: space.md, marginTop: space.xs },
   ask: { gap: space.xs + 2 },
   question: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: theme.ink },
   why: { fontSize: 13, lineHeight: 18, color: theme.muted },
-  link: { fontSize: 14, color: theme.ink, textDecorationLine: 'underline' },
+  link: { fontSize: 14, color: theme.link, textDecorationLine: 'underline' },
   option: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, backgroundColor: theme.surface, borderRadius: radius.md, paddingHorizontal: space.sm + 2, paddingVertical: space.sm },
   optionOn: { backgroundColor: theme.inverse },
-  radio: { width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, borderColor: theme.muted, marginTop: 2 },
-  radioOn: { borderColor: theme.inverseInk, backgroundColor: theme.inverseInk },
+  radio: { width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, borderColor: edge.ring, marginTop: 2 },
+  radioOn: { borderColor: 'transparent', backgroundColor: theme.inverseInk },
   optionText: { flex: 1, gap: 2 },
   optionLabel: { fontSize: 15, lineHeight: 20, fontWeight: '600', color: theme.ink },
   optionLabelOn: { color: theme.inverseInk },

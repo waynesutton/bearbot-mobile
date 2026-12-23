@@ -8,7 +8,7 @@ import { useMutation, useQuery } from 'convex/react';
 import { phoneCreate, phoneProjects, phoneShare, phoneUpdateThread, type ThreadChange, type ThreadRow } from '../lib/api';
 import { costLabel, hibernateChoices, moveChoices, moveIsNoop, moveRequest, shareLink, shortFolder } from '../lib/thread-menu';
 import { EASE_OUT, haptic } from '../lib/motion';
-import { theme, radius, space } from '../lib/theme';
+import { edge, theme, radius, space } from '../lib/theme';
 
 // Closing is quicker than opening. Both are transitions, so a tap halfway
 // turns the menu round from where it is instead of restarting it.
@@ -240,7 +240,7 @@ export function ThreadMenu({
 
 function Row({ label, onPress }: { label: string; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="menuitem" style={({ pressed }) => [styles.row, pressed && styles.rowPressed]} onPress={onPress}>
+    <Pressable accessibilityRole="menuitem" style={({ pressed }) => [styles.row, pressed && styles.rowPressed]} onPress={() => { onPress(); haptic.tap(); }}>
       <Text style={styles.rowText}>{label}</Text>
     </Pressable>
   );
@@ -254,9 +254,9 @@ const styles = StyleSheet.create({
     width: 250,
     paddingVertical: space.xs,
     borderRadius: radius.lg,
-    backgroundColor: theme.bg,
+    backgroundColor: theme.raised,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: theme.line,
+    borderColor: edge.line,
     shadowColor: '#000',
     shadowOpacity: 0.16,
     shadowRadius: 24,

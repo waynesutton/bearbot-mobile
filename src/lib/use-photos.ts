@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import { useMutation } from 'convex/react';
 import { phoneDiscardImage, phoneImageUploadUrl } from './api';
-import { loadFilePicker, loadPicker, loadScanner } from './picker';
+import { loadClipboard, loadFilePicker, loadPicker, loadScanner } from './picker';
 import { haptic } from './motion';
 import { MAX_PHOTOS, uploadPhoto } from './uploads';
 import type { TrayPhoto } from '../components/PhotoTray';
@@ -91,6 +91,27 @@ export function usePhotos(token: string, onError: (message: string | null) => vo
     add(result.assets.map((a) => ({ uri: a.uri, mimeType: a.mimeType ?? 'image/jpeg' })));
   }
 
+  // The picture last copied on the phone. iOS may ask before it hands it over.
+  async function pasteImage() {
+    const Clipboard = await loadClipboard();
+    // Looking for a picture never asks, so an empty clipboard says so plainly.
+    if (!(await Clipboard.hasImageAsync())) {
+      onError('There is no copied picture to paste. Copy one first.');
+      return;
+    }
+    const image = await Clipboard.getImageAsync({ format: 'jpeg', jpegQuality: 0.8 });
+    if (!image) {
+      onError('Bearbot could not read the copied picture. Tap Allow Paste when iPhone asks.');
+      return;
+    }
+    add([{ uri: image.data, mimeType: 'image/jpeg' }]);
+  }
+
+  function paste() {
+    onError(null);
+    pasteImage().catch((e) => onError(e instanceof Error ? e.message : 'Could not paste the picture.'));
+  }
+
   function scan() {
     onError(null);
     scanDocument().catch((e) => onError(e instanceof Error ? e.message : 'Could not scan the document.'));
@@ -119,6 +140,7 @@ export function usePhotos(token: string, onError: (message: string | null) => vo
     camera,
     scan,
     files,
+    paste,
     remove,
     clear: () => setPhotos([]),
     full: photos.length >= MAX_PHOTOS,

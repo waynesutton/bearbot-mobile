@@ -1,44 +1,75 @@
 # Bearbot
 
-Your own iPhone app for Threadbear. It pairs with your Mac's Threadbear backend and shows your threads, runners, and replies live. It runs side by side with the App Store Threadbear app.
+An Expo and React Native iPhone client for Threadbear. It pairs with your Mac's Threadbear backend over Convex and runs side by side with the App Store Threadbear app, showing your threads, projects, runners, Prints, tasks, and live replies.
 
-## What it does
+Live interactive walkthrough and full UI showcase: [bear.waynesutton.ai/p/mobileui](https://bear.waynesutton.ai/p/mobileui)
 
-- Pair the iPhone with your Mac by scanning the QR code or pasting the pairing text.
-- Inbox of your threads, with the ones that need you first.
-- New thread from the phone: tap the compose button in the inbox, pick the Mac (or a cloud machine), say what to do, and add photos if you like.
-- If the selected Mac is offline, tap **Queue thread**. Once you see **Thread saved**, you can close Bearbot. Check Inbox or Projects for its status. Threadbear keeps the request for up to 14 days and starts it on that Mac when it reconnects. Your phone needs a connection to save the request.
-- Layout in Settings: Classic (one list) or Bot view (a grid of projects that each open their own threads, plus No project for the rest).
-- Header icons in Settings: pick up to 7 icons for the top of home and set their order. Anything left out stays in the menu, and Reset to default brings back the original six.
-- Thread view with live messages, Send, and Stop while the agent runs.
-- Photos in messages: tap + in the composer to pick up to 6 from your library or take one with the camera. Each uploads as soon as you pick it.
-- Light motion and haptics: buttons respond to a press, photos and inbox rows move into place, and a tap of feedback when a thread starts or something fails. Reduce Motion is respected.
-- Runners screen with online status for each Mac, plus your cloud machines (Fly, InstaBox) with a button to start a cloud thread from the phone.
-- Settings with the server, backend API version, and sign out.
-- Tasks as a list or a board: add, edit, move between columns, and tick off.
-- Project details (goals, state, notes) from a project's three dots, or by holding its bot.
-- Turn on **Show all threads** in a project to list every thread, including running, hibernating and archived ones. Bearbot remembers the choice for each project.
-- Swipe a thread in a project: left to archive, right to hibernate. Swipe an archived thread left to restore it.
-- Tap the model pill in a new or open thread to see your starred models for that pool. Tap **All models** to search or filter by provider. If you have no favorites in the pool, the full list opens automatically.
-- Tap a star to save a favorite. Change effort or login before tapping a model, since choosing a model closes the picker.
-- Open a thread's link buttons.
-- Start a thread inside a project, or pick a project on the new thread screen.
-- Search threads by title or anything said in them, and projects by name.
-- Answer an agent's questions with buttons, and read its replies formatted.
+## Screenshots
 
-## Read Prints and Markdown
+All screenshots below use fictional projects, runners, and device data captured on iPhone 18 Pro.
 
-1. Open **More** in the inbox and choose **Prints and files**.
-2. Tap a published Print to open it in your browser, or tap **Open Markdown from Files** and choose a local or iCloud file up to 512 KB. Bearbot reads the file on your phone.
-3. In a reply, tap a published Print to open it directly. For a Mac-only Print or Markdown path, tapping drafts a request. Review the path and thread audience before sending. The agent’s response becomes part of the conversation, including any shared copy.
+<table>
+  <tr>
+    <td align="center">
+      <img src="docs/screenshots/settings-toggle.jpg" width="230" alt="Bearbot Settings showing Appearance, Haptics, and the Classic vs Bot view layout toggle" /><br />
+      <strong>Settings and Layout toggle</strong><br />
+      <sub>Switch between Classic and Bot view in one tap, plus System / Light / Dark and Haptics.</sub>
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/bot-view-dark.jpg" width="230" alt="Bearbot Bot view project grid in One Dark Pro dark mode" /><br />
+      <strong>Bot view (One Dark Pro dark mode)</strong><br />
+      <sub>Optional project grid or list with Needs you counts and customizable top icons.</sub>
+    </td>
+    <td align="center">
+      <img src="docs/screenshots/prints-runners-dark.jpg" width="230" alt="Bearbot Prints and files grouped by runner in dark mode" /><br />
+      <strong>Prints from every runner</strong><br />
+      <sub>Published Prints grouped by Mac, local Markdown reader, and per runner private Print requests.</sub>
+    </td>
+  </tr>
+</table>
+
+## Classic list or Bot view (toggle in Settings)
+
+Bearbot starts in **Classic** mode (one chronological list of threads with Needs you rows first). Whenever you want a project grid instead, open **Settings → Layout** and toggle **Bot view** on or off in one tap. Your choice is saved in the iPhone Keychain.
+
+* **Classic:** One inbox list of threads across all projects.
+* **Bot view:** Projects shown as round bots in a 3 column grid (or toggled to full width rows right from the Projects heading), plus a **No project** group for threads outside any project.
+
+## Tech stack
+
+Zero third party UI kits or styling libraries. Every screen uses React Native `StyleSheet` driven by a single token file (`src/lib/theme.ts`) with iOS `DynamicColorIOS` light and dark palettes.
+
+| Layer | Package / Tool | Version | Role |
+| --- | --- | --- | --- |
+| Framework | `expo` | `~58.1.3` | Managed native config, Continuous Native Generation (`prebuild`), and native module resolution |
+| UI runtime | `react-native` + `react` | `0.88.2` / `19.3.0` | Native iOS views, Hermes JS runtime, and custom light plus One Dark Pro dark theme |
+| Navigation | `expo-router` | `~58.1.0` | File based native stack (15 routes inside `src/app/`) with `bearbot://` URL scheme |
+| Live backend | `convex` | `^1.51.2` | `ConvexReactClient` live queries, optimistic updates, and 32 hand typed `phone:*` endpoints |
+| Icons and motion | `expo-symbols`, `expo-font`, `expo-haptics`, Reanimated 4 | `~58.0.5` / `~58.0.8` | Native SF Symbols with drawn fallbacks, spring transitions, haptics switch, and Reduce Motion support |
+| Camera and media | `expo-camera`, `expo-image-picker`, `expo-document-picker`, `react-native-document-scanner-plugin` | `58.0.x` / `^2.0.4` | QR pairing scan, photo library, camera capture, Files image picker, and page edge scanning |
+| Security | `expo-secure-store` | `~58.0.4` | iOS Keychain storage for session token, Classic or Bot layout, Appearance, Haptics, Header icons, project stars, and per project Show all threads switches |
+| OTA delivery | `expo-updates` (EAS Update) | `~58.0.23` | Wireless JS and UI updates on the `production` channel (`appVersion` runtime policy) |
+| Quality | `typescript`, `eslint-config-expo`, Node test runner | `~6.0.3` / Node 26 | Strict typecheck (`tsc --noEmit`), lint (`expo lint`), and 94 passing unit tests across 15 files |
+
+## What it does (v1.18.0)
+
+* **Pairing:** Scan your Mac's Threadbear QR code or paste the one use `TBPAIR1_` text. Validates HTTPS origin and code format locally before calling `tokens:claim`.
+* **Appearance and haptics:** Full dark mode using One Dark Pro colors (`System`, `Light`, or `Dark` in Settings → General), grouped Settings cards, and a **Haptics** toggle that silences all tactile feedback when off.
+* **Customizable home header:** Pick up to 7 icons for the top bar and reorder them in **Settings → General → Header icons** with a live preview. Any remaining views stay in the dynamic More menu.
+* **Projects and Show all threads:** Open any project from Bot view, edit Name, Goals, State, and Notes from Project details, or flip **Show all threads** (remembered per project) to load up to 1,000 running, hibernating, and archived threads. Swipe a thread left to archive (or **Restore** an archived thread), and right to hibernate or wake.
+* **Live threads, Done cards, and inline pictures:** Real time Markdown replies, `WorkingPill` progress, interactive `AskCard` answer buttons, animated `DoneCard` summaries with follow up checkboxes and Archive Undo, `#thread` mention chips, Move to project, and inline pictures or video links via `phone:images`.
+* **Starred first model picker:** Port of Threadbear's `ModelPicker.swift` opening on starred models for the active pool, with provider tabs, search, Dedicated Pool, Effort, and Login usage menus synced to the Mac.
+* **Offline thread queue:** Start a thread on an offline Mac and Bearbot queues it for up to 14 days on that specific Mac, showing Offline, Queued, or Starting on home until it runs.
+* **Prints and local Markdown:** Open **More → Prints and files** to browse published Prints grouped by runner, open any Print in the browser, request private Prints from a chosen runner in chat, or read local `.md` files (up to 512 KB) from iOS Files with Reader and Source views.
+* **Tasks and cloud runners:** List and Board views synced to Threadbear's live project tasks (`phone:allTasks`, `taskExtras:board`, `tasksWeb:update`), plus Mac heartbeat health and Fly / InstaBox cloud runners.
 
 ## Requirements
 
-- macOS with Xcode 27 or later, and the iOS SDK it ships with.
-- Node 22 or later (developed on Node 26).
-- CocoaPods (`brew install cocoapods`) and Watchman (`brew install watchman`).
-- An iPhone on iOS 27 with Developer Mode on.
-- A Threadbear backend (`~/threadbear`) that is running, with its Convex deployment.
+* macOS with Xcode 27 or later and the matching iOS SDK.
+* Node 22 or later (developed on Node 26).
+* CocoaPods (`brew install cocoapods`) and Watchman (`brew install watchman`).
+* An iPhone on iOS 27 with Developer Mode enabled.
+* A running Threadbear backend with its Convex deployment.
 
 ## Set up
 
@@ -48,26 +79,29 @@ cd bearbot-mobile
 npm install
 npm test
 npm run typecheck
+npm run lint
 ```
+
+Before building for your own iPhone, update the personal build identifiers in `app.json` (`ios.bundleIdentifier`, `ios.appleTeamId`, `owner`, `updates.url`, and `extra.eas.projectId`) to match your own Apple Developer team and Expo account.
 
 ## Run on your iPhone
 
-1. Plug the iPhone into the Mac with a cable and tap Trust.
-2. Turn on Developer Mode: Settings, Privacy and Security, Developer Mode.
-3. Run `npm run ios`. The first build creates the native project and signs it with your Apple Developer account in Xcode.
-4. Open Threadbear on your Mac, go to Settings, Phone and browser, and show the pairing code.
-5. In Bearbot, scan the code or paste its text. The code works once.
+1. Connect your iPhone to your Mac with a cable and tap Trust.
+2. Turn on Developer Mode in iOS Settings → Privacy and Security → Developer Mode.
+3. Run `npm run ios` (or build Release with `xcodebuild` and install via `xcrun devicectl device install app` for a standalone build away from Metro).
+4. Open Threadbear on your Mac, go to Settings → Phone and browser, and display a pairing code.
+5. In Bearbot, scan the QR code or paste the pairing text. The code works once.
 
 ## Update the phone without a cable
 
-Bearbot uses Expo's EAS Update. Code and UI changes go over the internet, and the phone picks them up when you open the app.
+Bearbot ships JavaScript and style updates wirelessly through Expo's EAS Update (`production` channel).
 
-1. Make your change and run `npm run typecheck` and `npm test`.
+1. Run `npm run typecheck`, `npm run lint`, and `npm test`.
 2. Run `npm run update:phone -- --message "What changed"`.
-3. On the iPhone, close Bearbot and open it again, twice. The first open downloads the update, the second runs it.
-4. Settings, App update shows when the running code was published.
+3. Close and reopen Bearbot twice on your iPhone (first open downloads the update, second launches it).
+4. Check **Settings → This iPhone → App update** to confirm the published timestamp.
 
-A change to native code still needs a new release build and a cable install. That covers new packages with native code, the icon, the splash, and permissions in `app.json`. Updates only reach builds with the same `version` in `app.json`, so leave it alone unless you are shipping a new build. A new native package can still ship over the air if the code checks for it first, the way `src/lib/picker.ts` does for photos.
+Native changes (new native modules, `app.json` permissions, `userInterfaceStyle`, icon, or splash art) require a new Release build and cable install. Keep `app.json` `version` at `1.0.0` so OTA updates continue reaching installed builds.
 
 ## Scripts
 
@@ -75,23 +109,25 @@ A change to native code still needs a new release build and a cable install. Tha
 | --- | --- |
 | `npm start` | Starts the Expo dev server. |
 | `npm run ios` | Builds and installs the app on a connected iPhone. |
-| `npm run typecheck` | Checks TypeScript across the app. |
-| `npm test` | Runs the pairing parser tests. |
-| `npm run doctor` | Checks Expo and dependency setup. |
-| `npm run update:phone` | Sends the current code to the phone over the air (EAS Update, `production` channel). |
+| `npm run typecheck` | Runs strict TypeScript checks (`tsc --noEmit`). |
+| `npm run lint` | Runs `expo lint`. |
+| `npm test` | Runs all 94 unit tests across 15 files using Node's built in test runner. |
+| `npm run doctor` | Checks Expo and dependency setup (`expo-doctor`). |
+| `npm run update:phone` | Publishes an EAS Update to the iOS `production` channel. |
 
 ## How it talks to Threadbear
 
-The phone calls the same `phone:*` functions the Threadbear iPhone app uses in `~/threadbear/convex/phone.ts`. Each call sends the phone's own token. The Mac's runner applies changes, and the phone sees them live.
-
-The app pins no backend code. Function shapes are typed by hand in `src/lib/api.ts`. If the backend changes a shape, update that file.
+Bearbot pins zero backend code. Function contracts are typed by hand in `src/lib/api.ts` and call the same `phone:*`, `tokens:claim`, `taskExtras:board`, `tasksWeb:update`, and `prints:list` functions used by Threadbear's native iPhone app. Each request sends only the device's Keychain token.
 
 ## Security
 
-- The pairing code works once, and the phone keeps only its own token.
-- The token lives in the iPhone Keychain through `expo-secure-store`.
-- Only `https` deployments are accepted, with no path, login, or query.
+See [SECURITY.md](SECURITY.md) for the full threat model, client side invariants, and reporting instructions.
+
+* Pairing codes are single use, and the phone stores only its own device token in the iOS Keychain (`expo-secure-store`).
+* Only `https` deployment origins are accepted, with no path, credentials, or query parameters.
+* Rendered chat links allow `http:` and `https:` only, and local Markdown files are capped at 512 KB on device.
+* Zero backend secrets, deployment URLs, or signing keys are stored in this repository.
 
 ## Project files
 
-See [files.md](files.md) for what each file does, and [changelog.md](changelog.md) for what changed.
+See [files.md](files.md) for a file by file breakdown and [changelog.md](changelog.md) for release notes.

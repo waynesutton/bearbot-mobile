@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.18.0
+
+- Prints and files groups published Prints by the runner that made them, so ones from your other Macs and cloud runners are easy to find. The names need the matching backend change; until then the list stays as one group.
+- Private Prints: tap a runner's name to open a new thread there with a request to list its Prints filled in. Nothing is sent until you start it.
+- A Print card in a reply opens the Print from that thread's own runner. Two Macs could each have a Print with the same id, and the card could open the wrong one.
+
+## 1.17.0
+
+- Dark mode across the whole app, with colors from One Dark Pro: a blue slate background, blue buttons, green for running, yellow for Needs you.
+- Settings, General, Appearance picks System, Light or Dark. The choice is saved on the phone, and alerts, menus and the keyboard follow it.
+- System follows your iPhone from build 2 on, which needs a cable install. Build 1 is locked to light, so it stays light on System and says so. Light and Dark work on both.
+- Haptics: buttons, thread rows and menus now give a light tap. Settings has a switch to turn all haptics off.
+- Settings is grouped into cards: General, Layout, Machines and This iPhone.
+
 ## 1.16.0
 
 - Pick a model before you start a thread. The new thread card has a pill with the pool, model and effort. Tap it to change any of them. It starts from what you last picked on any device.

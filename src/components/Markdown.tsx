@@ -5,7 +5,7 @@ import { ReplyPicture, ReplyPictures } from './Pictures';
 import { useContext, useMemo } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { parseMarkdown, type Block, type Span } from '../lib/markdown';
-import { theme, radius, space } from '../lib/theme';
+import { edge, theme, radius, space } from '../lib/theme';
 
 const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
@@ -111,13 +111,13 @@ const styles = StyleSheet.create({
   item: { flexDirection: 'row', gap: space.xs, marginTop: -4 },
   marker: { minWidth: 14, color: theme.muted, fontVariant: ['tabular-nums'] },
   itemText: { flex: 1 },
-  quote: { borderLeftWidth: 2, borderLeftColor: theme.line, paddingLeft: space.sm },
+  quote: { borderLeftWidth: 2, borderLeftColor: edge.line, paddingLeft: space.sm },
   quoteText: { color: theme.muted },
   rule: { height: StyleSheet.hairlineWidth, backgroundColor: theme.line, marginVertical: 2 },
   bold: { fontWeight: '700' },
   italic: { fontStyle: 'italic' },
-  inlineCode: { fontFamily: MONO, fontSize: 13.5 },
-  link: { textDecorationLine: 'underline' },
+  inlineCode: { color: theme.code, fontFamily: MONO, fontSize: 13.5 },
+  link: { color: theme.link, textDecorationLine: 'underline' },
   code: { flexGrow: 0, backgroundColor: theme.bg, borderRadius: radius.sm },
   codeContent: { padding: space.sm },
   codeText: { fontFamily: MONO, fontSize: 12.5, lineHeight: 18, color: theme.ink },

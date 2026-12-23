@@ -69,5 +69,5 @@ const styles = StyleSheet.create({
   sent: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginBottom: space.xs },
   thumb: { width: 72, height: 72, borderRadius: radius.sm, backgroundColor: theme.surface },
   note: { fontSize: 13, color: theme.muted, fontStyle: 'italic' },
-  link: { fontSize: 15, lineHeight: 21, color: theme.ink, textDecorationLine: 'underline' },
+  link: { fontSize: 15, lineHeight: 21, color: theme.link, textDecorationLine: 'underline' },
 });

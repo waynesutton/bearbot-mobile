@@ -10,9 +10,15 @@ export const photosAvailable = requireOptionalNativeModule('ExponentImagePicker'
 // there, and neither package is loaded: loading one without its native code throws.
 export const filePickerAvailable = requireOptionalNativeModule('ExpoDocumentPicker') != null;
 export const documentScanAvailable = TurboModuleRegistry.get('DocumentScanner') != null;
+// Pasting a copied picture needs native code that builds from before 1.19.0 don't have.
+export const clipboardAvailable = requireOptionalNativeModule('ExpoClipboard') != null;
 
 export function loadFilePicker() {
   return import('expo-document-picker');
+}
+
+export function loadClipboard() {
+  return import('expo-clipboard');
 }
 
 export function loadScanner() {

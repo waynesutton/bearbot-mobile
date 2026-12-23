@@ -20,9 +20,10 @@ import { ModelPill } from '../components/ThreadTools';
 import { ModelSheet } from '../components/ModelSheet';
 import { applyChange, applyToDraft, createArgs, newThreadContext, pillLabel, rememberPick, type Draft, type PickerChange } from '../lib/model-picker';
 import { PhotoTray } from '../components/PhotoTray';
-import { theme, radius, space } from '../lib/theme';
+import { edge, theme, useEdge, radius, space } from '../lib/theme';
 
 export default function NewThreadScreen() {
+  const { ink } = useEdge();
   const [caret, setCaret] = useState<number>();
   const queueStar = useQueueStar();
   const session = usePairedSession();
@@ -50,14 +51,15 @@ export default function NewThreadScreen() {
   }, []);
   const [pickedId, setPickedId] = useState<string | null>(null);
   // Opened from a project, that project is picked already.
-  const params = useLocalSearchParams<{ projectId?: string; runnerId?: string; star?: string; newProject?: string }>();
+  const params = useLocalSearchParams<{ projectId?: string; runnerId?: string; star?: string; newProject?: string; text?: string }>();
   const newProject = params.newProject === '1';
   const [projectKey, setProjectKey] = useState<string | null>(params.projectId && params.runnerId ? `${params.runnerId}/${params.projectId}` : null);
   const projects = useQuery(phoneProjects, { token: session.token });
   const picked = projects?.find((p) => `${p.runnerId}/${p.id}` === projectKey && !p.archived);
   // The list leaves a project's folders out, so ask for the picked one's.
   const pickedFull = useQuery(phoneProject, picked ? { token: session.token, runnerId: picked.runnerId, id: picked.id } : 'skip');
-  const [text, setText] = useState('');
+  // Another screen can fill in the message, for you to read before you start it.
+  const [text, setText] = useState(params.text ?? '');
   const [starting, setStarting] = useState(false);
   const [saved, setSaved] = useState<{ commandId: string; runnerId: string; name: string }>();
   const commandId = saved?.commandId;
@@ -120,7 +122,7 @@ export default function NewThreadScreen() {
               ? `${saved.name} ${status === 'Offline' ? 'is offline' : 'hasn’t checked in'}. Your thread starts automatically when it reconnects. You can close the app.`
               : 'It opens here as soon as the Mac picks it up.'}
         </Text>
-        <PressableScale accessibilityRole="button" style={styles.secondary} onPress={() => router.back()}>
+        <PressableScale accessibilityRole="button" style={[styles.secondary, { borderColor: ink }]} onPress={() => router.back()}>
           <Text style={styles.secondaryText}>Back to inbox</Text>
         </PressableScale>
       </View>
@@ -288,7 +290,7 @@ export default function NewThreadScreen() {
         </View>
         <View style={styles.cardFooter}>
           <View style={styles.tools}>
-            {!newProject && <AddPhotosButton onLibrary={photos.library} onCamera={photos.camera} onScan={photos.scan} onFiles={photos.files} disabled={starting || photos.full} />}
+            {!newProject && <AddPhotosButton onLibrary={photos.library} onCamera={photos.camera} onScan={photos.scan} onFiles={photos.files} onPaste={photos.paste} disabled={starting || photos.full} />}
             {setup ? (
               <Animated.View entering={reduced ? undefined : FadeIn.duration(160).easing(EASE_OUT_FN)} style={styles.model}>
                 <ModelPill
@@ -340,10 +342,10 @@ const styles = StyleSheet.create({
   tabChevron: { fontSize: 16, lineHeight: 18, color: theme.muted },
   // Online is a solid dot, offline a hollow ring, in the tab's own text color.
   dot: { width: 7, height: 7, borderRadius: 3.5 },
-  dotOn: { backgroundColor: theme.ink },
+  dotOn: { backgroundColor: theme.running },
   dotOnPicked: { backgroundColor: theme.inverseInk },
-  dotOff: { borderWidth: 1.5, borderColor: theme.muted },
-  dotOffPicked: { borderWidth: 1.5, borderColor: theme.inverseInk },
+  dotOff: { borderWidth: 1.5, borderColor: edge.ring },
+  dotOffPicked: { borderWidth: 1.5, borderColor: edge.ring },
   card: { marginTop: space.xs, backgroundColor: theme.surface, borderRadius: radius.lg + 4, padding: 6 },
   input: {
     minHeight: 96,
@@ -368,6 +370,6 @@ const styles = StyleSheet.create({
   waiting: { flex: 1, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center', padding: space.lg, gap: space.sm },
   waitTitle: { fontSize: 18, fontWeight: '600', color: theme.ink, textAlign: 'center' },
   waitText: { fontSize: 15, color: theme.muted, textAlign: 'center' },
-  secondary: { marginTop: space.md, borderWidth: 1, borderColor: theme.ink, borderRadius: radius.pill, paddingVertical: 12, paddingHorizontal: space.lg },
+  secondary: { marginTop: space.md, borderWidth: 1, borderRadius: radius.pill, paddingVertical: 12, paddingHorizontal: space.lg },
   secondaryText: { color: theme.ink, fontSize: 15, fontWeight: '600' },
 });

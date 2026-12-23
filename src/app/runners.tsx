@@ -6,7 +6,7 @@ import { router } from 'expo-router';
 import { useQuery } from 'convex/react';
 import { phoneCloudChoices, phoneRunners, type CloudService, type RunnerRow } from '../lib/api';
 import { usePairedSession } from '../lib/session';
-import { theme, radius, space, RUNNER_ONLINE_MS, timeAgo } from '../lib/theme';
+import { edge, theme, radius, space, RUNNER_ONLINE_MS, timeAgo } from '../lib/theme';
 
 export default function RunnersScreen() {
   const session = usePairedSession();
@@ -109,9 +109,9 @@ const styles = StyleSheet.create({
   card: { backgroundColor: theme.surface, borderRadius: radius.lg, padding: space.md, gap: space.xs },
   top: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   dot: { width: 10, height: 10, borderRadius: 5 },
-  dotOn: { backgroundColor: theme.ink },
+  dotOn: { backgroundColor: theme.running },
   // Offline is a hollow ring, so it reads on the grey card.
-  dotOff: { borderWidth: 1.5, borderColor: theme.muted },
+  dotOff: { borderWidth: 1.5, borderColor: edge.ring },
   name: { flex: 1, fontSize: 17, fontWeight: '600', color: theme.ink, letterSpacing: -0.2 },
   meta: { fontSize: 13, color: theme.muted },
   cloudFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.xs },

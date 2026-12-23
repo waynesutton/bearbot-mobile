@@ -6,7 +6,7 @@ import { theme } from '../lib/theme';
 
 const breathe = { from: { opacity: 1 }, to: { opacity: 0.25 } };
 
-export function PulseDot({ size = 8, color = theme.ink }: { size?: number; color?: ColorValue }) {
+export function PulseDot({ size = 8, color = theme.running }: { size?: number; color?: ColorValue }) {
   const reduced = useReducedMotion();
   return (
     <Animated.View

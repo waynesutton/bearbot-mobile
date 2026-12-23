@@ -32,7 +32,7 @@ import {
 } from '../lib/model-picker';
 import { effortTitle } from '../lib/models';
 import { EASE_OUT, haptic } from '../lib/motion';
-import { theme, radius, space } from '../lib/theme';
+import { edge, theme, themed, radius, space } from '../lib/theme';
 import { Icon } from './Icon';
 import { ProviderMark } from './ProviderMark';
 
@@ -485,9 +485,9 @@ function Check() {
 }
 
 const MUTED = theme.muted;
-const FAINT = '#858585';
+const FAINT = themed('#858585', '#8F98A8');
 const LINE = theme.line;
-const ORANGE = '#C76A00';
+const ORANGE = theme.warning;
 const RED = theme.danger;
 
 const styles = StyleSheet.create({
@@ -495,15 +495,15 @@ const styles = StyleSheet.create({
   dim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.28)' },
   sheet: { backgroundColor: theme.bg, borderTopLeftRadius: 32, borderTopRightRadius: 32, overflow: 'hidden' },
   grabArea: { height: 26, alignItems: 'center', paddingTop: 7 },
-  grabber: { width: 40, height: 5, borderRadius: 3, backgroundColor: '#B9B9BF' },
+  grabber: { width: 40, height: 5, borderRadius: 3, backgroundColor: themed('#B9B9BF', '#5C6370') },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.md, gap: 8 },
   title: { fontSize: 23, fontWeight: '700', letterSpacing: -0.6, color: theme.ink, flexShrink: 1 },
   tools: { flexDirection: 'row', gap: 8, marginHorizontal: space.md, marginVertical: 12 },
   stripRow: { gap: 8, paddingHorizontal: space.md, paddingBottom: 8 },
   tab: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: theme.surface },
-  tabOn: { backgroundColor: theme.ink },
+  tabOn: { backgroundColor: theme.inverse },
   tabText: { fontSize: 14, fontWeight: '600', color: theme.ink },
-  tabTextOn: { color: theme.bg },
+  tabTextOn: { color: theme.inverseInk },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -528,17 +528,17 @@ const styles = StyleSheet.create({
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 66, paddingLeft: space.sm, paddingVertical: 9 },
   rowText: { flex: 1, gap: 2 },
   rowTitle: { fontSize: 16, fontWeight: '600', color: theme.ink },
-  rowTitleOlder: { fontWeight: '500', color: '#3A3A3C' },
+  rowTitleOlder: { fontWeight: '500', color: themed('#3A3A3C', '#C3C9D4') },
   rowNote: { fontSize: 14, color: MUTED },
   star: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center' },
   check: { fontSize: 17, fontWeight: '700', color: theme.ink },
-  footer: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: LINE, marginHorizontal: space.md, marginTop: 8 },
+  footer: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: edge.line, marginHorizontal: space.md, marginTop: 8 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50, paddingHorizontal: 6 },
   label: { flex: 1, fontSize: 16, color: theme.ink },
   value: { maxWidth: '68%', fontSize: 16, fontWeight: '600', color: theme.ink },
   detail: { fontSize: 13, color: MUTED },
-  caret: { width: 7, height: 7, marginBottom: 4, borderRightWidth: 1.5, borderBottomWidth: 1.5, borderColor: MUTED, transform: [{ rotate: '45deg' }] },
-  next: { width: 8, height: 8, borderRightWidth: 1.5, borderTopWidth: 1.5, borderColor: MUTED, transform: [{ rotate: '45deg' }] },
+  caret: { width: 7, height: 7, marginBottom: 4, borderRightWidth: 1.5, borderBottomWidth: 1.5, borderColor: edge.ring, transform: [{ rotate: '45deg' }] },
+  next: { width: 8, height: 8, borderRightWidth: 1.5, borderTopWidth: 1.5, borderColor: edge.ring, transform: [{ rotate: '45deg' }] },
   login: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: space.sm, paddingVertical: 8, borderRadius: 9 },
   loginMark: { width: 24, alignItems: 'center' },
   loginTitle: { fontSize: 17, fontWeight: '500', color: theme.ink },

@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import type { ProjectRow, ThreadRow } from '../lib/api';
 import { PressableScale } from './PressableScale';
 import { useProjectMenu } from './ProjectMenu';
-import { theme, radius, space } from '../lib/theme';
+import { theme, useEdge, radius, space } from '../lib/theme';
 
 // The id the project screen uses for threads that are in no project.
 export const NO_PROJECT = 'none';
@@ -62,6 +62,7 @@ export function BotGrid({ projects, threads, list = false, bottomSpace = 0, topS
 
 // The round bot: the project's picture when it has one, otherwise its first letter.
 function Bot({ tile, list }: { tile: Tile; list: boolean }) {
+  const { bg } = useEdge();
   const loose = tile.id === NO_PROJECT;
   const glyph = (tile.title.trim().charAt(0) || '?').toUpperCase();
   const openMenu = useProjectMenu();
@@ -81,7 +82,7 @@ function Bot({ tile, list }: { tile: Tile; list: boolean }) {
           {tile.imageUrl ? <Image source={{ uri: tile.imageUrl }} style={list ? styles.small : styles.avatarImage} /> : <Text style={[styles.avatarText, list && styles.smallText, loose && styles.avatarTextLoose]}>{loose ? '···' : glyph}</Text>}
         </View>
         {tile.needsYou ? (
-          <View style={styles.badge}>
+          <View style={[styles.badge, { borderColor: bg }]}>
             <Text style={styles.badgeText}>{tile.needsYou > 9 ? '9+' : tile.needsYou}</Text>
           </View>
         ) : null}
@@ -111,14 +112,14 @@ const styles = StyleSheet.create({
     width: AVATAR,
     height: AVATAR,
     borderRadius: AVATAR / 2,
-    backgroundColor: theme.inverse,
+    backgroundColor: theme.mine,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
   avatarLoose: { backgroundColor: theme.surface },
   avatarImage: { width: AVATAR, height: AVATAR },
-  avatarText: { fontSize: 28, fontWeight: '700', color: theme.inverseInk },
+  avatarText: { fontSize: 28, fontWeight: '700', color: theme.mineInk },
   avatarTextLoose: { color: theme.ink },
   badge: {
     position: 'absolute',
@@ -128,9 +129,8 @@ const styles = StyleSheet.create({
     height: 24,
     paddingHorizontal: 6,
     borderRadius: radius.pill,
-    backgroundColor: theme.inverse,
+    backgroundColor: theme.attention,
     borderWidth: 2,
-    borderColor: theme.bg,
     alignItems: 'center',
     justifyContent: 'center',
   },

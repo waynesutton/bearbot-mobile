@@ -21,7 +21,7 @@ import { SearchResults } from '../components/SearchResults';
 import { EASE_OUT, haptic } from '../lib/motion';
 import { Icon } from '../components/Icon';
 import { PressableScale } from '../components/PressableScale';
-import { theme, space } from '../lib/theme';
+import { edge, theme, useEdge, space } from '../lib/theme';
 
 export default function InboxScreen() {
   const { style } = useUiStyle();
@@ -113,7 +113,7 @@ function Home() {
               <PressableScale key={runnerId + ':' + id} accessibilityRole="button" style={styles.project}
                 onLongPress={() => menu({ id, runnerId, title })}
                 onPress={() => router.push({ pathname: '/project', params: { id, runnerId, title } })}>
-                <Icon name="folder" color={theme.ink} size={20} fallback={<Text>★</Text>} />
+                <Icon name="folder" color={theme.ink} size={20} fallback={<Text style={{ color: theme.ink }}>★</Text>} />
                 <Text numberOfLines={1} style={styles.name}>{title}</Text>
               </PressableScale>
             ))}
@@ -168,9 +168,10 @@ function Home() {
 
 // A magnifying glass, drawn, for builds without the iPhone's system icons.
 function MagnifierGlyph() {
+  const { ink } = useEdge();
   return (
     <View style={styles.magnifier}>
-      <View style={styles.magnifierRing} />
+      <View style={[styles.magnifierRing, { borderColor: ink }]} />
       <View style={styles.magnifierHandle} />
     </View>
   );
@@ -207,9 +208,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     // Clips the field while the bar is a round button.
     overflow: 'hidden',
-    backgroundColor: theme.bg,
+    backgroundColor: theme.raised,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: theme.line,
+    borderColor: edge.line,
     shadowColor: '#000',
     shadowOpacity: 0.12,
     shadowRadius: 10,
@@ -236,9 +237,9 @@ const styles = StyleSheet.create({
     borderRadius: FAB / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: theme.bg,
+    backgroundColor: theme.raised,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: theme.line,
+    borderColor: edge.line,
     shadowColor: '#000',
     shadowOpacity: 0.12,
     shadowRadius: 10,
@@ -251,7 +252,6 @@ const styles = StyleSheet.create({
     height: 13,
     borderRadius: 6.5,
     borderWidth: 2,
-    borderColor: theme.ink,
   },
   magnifierHandle: {
     position: 'absolute',
@@ -265,6 +265,6 @@ const styles = StyleSheet.create({
   },
   projects: { paddingHorizontal: space.md },
   label: { color: theme.muted, fontSize: 14, marginVertical: space.sm },
-  project: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.line },
+  project: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: space.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: edge.line },
   name: { flex: 1, color: theme.ink, fontSize: 17, fontWeight: '600' },
 });

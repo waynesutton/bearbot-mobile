@@ -9,7 +9,7 @@ import { usePairedSession } from '../lib/session';
 import { PressableScale } from '../components/PressableScale';
 import { costLabel, shortFolder } from '../lib/thread-menu';
 import { modelTitle } from '../lib/models';
-import { theme, space } from '../lib/theme';
+import { edge, theme, space } from '../lib/theme';
 
 export default function HighlightsScreen() {
   const session = usePairedSession();
@@ -142,8 +142,8 @@ const styles = StyleSheet.create({
   note: { fontSize: 13, lineHeight: 18, color: theme.muted },
   line: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   bullet: { fontSize: 15, lineHeight: 21, color: theme.muted },
-  box: { width: 14, height: 14, marginTop: 3, borderRadius: 4, borderWidth: 1.5, borderColor: theme.ink },
-  boxBlocked: { borderColor: theme.danger },
+  box: { width: 14, height: 14, marginTop: 3, borderRadius: 4, borderWidth: 1.5, borderColor: edge.ring },
+  boxBlocked: { borderColor: edge.danger },
   row: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   rowText: { flexShrink: 1, fontSize: 15, fontWeight: '500', color: theme.ink },
   rowArrow: { fontSize: 16, color: theme.muted },

@@ -382,5 +382,7 @@ export const phoneSetTaskState = makeFunctionReference<
   { rev: number } | null
 >('phone:setTaskState');
 
-export type PublishedPrint = { id: string; slug: string; title: string; summary: string; version: number; kind: string };
+// Every runner on the backend publishes into one list. `runnerId` is the one
+// that made it, missing on a backend from before the list carried it.
+export type PublishedPrint = { id: string; slug: string; title: string; summary: string; version: number; kind: string; runnerId?: string };
 export const printsList = makeFunctionReference<'query', { token: string }, PublishedPrint[]>('prints:list');

@@ -138,7 +138,7 @@ export default function ProjectInfoScreen() {
 }
 
 const styles = StyleSheet.create({
-  link: { fontSize: 16, fontWeight: '600', color: theme.ink },
+  link: { fontSize: 16, fontWeight: '600', color: theme.link },
   form: { gap: space.md },
   input: { backgroundColor: theme.surface, color: theme.ink, fontSize: 16, padding: 14, borderRadius: 16 },
   multiline: { minHeight: 96, maxHeight: 240, textAlignVertical: 'top' },

@@ -1,6 +1,6 @@
 // Root layout: the saved session, the live Convex client, and the stack of screens.
-import { View } from 'react-native';
-import { Stack } from 'expo-router';
+import { useColorScheme, View } from 'react-native';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SessionProvider, useSession } from '../lib/session';
 import { UiStyleProvider } from '../lib/ui-style';
@@ -20,24 +20,30 @@ export default function RootLayout() {
 
 function RootStack() {
   const { ready, signOut } = useSession();
+  const scheme = useColorScheme();
 
   // The bear stays until the Keychain is read, so a paired phone never flashes the pairing screen.
   return (
     <View style={{ flex: 1, backgroundColor: LAUNCH_BG }}>
       {ready ? <AppStack onSignOut={signOut} /> : null}
-      {ready ? <StatusBar style="dark" /> : <BearLoader />}
+      {ready ? <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} /> : <BearLoader />}
     </View>
   );
 }
 
 function AppStack({ onSignOut }: { onSignOut: () => Promise<void> }) {
+  // The header's own buttons and glass take light or dark from this theme. Colors come from theme.ts.
+  const dark = useColorScheme() === 'dark';
   return (
+    <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
     <AppErrorBoundary onSignOut={onSignOut}>
       <Stack
         screenOptions={{
           headerTintColor: theme.ink,
           headerStyle: { backgroundColor: theme.bg },
           headerTitleStyle: { color: theme.ink, fontWeight: '700' },
+          // Screens own the status bar on iOS, so the StatusBar component alone leaves the clock black.
+          statusBarStyle: dark ? 'light' : 'dark',
           contentStyle: { backgroundColor: theme.bg },
         }}
       >
@@ -59,5 +65,6 @@ function AppStack({ onSignOut }: { onSignOut: () => Promise<void> }) {
         <Stack.Screen name="header-icons" options={{ title: 'Header icons' }} />
       </Stack>
     </AppErrorBoundary>
+    </ThemeProvider>
   );
 }

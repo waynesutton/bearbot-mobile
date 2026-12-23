@@ -14,7 +14,7 @@ import { ThreadList } from '../components/ThreadList';
 import { Icon } from '../components/Icon';
 import { ProjectMenuButton } from '../components/ProjectMenu';
 import { PressableScale } from '../components/PressableScale';
-import { theme, radius, space, timeAgo } from '../lib/theme';
+import { edge, theme, radius, space, timeAgo } from '../lib/theme';
 
 export default function ProjectScreen() {
   const session = usePairedSession();
@@ -90,7 +90,7 @@ export default function ProjectScreen() {
           accessibilityHint="Includes running, hibernating and archived threads"
           value={showAll}
           onValueChange={changeShowAll}
-          trackColor={{ true: theme.ink, false: theme.line }}
+          trackColor={{ true: theme.inverse, false: theme.fill }}
         />
       </View>
       <ThreadList
@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: theme.line,
+    borderBottomColor: edge.line,
   },
   showAllText: { flex: 1, gap: 2 },
   showAllLabel: { fontSize: 15, fontWeight: '500', color: theme.ink },

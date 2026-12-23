@@ -6,11 +6,12 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useSession } from '../lib/session';
 import { parsePairingText } from '../lib/pairing';
 import { haptic } from '../lib/motion';
-import { theme, radius, space } from '../lib/theme';
+import { edge, theme, useEdge, radius, space } from '../lib/theme';
 
 const HOW_TO = 'On your Mac, open Threadbear Settings, go to Phone and browser, and show the pairing code.';
 
 export default function PairScreen() {
+  const { ink } = useEdge();
   const { pair } = useSession();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -89,7 +90,7 @@ export default function PairScreen() {
       />
       <Pressable
         accessibilityRole="button"
-        style={[styles.secondary, (!text.trim() || busy) && styles.disabled]}
+        style={[styles.secondary, { borderColor: ink }, (!text.trim() || busy) && styles.disabled]}
         onPress={() => submit(text)}
         disabled={!text.trim() || busy}
       >
@@ -104,13 +105,13 @@ export default function PairScreen() {
 const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: theme.bg, padding: space.lg, gap: space.sm },
   lead: { fontSize: 15, color: theme.muted, lineHeight: 21 },
-  cameraBox: { height: 280, borderRadius: radius.md, overflow: 'hidden', backgroundColor: theme.ink },
+  cameraBox: { height: 280, borderRadius: radius.md, overflow: 'hidden', backgroundColor: '#000000' },
   primary: { backgroundColor: theme.inverse, borderRadius: radius.md, paddingVertical: 14, alignItems: 'center' },
   primaryText: { color: theme.inverseInk, fontSize: 16, fontWeight: '600' },
   or: { textAlign: 'center', color: theme.muted, marginVertical: space.xs },
   input: {
     borderWidth: 1,
-    borderColor: theme.line,
+    borderColor: edge.line,
     borderRadius: radius.md,
     padding: space.md,
     minHeight: 96,
@@ -118,7 +119,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlignVertical: 'top',
   },
-  secondary: { borderWidth: 1, borderColor: theme.ink, borderRadius: radius.md, paddingVertical: 14, alignItems: 'center' },
+  secondary: { borderWidth: 1, borderRadius: radius.md, paddingVertical: 14, alignItems: 'center' },
   secondaryText: { color: theme.ink, fontSize: 16, fontWeight: '600' },
   disabled: { opacity: 0.4 },
   error: { color: theme.danger, fontSize: 14, lineHeight: 20 },

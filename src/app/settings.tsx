@@ -1,19 +1,31 @@
-// Settings: your runners, which Threadbear this iPhone is paired with, the inbox layout, and how to sign out.
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+// Settings: light or dark, haptics, your runners, which Threadbear this iPhone is paired with, the inbox layout, and how to sign out.
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useQuery } from 'convex/react';
 import { phoneRunners } from '../lib/api';
 import { isOnline } from '../lib/runners';
 import { useState } from 'react';
+import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
 import { usePairedSession, useSession } from '../lib/session';
-import { useUiStyle } from '../lib/ui-style';
-import { theme, radius, space } from '../lib/theme';
+import { haptic } from '../lib/motion';
+import { useUiStyle, type AppearanceChoice } from '../lib/ui-style';
+import { edge, theme, radius, space } from '../lib/theme';
+
+const LOOKS: { id: AppearanceChoice; label: string }[] = [
+  { id: 'system', label: 'System' },
+  { id: 'light', label: 'Light' },
+  { id: 'dark', label: 'Dark' },
+];
+
+// Build 1 was locked to light in its Info.plist, so it can't see the iPhone's own setting.
+// Light and Dark still work there. Following the iPhone needs build 2 or later.
+const followsSystem = Number(Constants.platform?.ios?.buildNumber ?? 0) >= 2;
 
 export default function SettingsScreen() {
   const session = usePairedSession();
   const { signOut } = useSession();
-  const { style, setStyle } = useUiStyle();
+  const { style, setStyle, appearance, setAppearance, haptics, setHaptics } = useUiStyle();
 
   // Signing out deletes the token from this iPhone. Clearing the session
   // remounts the screens, and the launch screen sends the phone to pairing.
@@ -32,45 +44,84 @@ export default function SettingsScreen() {
   const host = new URL(session.deploymentURL).host;
   return (
     <ScrollView style={styles.wrap} contentContainerStyle={styles.content}>
-      <Pressable accessibilityRole="link" style={({ pressed }) => [styles.link, pressed && styles.linkPressed]} onPress={() => router.push('/runners')}>
-        <View style={styles.choiceText}>
-          <Text style={styles.choiceTitle}>Runners</Text>
-          <Text style={styles.choiceDetail}>
-            {runners === undefined ? 'Your Macs and cloud machines' : `${online} of ${runners.length} ${runners.length === 1 ? 'Mac' : 'Macs'} online`}
-          </Text>
+      <Text style={styles.section}>General</Text>
+      <View style={styles.card}>
+        <View style={styles.stack}>
+          <Text style={styles.title}>Appearance</Text>
+          <View style={styles.segments} accessibilityRole="radiogroup">
+            {LOOKS.map(({ id, label }) => {
+              const on = appearance === id;
+              return (
+                <Pressable
+                  key={id}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: on }}
+                  style={[styles.segment, on && styles.segmentOn]}
+                  onPress={() => {
+                    if (!on) haptic.select();
+                    setAppearance(id);
+                  }}
+                >
+                  <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {appearance === 'system' && !followsSystem ? (
+            <Text style={styles.detail}>This build stays light on System. It follows your iPhone after the next cable install. Light and Dark work now.</Text>
+          ) : null}
         </View>
-        <Text style={styles.chevron}>›</Text>
-      </Pressable>
-
-      <Text style={styles.section}>This iPhone</Text>
-      <Row label="Paired as" value={session.name} />
-      <Row label="Server" value={host} />
-      <Row label="Backend API version" value={String(session.apiVersion)} />
-      <Row label="Token good until" value={new Date(session.expiresAt).toLocaleDateString()} />
-      <Row label="App update" value={updateLabel()} />
+        <View style={styles.rule} />
+        <View style={styles.row}>
+          <View style={styles.words}>
+            <Text style={styles.title}>Haptics</Text>
+            <Text style={styles.detail}>A light tap when you press, pick or send.</Text>
+          </View>
+          <Switch
+            accessibilityLabel="Haptics"
+            value={haptics}
+            onValueChange={(on) => {
+              setHaptics(on);
+              // Felt only when turning it on: once off, it stays silent.
+              haptic.success();
+            }}
+            trackColor={{ true: theme.inverse, false: theme.fill }}
+          />
+        </View>
+        <View style={styles.rule} />
+        <LinkRow title="Header icons" detail="Choose the icons at the top of home and their order." onPress={() => router.push('/header-icons')} />
+      </View>
 
       <Text style={styles.section}>Layout</Text>
-      <Choice
-        title="Classic"
-        detail="One list of threads, as before."
-        selected={style === 'classic'}
-        onPress={() => setStyle('classic')}
-      />
-      <Choice
-        title="Bot view"
-        detail="Show projects in a grid or list. Tap one to see its threads."
-        selected={style === 'bot'}
-        onPress={() => setStyle('bot')}
-      />
-      <Pressable accessibilityRole="link" style={({ pressed }) => [styles.link, pressed && styles.linkPressed]} onPress={() => router.push('/header-icons')}>
-        <View style={styles.choiceText}>
-          <Text style={styles.choiceTitle}>Header icons</Text>
-          <Text style={styles.choiceDetail}>Choose the icons at the top of home and their order.</Text>
-        </View>
-        <Text style={styles.chevron}>›</Text>
-      </Pressable>
+      <View style={styles.card}>
+        <Choice title="Classic" detail="One list of threads, as before." selected={style === 'classic'} onPress={() => setStyle('classic')} />
+        <View style={styles.rule} />
+        <Choice title="Bot view" detail="Show projects in a grid or list. Tap one to see its threads." selected={style === 'bot'} onPress={() => setStyle('bot')} />
+      </View>
 
-      <Pressable accessibilityRole="button" style={styles.signOut} onPress={confirmSignOut}>
+      <Text style={styles.section}>Machines</Text>
+      <View style={styles.card}>
+        <LinkRow
+          title="Runners"
+          detail={runners === undefined ? 'Your Macs and cloud machines' : `${online} of ${runners.length} ${runners.length === 1 ? 'Mac' : 'Macs'} online`}
+          onPress={() => router.push('/runners')}
+        />
+      </View>
+
+      <Text style={styles.section}>This iPhone</Text>
+      <View style={styles.card}>
+        <Fact label="Paired as" value={session.name} />
+        <View style={styles.rule} />
+        <Fact label="Server" value={host} />
+        <View style={styles.rule} />
+        <Fact label="Backend API version" value={String(session.apiVersion)} />
+        <View style={styles.rule} />
+        <Fact label="Token good until" value={new Date(session.expiresAt).toLocaleDateString()} />
+        <View style={styles.rule} />
+        <Fact label="App update" value={updateLabel()} />
+      </View>
+
+      <Pressable accessibilityRole="button" style={({ pressed }) => [styles.card, styles.signOut, pressed && styles.pressed]} onPress={confirmSignOut}>
         <Text style={styles.signOutText}>Sign out</Text>
       </Pressable>
     </ScrollView>
@@ -84,14 +135,34 @@ function updateLabel(): string {
   return Updates.createdAt.toLocaleString();
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Fact({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.row}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.title}>{label}</Text>
       <Text style={styles.value} numberOfLines={1}>
         {value}
       </Text>
     </View>
+  );
+}
+
+// A row that opens another screen.
+function LinkRow({ title, detail, onPress }: { title: string; detail: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      onPress={() => {
+        haptic.tap();
+        onPress();
+      }}
+    >
+      <View style={styles.words}>
+        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.detail}>{detail}</Text>
+      </View>
+      <Text style={styles.chevron}>›</Text>
+    </Pressable>
   );
 }
 
@@ -101,12 +172,15 @@ function Choice({ title, detail, selected, onPress }: { title: string; detail: s
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
-      style={[styles.choice, selected && styles.choiceOn]}
-      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      onPress={() => {
+        if (!selected) haptic.select();
+        onPress();
+      }}
     >
-      <View style={styles.choiceText}>
-        <Text style={styles.choiceTitle}>{title}</Text>
-        <Text style={styles.choiceDetail}>{detail}</Text>
+      <View style={styles.words}>
+        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.detail}>{detail}</Text>
       </View>
       <View style={[styles.radio, selected && styles.radioOn]} />
     </Pressable>
@@ -115,36 +189,26 @@ function Choice({ title, detail, selected, onPress }: { title: string; detail: s
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: theme.bg },
-  content: { padding: space.md, gap: space.sm, paddingBottom: space.lg * 2 },
-  link: { flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: theme.surface, borderRadius: radius.lg, padding: space.md },
-  linkPressed: { opacity: 0.6 },
+  content: { padding: space.md, paddingBottom: space.lg * 2 },
+  section: { fontSize: 13, fontWeight: '600', color: theme.muted, marginTop: space.lg, marginBottom: space.xs, marginLeft: space.md },
+  // Rows grouped on one rounded card, split by hairlines that start at the text.
+  card: { backgroundColor: theme.surface, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: edge.line, overflow: 'hidden' },
+  rule: { height: StyleSheet.hairlineWidth, backgroundColor: theme.line, marginLeft: space.md },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, minHeight: 52, paddingHorizontal: space.md, paddingVertical: space.sm + 2 },
+  stack: { gap: space.sm, padding: space.md },
+  words: { flex: 1, gap: 3 },
+  title: { fontSize: 16, fontWeight: '500', color: theme.ink },
+  detail: { fontSize: 13, color: theme.muted, lineHeight: 18 },
+  value: { flexShrink: 1, fontSize: 15, color: theme.muted },
   chevron: { fontSize: 22, color: theme.muted },
-  section: { fontSize: 13, fontWeight: '600', color: theme.muted, marginTop: space.lg },
-  choice: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    borderWidth: 1,
-    borderColor: theme.line,
-    borderRadius: radius.md,
-    padding: space.md,
-  },
-  choiceOn: { borderColor: theme.ink },
-  choiceText: { flex: 1, gap: space.xs },
-  choiceTitle: { fontSize: 16, fontWeight: '600', color: theme.ink },
-  choiceDetail: { fontSize: 13, color: theme.muted, lineHeight: 18 },
-  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: theme.ink, backgroundColor: theme.bg },
-  radioOn: { backgroundColor: theme.ink },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: space.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: theme.line,
-  },
-  label: { fontSize: 15, color: theme.muted },
-  value: { fontSize: 15, color: theme.ink, maxWidth: '60%' },
-  signOut: { marginTop: space.lg, borderWidth: 1, borderColor: theme.danger, borderRadius: radius.md, paddingVertical: 14, alignItems: 'center' },
+  pressed: { opacity: 0.6 },
+  segments: { flexDirection: 'row', padding: 3, borderRadius: radius.pill, backgroundColor: theme.fill },
+  segment: { flex: 1, minHeight: 38, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  segmentOn: { backgroundColor: theme.inverse },
+  segmentText: { fontSize: 15, fontWeight: '600', color: theme.ink },
+  segmentTextOn: { color: theme.inverseInk },
+  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: edge.ring },
+  radioOn: { borderColor: 'transparent', backgroundColor: theme.inverse },
+  signOut: { marginTop: space.lg, minHeight: 52, alignItems: 'center', justifyContent: 'center' },
   signOutText: { color: theme.danger, fontSize: 16, fontWeight: '600' },
 });

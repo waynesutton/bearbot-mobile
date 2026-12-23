@@ -17,13 +17,15 @@
 | `src/app/new-thread.tsx` | New thread: pick a Mac or a cloud machine, write the task, and open the thread when it starts. |
 | `src/lib/runners.ts` | Online check and which Mac a new thread goes to by default. |
 | `src/lib/runners.test.ts` | Tests for the default Mac choice. |
-| `src/lib/motion.ts` | Shared easing curves, press timing and the app's haptic moments. |
+| `src/lib/motion.ts` | Shared easing curves, press timing, the app's haptic moments and their on/off switch. |
+| `src/lib/theme.ts` | Every color with its light and dark side, border colors, spacing, radius, and "5m" time labels. |
+| `src/lib/ui-style.tsx` | Saved look and feel: layout, header icons, System, Light or Dark, and haptics. |
 | `src/components/PressableScale.tsx` | A button that dips to 97% on press, or dims with Reduce Motion on. |
 | `src/app/tasks.tsx` | Tasks as a list or a board, with tick, add and hold to move. |
 | `src/app/task.tsx` | Add a task, or edit one's title, notes, column, due date and priority. |
 | `src/components/TaskRow.tsx` | One task, as a list row or a board card. |
 | `src/components/ThreadMenu.tsx` | The three dots menu on an open thread. |
-| `src/app/prints.tsx` | Published Prints and the local Markdown reader. |
+| `src/app/prints.tsx` | Published Prints grouped by runner, a way to ask a runner for its private ones, and the local Markdown reader. |
 | `src/app/highlights.tsx` | A thread's highlights: task list, next steps, links and projects. |
 | `src/components/SearchResults.tsx` | The inbox search's results: threads (backend full text search) and projects by name. |
 | `src/components/ThreadTools.tsx` | The model pill, and the row it shares with link buttons above a thread's message box. |
@@ -32,6 +34,7 @@
 | `src/components/ProjectMenu.tsx` | A project's menu: the dots on its screen, or a hold on its bot. |
 | `src/components/SwipeRow.tsx` | Swipe a thread row left to archive or restore, or right to hibernate. |
 | `src/lib/project-threads.ts` | Thread order, and what a project asks for when it shows all threads. Tested. |
+| `src/lib/prints.ts` | Which runner made a Print, grouping by runner, and the requests for private ones. Tested. |
 | `src/lib/thread-menu.ts` | Hibernate times, share links, Move to project picks and labels for the thread menu. Tested. |
 | `src/lib/models.ts` | Model and effort names, and the effort levels a model takes. Tested. |
 | `src/lib/model-picker.ts` | What the model picker shows and what each tap changes, ported from Threadbear's iPhone app. Tested. |
@@ -65,11 +68,11 @@
 | `src/lib/pairing.ts` | Reads the Mac's pairing text and checks it before any network call. |
 | `src/lib/pairing.test.ts` | Tests for the pairing parser. |
 | `src/lib/session.tsx` | Saved session in the Keychain, the Convex client, and sign in and out. |
-| `src/lib/theme.ts` | Colors, spacing, and small helpers such as "5m" time labels. |
-| `src/lib/ui-style.tsx` | The saved layout choice (Classic or Bot view) and header icons, kept in the Keychain. |
 | `src/app/header-icons.tsx` | Pick the home header's icons and their order, with a live preview. |
 | `src/components/HeaderIcon.tsx` | Each header icon's name and picture, shared by the header and its settings. |
 | `src/lib/header-icons.ts` | The default header and the rules for adding, removing and moving icons. Tested. |
-| `README.md` | Setup, run steps, and how the app talks to Threadbear. |
+| `README.md` | Overview, screenshots, tech stack, setup, and how the app talks to Threadbear. |
+| `SECURITY.md` | Threat model, client side security invariants, and reporting policy. |
+| `docs/screenshots/` | Fictional iPhone simulator screenshots embedded in `README.md`. |
 | `changelog.md` | What changed in each version. |
 | `files.md` | This list. |

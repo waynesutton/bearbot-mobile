@@ -6,9 +6,10 @@
     "scheme": "bearbot",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
+      "buildNumber": "2",
       "bundleIdentifier": "com.waynesutton.bearbot",
       "appleTeamId": "6S8RDA665E",
       "runtimeVersion": {
