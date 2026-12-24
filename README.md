@@ -46,10 +46,10 @@ Zero third party UI kits or styling libraries. Every screen uses React Native `S
 | Navigation | `expo-router` | `~58.1.0` | File based native stack (17 routes inside `src/app/`) with `bearbot://` URL scheme |
 | Live backend | `convex` | `^1.51.2` | `ConvexReactClient` live queries, optimistic updates, and 33 hand typed endpoints |
 | Icons and motion | `expo-symbols`, `expo-font`, `expo-haptics`, `expo-glass-effect`, Reanimated 4 | `~58.0.5` / `~58.0.8` | Native SF Symbols with drawn fallbacks, Liquid Glass menus, spring transitions, haptics switch, and Reduce Motion support |
-| Camera and media | `expo-camera`, `expo-image-picker`, `expo-document-picker`, `expo-clipboard`, `react-native-document-scanner-plugin` | `58.0.x` / `^2.0.4` | QR pairing scan, photo library, camera capture, Files image picker, pasting copied pictures, and page edge scanning |
+| Camera and media | `expo-camera`, `expo-image-picker`, `expo-document-picker`, `expo-clipboard`, `modules/paste-images`, `react-native-document-scanner-plugin` | `58.0.x` / `^2.0.4` | QR pairing scan, photo library, camera capture, Files image picker, pasting copied pictures into the message box or attach menu, and page edge scanning |
 | Security | `expo-secure-store` | `~58.0.4` | iOS Keychain storage for session token, Classic or Bot layout, Appearance, app and project colors, Haptics, Header icons, project stars, and per project Show all threads switches |
 | OTA delivery | `expo-updates` (EAS Update) | `~58.0.23` | Wireless JS and UI updates on the `production` channel (`appVersion` runtime policy) |
-| Quality | `typescript`, `eslint-config-expo`, Node test runner | `~6.0.3` / Node 26 | Strict typecheck (`tsc --noEmit`), lint (`expo lint`), and 115 passing unit tests across 19 files |
+| Quality | `typescript`, `eslint-config-expo`, Node test runner | `~6.0.3` / Node 26 | Strict typecheck (`tsc --noEmit`), lint (`expo lint`), and 120 passing unit tests across 20 files |
 
 ## What it does (v1.25.0)
 
@@ -60,7 +60,7 @@ Zero third party UI kits or styling libraries. Every screen uses React Native `S
 * **Glass menus:** Menus open from the button you tapped, on Liquid Glass, with an icon on every row. Before iOS 26 they are a solid card.
 * **Customizable home header:** Pick up to 7 icons for the top bar and reorder them in **Settings → General → Header icons** with a live preview. Any remaining views stay in the dynamic More menu.
 * **Projects and Show all threads:** Open any project from Bot view, edit Name, Goals, State, and Notes from Project details, or flip **Show all threads** (remembered per project) to load up to 1,000 running, hibernating, and archived threads. Swipe a thread left to archive (or **Restore** an archived thread), and right to hibernate or wake.
-* **Live threads, Done cards, and inline pictures:** Real time Markdown replies with a copy icon on every draft and code box, `WorkingPill` progress, interactive `AskCard` answer buttons, animated `DoneCard` summaries with follow up checkboxes and Archive Undo, `#thread` mention chips, Move to project, and inline pictures or video links via `phone:images`.
+* **Live threads, Done cards, and tappable links:** Real time Markdown replies with a copy icon on every draft and code box, tappable web addresses in replies and your own messages (with or without `https://`, in bold or code style, without trailing punctuation), `WorkingPill` progress, interactive `AskCard` answer buttons, one send arrow that sends picks, words, and photos together, animated `DoneCard` summaries with follow up checkboxes and Archive Undo, `#thread` mention chips, Move to project, and inline pictures or video links via `phone:images`.
 * **Starred first model picker:** Port of Threadbear's `ModelPicker.swift` opening on starred models for the active pool, with provider tabs, search, Dedicated Pool, Effort, and Login usage menus synced to the Mac.
 * **Offline thread queue:** Start a thread on an offline Mac and Bearbot queues it for up to 14 days on that specific Mac, showing Offline, Queued, or Starting on home until it runs.
 * **Prints and local Markdown:** Open **More → Prints and files** to browse published Prints grouped by runner, open any Print in the browser, request private Prints from a chosen runner in chat, or read local `.md` files (up to 512 KB) from iOS Files with Reader and Source views.
@@ -114,7 +114,7 @@ Native changes (new native modules, `app.json` permissions, `userInterfaceStyle`
 | `npm run ios` | Builds and installs the app on a connected iPhone. |
 | `npm run typecheck` | Runs strict TypeScript checks (`tsc --noEmit`). |
 | `npm run lint` | Runs `expo lint`. |
-| `npm test` | Runs all 115 unit tests across 19 files using Node's built in test runner. |
+| `npm test` | Runs all 120 unit tests across 20 files using Node's built in test runner. |
 | `npm run doctor` | Checks Expo and dependency setup (`expo-doctor`). |
 | `npm run update:phone` | Publishes an EAS Update to the iOS `production` channel. |
 
