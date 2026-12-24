@@ -1,7 +1,7 @@
 import { ThreadMentions } from '../../components/ThreadMentions';
 // One thread: the newest messages, a composer with photos, and Stop while the agent runs.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Linking, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PressableScale } from '../../components/PressableScale';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -349,7 +349,7 @@ function Found({ terms, block, reveal, children }: { terms: string[]; block?: nu
   return <FindScope.Provider value={value}>{children}</FindScope.Provider>;
 }
 
-// Your own words, as you typed them. A link to a thread shows as #title.
+// Your own words, as you typed them. A link to a thread shows as #title, and web addresses open.
 function MyWords({ text }: { text: string }) {
   const accent = useAccent();
   const parts = useMemo(() => userParts(text), [text]);
@@ -357,9 +357,11 @@ function MyWords({ text }: { text: string }) {
   const starts = parts.map((_p, i) => parts.slice(0, i).reduce((n, p) => n + p.text.length, 0));
   return (
     <Text style={[styles.bubbleText, { color: accent.mineInk }]}>
-      {parts.map(({ text: words, threadId }, i) =>
+      {parts.map(({ text: words, threadId, href }, i) =>
         threadId ? (
           <Text key={i} accessibilityRole="link" style={styles.threadLink} onPress={() => router.push({ pathname: '/thread/[id]', params: { id: threadId } })}>{mark(words, starts[i])}</Text>
+        ) : href ? (
+          <Text key={i} accessibilityRole="link" style={styles.threadLink} onPress={() => Linking.openURL(href).catch(() => {})}>{mark(words, starts[i])}</Text>
         ) : (
           <Text key={i}>{mark(words, starts[i])}</Text>
         ),

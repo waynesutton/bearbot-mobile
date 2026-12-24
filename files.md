@@ -59,6 +59,7 @@
 | `src/lib/use-tasks.ts` | Loads the tasks of the Mac with Tasks on, and the board's columns, live. |
 | `src/lib/asks.ts` | Builds the message that answers an agent's questions. Tested. |
 | `src/lib/markdown.ts` | Reads Markdown into blocks for `Markdown.tsx`. Tested. |
+| `src/lib/web-links.ts` | Finds web addresses in words, with or without `https://`. Tested. |
 | `src/components/WorkingPill.tsx` | The capsule above the message box that shows what a running agent is doing, then Done. |
 | `src/components/PulseDot.tsx` | A dot that breathes while an agent runs. Still with Reduce Motion on. |
 | `src/components/Icon.tsx` | iPhone system icons (SF Symbols), with a drawn fallback on builds without them. |

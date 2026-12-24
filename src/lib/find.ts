@@ -2,6 +2,7 @@
 // one. A passage is one block of a reply (a paragraph, a list item, a code box),
 // or a whole message of yours. Kept free of React so node can test it.
 import { DRAWN_ON_MAC, parseMarkdown, plainPreview, type Block } from './markdown.ts';
+import { splitLinks } from './web-links.ts';
 
 type Said = { seq: number; role: 'user' | 'assistant'; text: string };
 export type Range = [start: number, end: number];
@@ -27,14 +28,14 @@ export function fold(text: string): string {
   return out;
 }
 
-// Your own message, with its links to threads as they show: "#title".
-export function userParts(text: string): { text: string; threadId?: string }[] {
+// Your own message, with its links to threads as they show ("#title") and its web addresses.
+export function userParts(text: string): { text: string; threadId?: string; href?: string }[] {
   return text
     .split(/(\[[^\]\n]+\]\(thread:[\w-]+\))/g)
     .filter(Boolean)
-    .map((part) => {
+    .flatMap((part) => {
       const link = /^\[([^\]]+)\]\(thread:([\w-]+)\)$/.exec(part);
-      return link ? { text: `#${link[1]}`, threadId: link[2] } : { text: part };
+      return link ? { text: `#${link[1]}`, threadId: link[2] } : splitLinks(part);
     });
 }
 

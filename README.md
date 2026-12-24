@@ -51,7 +51,7 @@ Zero third party UI kits or styling libraries. Every screen uses React Native `S
 | OTA delivery | `expo-updates` (EAS Update) | `~58.0.23` | Wireless JS and UI updates on the `production` channel (`appVersion` runtime policy) |
 | Quality | `typescript`, `eslint-config-expo`, Node test runner | `~6.0.3` / Node 26 | Strict typecheck (`tsc --noEmit`), lint (`expo lint`), and 115 passing unit tests across 19 files |
 
-## What it does (v1.24.1)
+## What it does (v1.25.0)
 
 * **Pairing:** Scan your Mac's Threadbear QR code or paste the one use `TBPAIR1_` text. Validates HTTPS origin and code format locally before calling `tokens:claim`.
 * **Appearance and haptics:** Full dark mode using One Dark Pro colors (`System`, `Light`, or `Dark` in Settings → General), grouped Settings cards, and a **Haptics** toggle that silences all tactile feedback when off.

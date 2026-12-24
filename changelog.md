@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.25.0
+
+- Web addresses in a thread are tappable however they're written: with or without `https://`, in code style, or in bold. Before, only a full `https://` address in plain text or a named link opened.
+- Addresses in your own messages open too.
+- A full stop or comma after an address is no longer part of the link. File names, emails and code stay plain text.
+
 ## 1.24.1
 
 - The home menu is now three dots, the same as on a thread and a project, and the button that shows projects as a list is two stacked rows. Before, both were stacked lines and hard to tell apart.

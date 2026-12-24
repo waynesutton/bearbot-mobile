@@ -26,7 +26,17 @@ test('a link that is not a web page shows as its words', () => {
 });
 
 test('a bare web address becomes a link', () => {
-  assert.deepEqual(parseInline('see https://x.dev/a.'), [{ text: 'see ' }, { text: 'https://x.dev/a.', href: 'https://x.dev/a.' }]);
+  assert.deepEqual(parseInline('see https://x.dev/a.'), [{ text: 'see ' }, { text: 'https://x.dev/a', href: 'https://x.dev/a' }, { text: '.' }]);
+});
+
+test('addresses link inside code and bold, and without https', () => {
+  const href = 'https://bear.waynesutton.ai/a/repos';
+  assert.deepEqual(parseInline("`bear.waynesutton.ai/a/repos` isn't live"), [{ text: 'bear.waynesutton.ai/a/repos', code: true, href }, { text: " isn't live" }]);
+  assert.deepEqual(parseInline('**[Repos](https://bear.waynesutton.ai/a/repos)**'), [{ text: 'Repos', href, bold: true }]);
+  assert.deepEqual(parseInline('**Live at `bear.waynesutton.ai/a/repos`**'), [{ text: 'Live at ', bold: true }, { text: 'bear.waynesutton.ai/a/repos', code: true, href, bold: true }]);
+  assert.deepEqual(parseInline('[Repos](bear.waynesutton.ai/a/repos)'), [{ text: 'Repos', href }]);
+  assert.deepEqual(parseInline('at bear.waynesutton.ai/a/repos.'), [{ text: 'at ' }, { text: 'bear.waynesutton.ai/a/repos', href }, { text: '.' }]);
+  assert.deepEqual(parseInline('`npm test` and `researchagent`'), [{ text: 'npm test', code: true }, { text: ' and ' }, { text: 'researchagent', code: true }]);
 });
 
 test('stars with spaces around them are not italic', () => {

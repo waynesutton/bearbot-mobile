@@ -1,6 +1,7 @@
 // A small Markdown reader for agent replies: headings, lists, quotes, code,
 // bold, italic and links. Kept free of React so node can test it. Anything it
 // doesn't know (tables, HTML) stays as plain text.
+import { splitLinks, trimAddress, webAddress } from './web-links.ts';
 
 // image: the address of a picture written mid-sentence; text is its caption.
 export type Span = { text: string; bold?: boolean; italic?: boolean; code?: boolean; href?: string; file?: string; image?: string };
@@ -55,27 +56,33 @@ function parseText(text: string): Span[] {
   let last = 0;
   for (const m of text.matchAll(INLINE)) {
     const at = m.index ?? 0;
-    if (at > last) out.push({ text: text.slice(last, at) });
-    const s = m[0];
+    if (at > last) out.push(...splitLinks(text.slice(last, at)));
+    let s = m[0];
     if (m[1]) {
       const label = s.slice(1, -1);
       const file = markdownPath(label);
-      out.push({ text: label, code: true, ...(file ? { file } : {}) });
-    } else if (m[2]) out.push({ text: s.slice(2, -2), bold: true });
+      const href = file ? undefined : webAddress(label);
+      out.push({ text: label, code: true, ...(file ? { file } : {}), ...(href ? { href } : {}) });
+    // A link or code inside bold keeps working as one.
+    } else if (m[2]) out.push(...parseText(s.slice(2, -2)).map((span) => ({ ...span, bold: true })));
     else if (m[3]) {
       const close = s.indexOf('](');
-      const href = s.slice(close + 2, -1);
-      const file = markdownPath(href);
-      out.push(file ? { text: s.slice(1, close), file } : /^https?:\/\//i.test(href) ? { text: s.slice(1, close), href } : { text: s.slice(1, close) });
-    } else if (m[4]) out.push({ text: s.slice(1, -1), italic: true });
+      const to = s.slice(close + 2, -1);
+      const file = markdownPath(to);
+      const href = /^https?:\/\//i.test(to) ? to : webAddress(to);
+      out.push(file ? { text: s.slice(1, close), file } : href ? { text: s.slice(1, close), href } : { text: s.slice(1, close) });
+    } else if (m[4]) out.push(...parseText(s.slice(1, -1)).map((span) => ({ ...span, italic: true })));
     else if (m[6]) {
       if (s !== m[6]) out.push({ text: s[0] });
       out.push({ text: m[6], file: markdownPath(m[6]) });
     }
-    else out.push({ text: s, href: s });
+    else {
+      s = trimAddress(s);
+      out.push({ text: s, href: s });
+    }
     last = at + s.length;
   }
-  if (last < text.length) out.push({ text: text.slice(last) });
+  if (last < text.length) out.push(...splitLinks(text.slice(last)));
   return out;
 }
 

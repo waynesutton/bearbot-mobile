@@ -29,6 +29,7 @@ test('a phrase runs across bold, and loose words are the fallback', () => {
 
 test('thread links are found by the words they show', () => {
   assert.deepEqual(userParts('see [A b](thread:x1) now'), [{ text: 'see ' }, { text: '#A b', threadId: 'x1' }, { text: ' now' }]);
+  assert.deepEqual(userParts('open x.dev/a now'), [{ text: 'open ' }, { text: 'x.dev/a', href: 'https://x.dev/a' }, { text: ' now' }]);
   assert.equal(findStops(index, '#clipboard work').stops.length, 1);
   assert.equal(findStops(index, 'abc-1').stops.length, 0);
 });
