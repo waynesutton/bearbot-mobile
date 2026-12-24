@@ -134,3 +134,7 @@ See [SECURITY.md](SECURITY.md) for the full threat model, client side invariants
 ## Project files
 
 See [files.md](files.md) for a file by file breakdown and [changelog.md](changelog.md) for release notes.
+
+## License
+
+Bearbot is under the [MIT license](LICENSE). Bear artwork and ported code from Threadbear keep their own notice in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
