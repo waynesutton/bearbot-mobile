@@ -172,3 +172,28 @@ export function plainPreview(source: string): string {
     .replace(/\s+/g, ' ')
     .trim();
 }
+
+// Keep the words in reading order, including code indentation and named link destinations.
+// Cards and embedded media have no text body to put on the clipboard.
+export function replyText(blocks: Block[]): string {
+  let result = '';
+  let previous: Block['type'] | undefined;
+  for (const block of blocks) {
+    let words = '';
+    if ('spans' in block) {
+      words = block.spans.map(({ text, href }) =>
+        href && href !== text && href !== `https://${text}` ? `${text} (${href})` : text,
+      ).join('');
+      if (block.type === 'item') words = `${'  '.repeat(block.depth)}${block.marker} ${words}`;
+    } else if (block.type === 'code' && !DRAWN_ON_MAC[block.lang]) {
+      words = block.text;
+    } else if (block.type === 'image') {
+      words = block.alt;
+    }
+    if (!words) continue;
+    if (result) result += previous === 'item' && block.type === 'item' ? '\n' : '\n\n';
+    result += words;
+    previous = block.type;
+  }
+  return result;
+}

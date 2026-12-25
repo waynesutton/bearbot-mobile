@@ -104,7 +104,7 @@ export function AddPhotosButton({ onLibrary, onVideos, onCamera, onRecord, onSca
             <Row label="Take photo" color={GREY} glyph={<CameraGlyph />} onPress={() => close(onCamera)} />
             <Row label="Record video" color={RED} glyph={<RecordGlyph />} note={videosAvailable ? 'Up to 1 minute' : 'Needs a cable install'} onPress={videosAvailable ? () => close(onRecord) : undefined} />
             <Row label="Scan document" color={YELLOW} glyph={<PageGlyph />} note={documentScanAvailable ? undefined : 'Needs a cable install'} onPress={documentScanAvailable ? () => close(onScan) : undefined} />
-            <Row label="Choose file" color={BLUE} glyph={<FolderGlyph />} note={filePickerAvailable ? 'Pictures only for now' : 'Needs a cable install'} onPress={filePickerAvailable ? () => close(onFiles) : undefined} />
+            <Row label="Choose file" color={BLUE} glyph={<FolderGlyph />} note={filePickerAvailable ? 'Images, MD, PDF, SVG, HTML' : 'Needs a cable install'} onPress={filePickerAvailable ? () => close(onFiles) : undefined} />
           </Animated.View>
         ) : null}
       </Modal>

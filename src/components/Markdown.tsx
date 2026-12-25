@@ -13,6 +13,10 @@ const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
 export function Markdown({ text }: { text: string }) {
   const blocks = useMemo(() => parseMarkdown(text), [text]);
+  return <MarkdownBlocks blocks={blocks} />;
+}
+
+export function MarkdownBlocks({ blocks }: { blocks: Block[] }) {
   return (
     <View style={styles.wrap}>
       {blocks.map((b, i) => (

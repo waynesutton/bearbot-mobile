@@ -1,12 +1,12 @@
 import { ThreadMentions } from '../../components/ThreadMentions';
 // One thread: the newest messages, a composer with photos, and Stop while the agent runs.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert, FlatList, Linking, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PressableScale } from '../../components/PressableScale';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMutation, useQuery } from 'convex/react';
-import { phoneAccounts, phoneImages, phoneInterrupt, phoneMarkSeen, phoneRunners, phoneSend, phoneThread, phoneUpdateThread, type PhoneImage, type ThreadChange, type ThreadMessage } from '../../lib/api';
+import { phoneAccounts, phoneImages, phoneInterrupt, phoneMarkSeen, phoneRunners, phoneSend, phoneUpdateThread, type PhoneImage, type ThreadChange, type ThreadMessage } from '../../lib/api';
 import { usePairedSession } from '../../lib/session';
 import { projectKey } from '../../lib/accent';
 import { usePhotos } from '../../lib/use-photos';
@@ -22,13 +22,17 @@ import { DoneCard } from '../../components/DoneCard';
 import { useThreadMenu } from '../../components/ThreadMenu';
 import { anchorOf } from '../../components/GlassMenu';
 import { FindBar, FindBlock, FindScope, useMarks, type Finding } from '../../components/Find';
+import { ThreadApproval } from '../../components/ThreadApproval';
+import { useThreadFeed } from '../../lib/use-thread-feed';
 import { useThreadFind } from '../../lib/use-thread-find';
 import { userParts } from '../../lib/find';
 import { ThreadTools } from '../../components/ThreadTools';
 import { ModelSheet } from '../../components/ModelSheet';
 import { applyChange, pillLabel, threadContext, type PickerChange, type PickerContext } from '../../lib/model-picker';
 import { DraftRead, ThreadRunner } from '../../components/PrintCard';
-import { Markdown } from '../../components/Markdown';
+import { parseMarkdown, plainPreview, replyText } from '../../lib/markdown';
+import { MessageActions, SelectionSheet } from '../../components/MessageActions';
+import { MarkdownBlocks } from '../../components/Markdown';
 import { Picture, ReplyPictures, SentPictures } from '../../components/Pictures';
 import { activityLabel } from '../../lib/activity';
 import { isDone } from '../../lib/done-card';
@@ -45,15 +49,16 @@ export default function ThreadScreen() {
   const { id, projects: rowProjects, find: startFind } = useLocalSearchParams<{ id: string; projects?: string; find?: string }>();
   const threadId = String(id);
 
-  const data = useQuery(phoneThread, { token: session.token, threadId });
-  const colorKeys = data ? (data.thread.projects ?? []).map((p) => projectKey(data.thread.runnerId, p.id)) : (rowProjects?.split(',') ?? []);
+  const { thread, messages, notice, retry, liveRow } = useThreadFeed(session, threadId);
+  const pending = thread?.pendingApproval;
+  const colorKeys = thread ? (thread.projects ?? []).map((p) => projectKey(thread.runnerId, p.id)) : (rowProjects?.split(',') ?? []);
   const accent = useAccent(colorKeys);
   // The pictures for the messages shown, from the backend's file storage, by message.
-  const firstSeq = data?.messages[0]?.seq;
+  const firstSeq = messages?.[0]?.seq;
   const liveImages = useQuery(phoneImages, firstSeq === undefined ? 'skip' : { token: session.token, threadId, from: firstSeq });
   const insets = useSafeAreaInsets();
   const list = useRef<FlatList<ThreadMessage>>(null);
-  const find = useThreadFind({ token: session.token, threadId, live: data?.messages, start: startFind ?? '', covered: insets.top + space.xs + BAR, list });
+  const find = useThreadFind({ token: session.token, threadId, live: messages, start: startFind ?? '', covered: insets.top + space.xs + BAR, list });
   // Find also loads older messages, so their pictures are asked for once those are all in.
   const olderImages = useQuery(phoneImages, find.oldest === undefined || find.oldest === firstSeq ? 'skip' : { token: session.token, threadId, from: find.oldest });
   const images = olderImages ?? liveImages;
@@ -80,36 +85,38 @@ export default function ThreadScreen() {
   const [error, setError] = useState<string | null>(null);
   const photos = usePhotos(session.token, setError);
   const seenFor = useRef<string | null>(null);
-  const openMenu = useThreadMenu({ thread: data?.thread, token: session.token, deploymentURL: session.deploymentURL, onFind: find.show, onError: setError });
+  const openMenu = useThreadMenu({ thread: thread, token: session.token, deploymentURL: session.deploymentURL, onFind: find.show, onError: setError });
   // The card of questions answered from this screen (its asksSeq, or -1 for one without).
   const [answeredCard, setAnsweredCard] = useState<number | null>(null);
   const [cardPicks, setCardPicks] = useState(NO_PICKS);
   // The newest message when something was last sent from here: its Done card is over.
   const [sentAfter, setSentAfter] = useState<number | null>(null);
 
-  // Mark the thread read once per visit, when it has unread activity.
+  const preview = !messages?.length && thread?.preview ? plainPreview(thread.preview) : '';
+  const visibleContent = Boolean(messages?.length || pending || thread?.asks?.length);
+  // A title alone doesn't mean the unread reply reached the phone.
   useEffect(() => {
-    if (!data?.thread.unread || seenFor.current === threadId) return;
+    if (!visibleContent || !liveRow || !thread?.unread || seenFor.current === threadId) return;
     seenFor.current = threadId;
     markSeen({ token: session.token, threadId, change: { markSeen: true } }).catch(() => {
       // Not critical: the thread stays unread until the next visit.
     });
-  }, [data?.thread.unread, markSeen, session.token, threadId]);
+  }, [visibleContent, liveRow, thread?.unread, markSeen, session.token, threadId]);
 
-  const activity = data && activityLabel(data.thread);
+  const activity = thread && activityLabel(thread);
   // Only a running agent can be interrupted. A background job can coexist with questions.
-  const running = data?.thread.status === 'running';
-  const asks = data?.thread.asks;
-  const card = data?.thread.asksSeq;
+  const running = thread?.status === 'running';
+  const asks = thread?.asks;
+  const card = thread?.asksSeq;
   // The card shows while the agent waits, until it's answered from here.
-  const showAsks = Boolean(asks?.some((a) => !a.ticked) && !running && answeredCard !== (card ?? -1));
+  const showAsks = Boolean(!pending && asks?.some((a) => !a.ticked) && !running && answeredCard !== (card ?? -1));
   // The newest message first, for an inverted list that opens at the bottom.
-  const newestFirst: ThreadMessage[] = data ? find.messages : [];
+  const newestFirst: ThreadMessage[] = find.messages;
   const lastSeq = newestFirst[0]?.seq ?? -1;
-  const showDone = Boolean(data && isDone(data.thread, newestFirst[0]) && sentAfter !== lastSeq);
+  const showDone = Boolean(thread && isDone(thread, newestFirst[0]) && sentAfter !== lastSeq);
 
   // The backend holds a long thread from some point on. Its Mac has the rest.
-  const missingOlder = find.oldest !== undefined && data?.thread.earliestSeq !== undefined && data.thread.earliestSeq < find.oldest;
+  const missingOlder = find.oldest !== undefined && thread?.earliestSeq !== undefined && thread.earliestSeq < find.oldest;
 
   // What's picked on the card showing now. Picks belong to one card, so a new card starts empty.
   const cardKey = showAsks ? `asks-${card ?? ''}` : showDone ? `done-${lastSeq}` : '';
@@ -118,11 +125,12 @@ export default function ThreadScreen() {
     draft,
     photos: photos.storageIds.length,
     videos: photos.sentVideos.length,
+    documents: photos.documents.length,
     ...(showAsks ? { asks, picks: picks.asks } : {}),
-    ...(showDone ? { next: data?.thread.next, ticked: picks.ticked } : {}),
+    ...(showDone ? { next: thread?.next, ticked: picks.ticked } : {}),
   });
   const photosBlocked = photos.uploading || photos.failed;
-  const canSend = !sending && !photosBlocked && Boolean(message.text);
+  const canSend = liveRow && !sending && !photosBlocked && Boolean(message.text);
 
   // The arrow and both cards' own buttons: the picks, the words and the photos as one message.
   // The Done card fades out by itself, so it stays until it says it has gone (`keepCard`).
@@ -133,7 +141,7 @@ export default function ThreadScreen() {
     setSending(true);
     setError(null);
     try {
-      await send({ token: session.token, threadId, text: message.text, ...(images.length ? { images } : {}), ...(videos.length ? { videos } : {}), ...(message.answers ? { answers: message.answers } : {}) });
+      await send({ token: session.token, threadId, text: message.text, ...(images.length ? { images } : {}), ...(videos.length ? { videos } : {}), ...(photos.documents.length ? { documents: photos.documents } : {}), ...(message.answers ? { answers: message.answers } : {}) });
       if (message.answers || picks.ticked.length) haptic.success();
       if (message.answers) {
         // Hide this card now: the Mac takes a moment to take it down.
@@ -175,7 +183,7 @@ export default function ThreadScreen() {
   }
 
   // What the Mac says the thread is set to, then that with any pick made here on top.
-  const saved = data && accounts && runners ? threadContext(data.thread, runners.find((r) => r.runnerId === data.thread.runnerId), accounts) : undefined;
+  const saved = thread && accounts && runners ? threadContext(thread, runners.find((r) => r.runnerId === thread.runnerId), accounts) : undefined;
   const savedKey = saved ? JSON.stringify([saved.poolId, saved.accountId, saved.provider, saved.model, saved.effort]) : '';
   const setup = saved && picked?.on === savedKey ? { ...picked.as, accounts: saved.accounts, pools: saved.pools } : saved;
 
@@ -202,7 +210,7 @@ export default function ThreadScreen() {
         <View style={styles.barTitleWrap} pointerEvents="none">
           <View style={styles.barTitlePill}>
             <Text style={styles.barTitle} numberOfLines={1} accessibilityRole="header">
-              {data?.thread.title || 'Thread'}
+              {thread?.title || 'Thread'}
             </Text>
           </View>
         </View>
@@ -210,8 +218,8 @@ export default function ThreadScreen() {
           accessibilityRole="button"
           accessibilityLabel="Thread menu"
           hitSlop={8}
-          style={[styles.barButton, !data && styles.disabled]}
-          disabled={!data}
+          style={[styles.barButton, !thread && styles.disabled]}
+          disabled={!thread}
           onPress={(e) => openMenu(anchorOf(e))}
         >
           <Icon
@@ -229,10 +237,12 @@ export default function ThreadScreen() {
         </PressableScale>
       </View>
 
-      {data === undefined ? (
-        <Text style={styles.empty}>Loading thread</Text>
+      {!thread && !messages ? (
+        <View style={styles.loading}>
+          {!notice ? <Text style={styles.empty}>Loading thread</Text> : null}
+        </View>
       ) : (
-        <ThreadRunner.Provider value={runners?.find((r) => r.runnerId === data.thread.runnerId)}>
+        <ThreadRunner.Provider value={runners?.find((r) => r.runnerId === thread?.runnerId)}>
         <DraftRead.Provider value={(request) => {
           if (draft.trim()) {
             setError('Save or send your current draft before requesting a document.');
@@ -258,12 +268,15 @@ export default function ThreadScreen() {
             )}
             // The list is upside down, so its header sits under the newest message.
             ListHeaderComponent={
-              showAsks && asks ? (
+              pending ? (
+                <ThreadApproval key={pending.kind === 'approval' ? pending.approvalId : pending.kind}
+                  pending={pending} token={session.token} threadId={threadId} live={liveRow} />
+              ) : showAsks && asks ? (
                 <AskCard key={card ?? 'card'} asks={asks} picks={picks.asks} onPicks={(next) => setCardPicks({ ...NO_PICKS, key: cardKey, asks: next })} sending={sending} blocked={photosBlocked} onSend={() => onSend()} />
-              ) : showDone ? (
+              ) : showDone && thread ? (
                 <DoneCard
                   key={`done-${lastSeq}`}
-                  thread={data.thread}
+                  thread={thread}
                   picked={picks.ticked}
                   onPicked={(ticked) => setCardPicks({ ...NO_PICKS, key: cardKey, ticked })}
                   sending={sending}
@@ -278,14 +291,29 @@ export default function ThreadScreen() {
               ) : undefined
             }
             keyboardShouldPersistTaps="handled"
-            ListEmptyComponent={<Text style={styles.empty}>No messages yet.</Text>}
+            ListEmptyComponent={pending ? undefined : (
+              <View>
+                {preview ? (
+                  <View style={[styles.bubble, styles.bubbleTheirs]}>
+                    <Text style={styles.previewLabel}>Thread preview</Text>
+                    <Text style={styles.preview}>{preview}</Text>
+                  </View>
+                ) : null}
+                {!notice ? <Text style={styles.empty}>{messages ? (preview ? 'No messages available.' : 'No messages yet.') : 'Loading messages'}</Text> : null}
+              </View>
+            )}
           />
         </DraftRead.Provider>
         </ThreadRunner.Provider>
       )}
 
+      {notice ? (
+        <Pressable accessibilityRole="button" onPress={retry}>
+          <Text style={styles.empty}>{notice} Tap to retry.</Text>
+        </Pressable>
+      ) : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      {photos.failed ? <Text style={styles.error}>Remove the photo or video that failed to send this message.</Text> : null}
+      {photos.failed ? <Text style={styles.error}>Remove the failed attachment to send this message.</Text> : null}
 
       {/* Find takes the message box's place. What you had typed is kept for when it closes. */}
       {find.open ? (
@@ -304,7 +332,7 @@ export default function ThreadScreen() {
         <>
       <WorkingPill running={Boolean(activity)} working={activity} />
 
-      <ThreadTools label={setup ? pillLabel(setup) : undefined} onOpen={() => setPickerOpen(true)} links={data?.thread.links} />
+      <ThreadTools label={setup ? pillLabel(setup) : undefined} onOpen={() => setPickerOpen(true)} links={thread?.links} />
 
       <PhotoTray photos={photos.photos} onRemove={photos.remove} />
 
@@ -355,9 +383,8 @@ function Found({ terms, block, reveal, children }: { terms: string[]; block?: nu
 }
 
 // Your own words, as you typed them. A link to a thread shows as #title, and web addresses open.
-function MyWords({ text }: { text: string }) {
+function MyWords({ parts }: { parts: ReturnType<typeof userParts> }) {
   const accent = useAccent();
-  const parts = useMemo(() => userParts(text), [text]);
   const mark = useMarks(parts.map((p) => p.text).join(''));
   const starts = parts.map((_p, i) => parts.slice(0, i).reduce((n, p) => n + p.text.length, 0));
   return (
@@ -380,20 +407,33 @@ function MyWords({ text }: { text: string }) {
 function Bubble({ message, pictures }: { message: ThreadMessage; pictures: PhoneImage[] }) {
   const accent = useAccent();
   const mine = message.role === 'user';
+  const [selection, setSelection] = useState('');
+  const content = useMemo(() => {
+    if (mine) {
+      const parts = userParts(message.text);
+      return { parts, text: parts.map((p) => p.text).join('') };
+    }
+    const blocks = parseMarkdown(message.text);
+    return { blocks, text: replyText(blocks) };
+  }, [mine, message.text]);
+  const select = () => setSelection(content.text);
+  const hasText = !!content.text.trim();
   // What the agent pinned this turn goes under its reply.
   const pinned = pictures.filter((p) => p.pinned);
   return (
-    <View style={[styles.bubbleRow, mine ? styles.rowEnd : styles.rowStart]}>
-      <View style={[styles.bubble, mine ? [styles.bubbleMine, { backgroundColor: accent.mine }] : styles.bubbleTheirs]}>
+    <View style={mine ? styles.rowEnd : styles.rowStart}>
+      <Pressable accessible={false} onLongPress={hasText ? select : undefined} style={[styles.bubble, mine ? [styles.bubbleMine, { backgroundColor: accent.mine }] : styles.bubbleTheirs]}>
         {/* Your own words show as you typed them. The agent's replies are formatted. */}
         {mine ? <SentPictures pictures={pictures.filter((p) => p.src && /^(picture|video):/.test(p.src))} /> : null}
-        {mine ? <FindBlock block={0}><MyWords text={message.text} /></FindBlock> : (
+        {content.parts ? <FindBlock block={0}><MyWords parts={content.parts} /></FindBlock> : (
           <ReplyPictures.Provider value={(src) => pictures.find((p) => p.src === src)}>
-            <Markdown text={message.text} />
+            <MarkdownBlocks blocks={content.blocks} />
           </ReplyPictures.Provider>
         )}
         {pinned.length ? <View style={styles.pinned}>{pinned.map((p, i) => <Picture key={i} picture={p} />)}</View> : null}
-      </View>
+      </Pressable>
+      {hasText && <MessageActions text={content.text} mine={mine} select={select} />}
+      {selection ? <SelectionSheet text={selection} close={() => setSelection('')} /> : null}
     </View>
   );
 }
@@ -429,11 +469,13 @@ const styles = StyleSheet.create({
   chevron: { width: 9, height: 9, marginLeft: 3, borderLeftWidth: 2, borderBottomWidth: 2, transform: [{ rotate: '45deg' }] },
   dots: { flexDirection: 'row', gap: 2.5 },
   dot: { width: 3, height: 3, borderRadius: 1.5, backgroundColor: theme.ink },
+  loading: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   list: { padding: space.md, gap: space.sm },
+  previewLabel: { color: theme.muted, fontSize: 13, marginBottom: space.xs },
+  preview: { color: theme.ink, fontSize: 16 },
   empty: { color: theme.muted, textAlign: 'center', padding: space.lg, fontSize: 15 },
-  bubbleRow: { flexDirection: 'row' },
-  rowEnd: { justifyContent: 'flex-end' },
-  rowStart: { justifyContent: 'flex-start' },
+  rowEnd: { alignItems: 'flex-end' },
+  rowStart: { alignItems: 'flex-start' },
   bubble: { maxWidth: '88%', borderRadius: radius.lg, paddingHorizontal: space.md, paddingVertical: space.sm },
   bubbleMine: { borderBottomRightRadius: TAIL },
   bubbleTheirs: { backgroundColor: theme.surface, borderBottomLeftRadius: TAIL },

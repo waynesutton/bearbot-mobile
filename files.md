@@ -54,7 +54,8 @@
 | `src/lib/done-card.ts` | When the Done card shows, and the words and times on it. Tested. |
 | `src/components/PrintCard.tsx` | Print cards and the draft action for Mac documents. |
 | `src/components/Markdown.tsx` | Formatted agent replies. |
-| `src/components/CopyButton.tsx` | The copy icon on a text box in a reply, with a tick once copied. |
+| `src/components/CopyButton.tsx` | The copy icon for messages and code boxes, with a tick once copied. |
+| `src/components/MessageActions.tsx` | Whole-message copy and a read-only sheet for selecting passages. |
 | `src/lib/tasks.ts` | Groups tasks into columns and labels due dates. Tested. |
 | `src/lib/use-tasks.ts` | Loads the tasks of the Mac with Tasks on, and the board's columns, live. |
 | `src/lib/asks.ts` | Builds the message that answers an agent's questions. Tested. |
@@ -70,10 +71,10 @@
 | `src/lib/video-tools.ts` | Fits and plays videos when the build has the native code. |
 | `src/lib/activity.ts` | What a thread is busy with, background jobs included, for Running, the thread screen and the Done card. |
 | `src/lib/outgoing.ts` | Builds the one message every send button sends: card picks, words, photos and videos. Tested. |
-| `src/lib/use-photos.ts` | Picks, pastes, uploads and removes photos and videos for the next message. |
-| `src/components/PhotoTray.tsx` | Photos and videos waiting to send above the composer, with upload status and remove. |
+| `src/lib/use-photos.ts` | Picks, pastes, uploads and removes photos, videos and documents for the next message. |
+| `src/components/PhotoTray.tsx` | Attachments waiting to send above the composer, with upload status and remove. |
 | `src/lib/picker.ts` | Loads the photo picker, file picker, scanner and clipboard only when the build has its native code. |
-| `src/lib/uploads.ts` | Photo and video upload to the backend, upload limits, and `[Picture N]` and `[Video N]` markers. |
+| `src/lib/uploads.ts` | File classification, upload limits, transfers and message markers for pictures, videos and files. |
 | `src/lib/uploads.test.ts` | Tests for the photo and video markers and upload error text. |
 | `src/app/runners.tsx` | Runners: Macs with online status, plus cloud machines with a New thread button. |
 | `src/app/cloud-new.tsx` | Start a new thread on a cloud machine by picking a service, repo, and prompt. |

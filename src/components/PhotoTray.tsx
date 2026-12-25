@@ -1,4 +1,4 @@
-// Photos and videos waiting to go with the next message, above the composer. Each one
+// Attachments waiting to go with the next message, above the composer. Each one
 // uploads as soon as it's picked, so it shows a spinner until it's ready.
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
@@ -16,6 +16,7 @@ const photoMove = LinearTransition.duration(200).easing(EASE_IN_OUT_FN);
 export type TrayPhoto = {
   key: string;
   kind: UploadKind;
+  name?: string;
   uri: string;
   mimeType: string;
   status: 'uploading' | 'ready' | 'failed';
@@ -40,9 +41,11 @@ export function PhotoTray({ photos, onRemove }: { photos: TrayPhoto[]; onRemove:
           entering={photoIn}
           exiting={photoOut}
           layout={photoMove}
-          style={[styles.item, p.status === 'failed' && styles.itemFailed]}
+          style={[styles.item, p.kind === 'file' && styles.document, p.status === 'failed' && styles.itemFailed]}
         >
-          {p.kind === 'photo' || p.poster ? (
+          {p.kind === 'file' ? (
+            <Text style={styles.filename} numberOfLines={2} ellipsizeMode="middle">{p.name}</Text>
+          ) : p.kind === 'photo' || p.poster ? (
             <Image source={{ uri: p.poster ?? p.uri }} style={styles.thumb} accessibilityLabel={`${name} ${n}`} />
           ) : (
             <View style={[styles.thumb, styles.noPoster]} accessibilityLabel={`${name} ${n}`} />
@@ -58,7 +61,7 @@ export function PhotoTray({ photos, onRemove }: { photos: TrayPhoto[]; onRemove:
               <Text style={styles.failed}>Failed</Text>
             </View>
           ) : null}
-          <Pressable accessibilityRole="button" accessibilityLabel={`Remove ${name.toLowerCase()} ${n}`} hitSlop={8} style={[styles.remove, { backgroundColor: accent.fill }]} onPress={() => onRemove(p.key)}>
+          <Pressable accessibilityRole="button" accessibilityLabel={p.name ? `Remove ${p.name}` : `Remove ${name.toLowerCase()} ${n}`} hitSlop={8} style={[styles.remove, { backgroundColor: accent.fill }]} onPress={() => onRemove(p.key)}>
             <Text style={[styles.removeText, { color: accent.ink }]}>×</Text>
           </Pressable>
         </Animated.View>
@@ -74,6 +77,8 @@ const styles = StyleSheet.create({
   tray: { flexGrow: 0 },
   content: { paddingHorizontal: space.sm, paddingTop: space.sm, gap: space.sm },
   item: { width: SIZE, height: SIZE, borderRadius: radius.md, overflow: 'hidden', borderWidth: 1, borderColor: edge.line },
+  document: { width: 134, backgroundColor: '#1C1C1E', justifyContent: 'center', paddingLeft: 10, paddingRight: 26 },
+  filename: { fontSize: 13, fontWeight: '600', color: '#FFFFFF' },
   itemFailed: { borderColor: edge.danger },
   thumb: { width: '100%', height: '100%' },
   noPoster: { backgroundColor: '#1C1C1E' },

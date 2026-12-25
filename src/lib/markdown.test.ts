@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseInline, parseMarkdown, plainPreview } from './markdown.ts';
+import { parseInline, parseMarkdown, plainPreview, replyText } from './markdown.ts';
 
 test('plain text is one paragraph', () => {
   assert.deepEqual(parseMarkdown('hello there'), [{ type: 'para', spans: [{ text: 'hello there' }] }]);
@@ -104,4 +104,15 @@ test('a picture on its own line is a block, and one mid-sentence is a span', () 
     { text: ' and ' },
     { text: 'docs', href: 'https://x.dev' },
   ]);
+});
+
+test('selection and whole reply copy retain links, list levels and code whitespace', () => {
+  const source = '# Plan\n\n**Read** [this](https://example.com/docs) and https://example.com.\n\n- one\n  - two\n\n```js\nif (ok) {\n  go();\n}\n```';
+  assert.equal(replyText(parseMarkdown(source)),
+    'Plan\n\nRead this (https://example.com/docs) and https://example.com.\n\n• one\n  • two\n\nif (ok) {\n  go();\n}');
+});
+
+test('copy excludes embedded source and local picture paths', () => {
+  assert.equal(replyText(parseMarkdown('```html\n<body>hidden</body>\n```\n\n![Map](/tmp/map.png)\n\n```print pg_test\n```')), 'Map');
+  assert.equal(replyText(parseMarkdown('---\n\n![](/tmp/map.png)')), '');
 });

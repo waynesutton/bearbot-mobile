@@ -135,7 +135,7 @@ export default function NewThreadScreen() {
     );
   }
 
-  const hasContent = newProject ? !!text.trim() : Boolean(text.trim() || photos.storageIds.length || photos.sentVideos.length);
+  const hasContent = newProject ? !!text.trim() : Boolean(text.trim() || photos.storageIds.length || photos.sentVideos.length || photos.documents.length);
   const canStart = Boolean(runner && hasContent && !starting && !loadingFolder && !photos.uploading && !photos.failed);
 
   function onPick(change: PickerChange) {
@@ -161,16 +161,17 @@ export default function NewThreadScreen() {
         : text;
       const id = await create({
         token: session.token,
-        text: withMediaMarkers(message, images.length, videos.length),
+        text: withMediaMarkers(message, images.length, videos.length, photos.documents.length),
         runnerId: runner.runnerId,
         ...(folder ? { cwd: folder } : {}),
         ...(setup && !macPicks ? createArgs(setup) : {}),
         ...(images.length ? { images } : {}),
+        ...(photos.documents.length ? { documents: photos.documents } : {}),
         ...(videos.length ? { videos } : {}),
       });
       if (params.star === '1') queueStar({ commandId: id, title });
       const receipt = { commandId: id, runnerId: runner.runnerId, name: runner.name };
-      track(JSON.stringify({ ...receipt, preview: text.trim().slice(0, 70) || (videos.length ? 'Video thread' : 'Photo thread') }), true);
+      track(JSON.stringify({ ...receipt, preview: text.trim().slice(0, 70) || photos.documents[0]?.name || (videos.length ? 'Video thread' : 'Photo thread') }), true);
       setSaved(receipt);
     } catch (e) {
       haptic.error();
@@ -321,7 +322,7 @@ export default function NewThreadScreen() {
         </View>
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        {photos.failed ? <Text style={styles.error}>Remove the photo that failed to start this thread.</Text> : null}
+        {photos.failed ? <Text style={styles.error}>Remove the failed attachment to start this thread.</Text> : null}
       </ScrollView>
       {setup ? <ModelSheet open={pickerOpen} onClose={() => setPickerOpen(false)} context={setup} token={session.token} now={now} onPick={onPick} /> : null}
     </View>

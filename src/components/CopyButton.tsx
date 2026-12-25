@@ -11,7 +11,7 @@ import { PressableScale } from './PressableScale';
 
 const COPIED_MS = 1600;
 
-export function CopyButton({ text }: { text: string }) {
+export function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) {
   // Counts copies, so a second tap restarts the tick's timer.
   const [copies, setCopies] = useState(0);
 
@@ -24,7 +24,7 @@ export function CopyButton({ text }: { text: string }) {
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={copies ? 'Copied' : 'Copy'}
+      accessibilityLabel={copies ? 'Copied' : label}
       accessibilityLiveRegion="polite"
       hitSlop={6}
       style={styles.button}

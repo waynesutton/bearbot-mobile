@@ -52,3 +52,8 @@ test('find in a project keeps to that project and its Mac', () => {
   assert.deepEqual(findInProject(mine, searched, { id: 'p1', runnerId: 'm' }, 'paste').map((x) => x.threadId), ['a', 'b', 'c']);
   assert.deepEqual(findInProject(mine, searched, { id: 'p1', runnerId: 'm' }, ' '), []);
 });
+
+test('prompt copy keeps line breaks and visible mentions without local media paths', () => {
+  const parts = userParts('Check [Day hike](thread:abc-1)\n`/tmp/media/clip.mov` at https://example.com');
+  assert.equal(parts.map((part) => part.text).join(''), 'Check #Day hike\n[Video 1] at https://example.com');
+});

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.29.0
+
+- Tap **+** and **Choose file** to attach Markdown, PDF, SVG and HTML files alongside PNG and JPEG images. Check the filenames above the message box before sending.
+
+## 1.28.0
+
+- Tap the copy icon below a prompt or reply to copy the full message as plain text. Named web links include their URLs.
+- Hold a message or tap Select text. In the sheet, hold a word and drag the handles across paragraphs to copy a passage.
+
 ## 1.27.0
 
 - Record video: a new row in the attach menu opens Apple's camera on video, for up to a minute.

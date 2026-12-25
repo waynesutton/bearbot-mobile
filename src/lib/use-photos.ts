@@ -1,11 +1,11 @@
-// Photos and videos for the next message, shared by the thread composer and the
+// Attachments for the next message, shared by the thread composer and the
 // new thread screen. Each one uploads as soon as it's picked, so sending never waits on it.
 import { useRef, useState } from 'react';
 import { useMutation } from 'convex/react';
 import { phoneDiscardImage, phoneImageUploadUrl } from './api';
 import { loadClipboard, loadFilePicker, loadPicker, loadScanner } from './picker';
 import { haptic } from './motion';
-import { MAX_PHOTOS, MAX_RECORD_SECONDS, MAX_UPLOAD_BYTES, uploadMedia, type SentVideo } from './uploads';
+import { MAX_PHOTOS, MAX_RECORD_SECONDS, MAX_UPLOAD_BYTES, pickedFile, uploadMedia, type SentDocument, type SentVideo } from './uploads';
 import { fitVideo } from './video-tools';
 import type { TrayPhoto } from '../components/PhotoTray';
 
@@ -17,16 +17,17 @@ export function usePhotos(token: string, onError: (message: string | null) => vo
   // Photos removed while still uploading: their upload is taken back when it finishes.
   const removed = useRef(new Set<string>());
 
-  function add(assets: { uri: string; mimeType?: string | null; type?: string | null }[]) {
+  function add(assets: { uri: string; name?: string; mimeType?: string | null; type?: string | null }[]) {
     const room = MAX_PHOTOS - photos.length;
     const added: TrayPhoto[] = assets.slice(0, room).map((a) => ({
       key: String(nextKey.current++),
-      kind: a.type === 'video' ? 'video' : 'photo',
+      name: a.name,
+      kind: a.type === 'file' ? 'file' : a.type === 'video' ? 'video' : 'photo',
       uri: a.uri,
       mimeType: a.mimeType ?? 'image/jpeg',
       status: 'uploading',
     }));
-    if (assets.length > room) onError(`A message can carry ${MAX_PHOTOS} photos and videos at most.`);
+    if (assets.length > room) onError(`A message can carry ${MAX_PHOTOS} attachments at most.`);
     setPhotos((prev) => [...prev, ...added]);
     for (const p of added) {
       upload(p)
@@ -49,7 +50,7 @@ export function usePhotos(token: string, onError: (message: string | null) => vo
 
   // A video is made to fit first. Nothing goes up if it was removed meanwhile.
   async function upload(p: TrayPhoto): Promise<string | null> {
-    if (p.kind === 'photo') return uploadMedia(() => getUploadUrl({ token }), p.uri, p.mimeType);
+    if (p.kind !== 'video') return uploadMedia(() => getUploadUrl({ token }), p.uri, p.mimeType, p.kind);
     const video = await fitVideo(p.uri, MAX_UPLOAD_BYTES);
     if (removed.current.has(p.key)) return null;
     setPhotos((prev) => prev.map((x) => (x.key === p.key ? { ...x, poster: video.poster ?? undefined, seconds: video.seconds } : x)));
@@ -125,12 +126,12 @@ export function usePhotos(token: string, onError: (message: string | null) => vo
     add(result.scannedImages.map((path) => ({ uri: path.startsWith('file://') ? path : `file://${path}`, mimeType: 'image/jpeg' })));
   }
 
-  // Pictures from the Files app. A thread's Mac only takes pictures for now.
+  // Use the filename after selection so generic MIME types still work in Files.
   async function chooseFiles() {
     const Files = await loadFilePicker();
-    const result = await Files.getDocumentAsync({ type: 'image/*', multiple: true, copyToCacheDirectory: true });
+    const result = await Files.getDocumentAsync({ type: '*/*', multiple: true, copyToCacheDirectory: true });
     if (result.canceled) return;
-    add(result.assets.map((a) => ({ uri: a.uri, mimeType: a.mimeType ?? 'image/jpeg' })));
+    add(result.assets.map(pickedFile));
   }
 
   // The picture last copied on the phone. iOS may ask before it hands it over.
@@ -208,6 +209,7 @@ export function usePhotos(token: string, onError: (message: string | null) => vo
     uploading: photos.some((p) => p.status === 'uploading'),
     failed: photos.some((p) => p.status === 'failed'),
     storageIds: ready.filter((p) => p.kind === 'photo').map((p) => p.storageId as string),
+    documents: ready.filter((p) => p.kind === 'file').map((p): SentDocument => ({ storageId: p.storageId!, name: p.name! })),
     sentVideos: ready.filter((p) => p.kind === 'video').map((p): SentVideo => ({ chunks: [p.storageId as string], name: 'video.mp4' })),
   };
 }

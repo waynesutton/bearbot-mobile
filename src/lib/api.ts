@@ -4,7 +4,7 @@
 // shape changes on the backend, update its type here.
 import { makeFunctionReference } from 'convex/server';
 import type { Ask, AskAnswer } from './asks';
-import type { SentVideo } from './uploads';
+import type { SentDocument, SentVideo } from './uploads';
 
 // What a thread row looks like to the phone (the subset this app shows).
 export type ThreadRow = {
@@ -59,7 +59,9 @@ export type ThreadRow = {
   asksSeq?: number;
   // What it's waiting on, if anything. The Done card only shows with none of these.
   waitState?: string;
-  pendingApproval?: object;
+  pendingApproval?:
+    | { kind: 'approval'; approvalId: string; title: string; name: string; reason?: string; inputSummary?: string; options: string[]; planSeq?: number }
+    | { kind: 'question' | 'secret' };
   waitingForNetwork?: { since: string };
   view: 'inbox' | 'hibernating' | 'den';
 };
@@ -201,9 +203,21 @@ export const phoneMe = makeFunctionReference<'query', { token: string }, Me>('ph
 
 export const phoneThreads = makeFunctionReference<'query', { token: string; view: 'inbox' | 'hibernating' | 'den' }, ThreadRow[]>('phone:threads');
 
+export const phoneThreadRow = makeFunctionReference<'query', { token: string; threadId: string }, ThreadRow>('phone:threadRow');
+
+export type Decision = 'allow' | 'allowAlways' | 'deny';
+export const phoneRespond = makeFunctionReference<'mutation', { token: string; threadId: string; approvalId: string; decision: Decision }, string>('phone:respond');
+
 export const phoneThread = makeFunctionReference<'query', { token: string; threadId: string }, { thread: ThreadRow; messages: ThreadMessage[] }>(
   'phone:thread',
 );
+
+// Bound the initial read by total rows, including tools. Only text reaches the bubbles.
+export const phoneRecentRows = makeFunctionReference<
+  'query',
+  { token: string; threadId: string; beforeSeq?: number; limit: number; tools: true; noImages: true },
+  { messages: (ThreadMessage | { role: 'tool' | 'note'; seq: number })[]; hasMore: boolean }
+>('phone:messages');
 
 // A page of a thread's text messages, oldest first: the newest, or those before `beforeSeq`.
 export const phoneMessages = makeFunctionReference<
@@ -249,13 +263,13 @@ export const phoneProjectThreads = makeFunctionReference<'query', { token: strin
 // `answers` are the questions this message answers, so the Mac shows them as answers.
 export const phoneSend = makeFunctionReference<
   'mutation',
-  { token: string; threadId: string; text: string; images?: string[]; videos?: SentVideo[]; answers?: AskAnswer[] },
+  { token: string; threadId: string; text: string; images?: string[]; videos?: SentVideo[]; documents?: SentDocument[]; answers?: AskAnswer[] },
   string
 >(
   'phone:send',
 );
 
-// A one-use link to POST one photo or video to. The answer is JSON with its `storageId`.
+// A one-use link to POST one attachment to. The answer is JSON with its `storageId`.
 export const phoneImageUploadUrl = makeFunctionReference<'mutation', { token: string }, string>('phone:imageUploadUrl');
 
 // Takes back a photo this phone uploaded but didn't send.
@@ -291,7 +305,7 @@ export const phoneMarkSeen = makeFunctionReference<'mutation', { token: string; 
 // The pool or login, model and effort are the picker's; left out, the Mac uses its defaults.
 export const phoneCreate = makeFunctionReference<
   'mutation',
-  { token: string; text: string; runnerId?: string; cwd?: string; images?: string[]; videos?: SentVideo[]; accountId?: string; poolId?: string; provider?: string; model?: string; effort?: string },
+  { token: string; text: string; runnerId?: string; cwd?: string; images?: string[]; videos?: SentVideo[]; documents?: SentDocument[]; accountId?: string; poolId?: string; provider?: string; model?: string; effort?: string },
   string
 >('phone:create');
 
