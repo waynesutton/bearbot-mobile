@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Clipboard, Share } from 'react-native';
 import { router } from 'expo-router';
 import { useMutation, useQuery } from 'convex/react';
-import { phoneCreate, phoneProjects, phoneShare, phoneUpdateThread, type ThreadChange, type ThreadRow } from '../lib/api';
-import { costLabel, hibernateChoices, moveChoices, moveIsNoop, moveRequest, shareLink, shortFolder, UNTIL_NEEDED } from '../lib/thread-menu';
+import { phoneCreate, phoneProjects, phoneShare, phoneThreads, phoneUpdateThread, type ThreadChange, type ThreadRow } from '../lib/api';
+import { costLabel, hibernateChoices, moveChoices, moveIsNoop, moveRequest, nextNeedsYou, shareLink, shortFolder, UNTIL_NEEDED } from '../lib/thread-menu';
 import type { Rect } from '../lib/menu-place';
 import { haptic } from '../lib/motion';
 import { useMenu } from './GlassMenu';
@@ -35,6 +35,9 @@ export function useThreadMenu({
   const [opened, setOpened] = useState(false);
   const projects = useQuery(phoneProjects, opened ? { token } : 'skip');
 
+  const inbox = useQuery(phoneThreads, { token, view: 'inbox' });
+  const latestInbox = useRef(inbox);
+
   const shared = thread?.share && thread.share.access !== 'off' ? thread.share : undefined;
   const link = shareLink(deploymentURL, shared?.slug);
 
@@ -42,6 +45,7 @@ export function useThreadMenu({
   const latestProjects = useRef(projects);
   useEffect(() => {
     latestProjects.current = projects;
+    latestInbox.current = inbox;
   });
 
   // The Mac makes the link. When it lands, hand it to the share sheet.
@@ -179,6 +183,13 @@ export function useThreadMenu({
       });
     }
 
+    function jump() {
+      // Another device may have answered while the menu was open.
+      const next = nextNeedsYou(latestInbox.current ?? [], threadId);
+      if (next) router.push({ pathname: '/thread/[id]', params: { id: next.threadId } });
+      else menu({ anchor, title: 'No other threads need you', groups: [[{ label: 'OK', onPress: () => {} }]] });
+    }
+
     function copyId() {
       Clipboard.setString(threadId);
       haptic.success();
@@ -193,6 +204,9 @@ export function useThreadMenu({
       anchor,
       groups: [
         [
+          ...(nextNeedsYou(inbox ?? [], threadId)
+            ? [{ label: 'Next needs you', icon: 'arrow.down.circle' as const, onPress: jump }]
+            : []),
           { label: 'Find in thread', icon: 'magnifyingglass', onPress: onFind },
           { label: 'Highlights', icon: 'sparkles', onPress: () => router.push({ pathname: '/highlights', params: { threadId } }) },
           { label: 'Rename', icon: 'pencil', onPress: rename },

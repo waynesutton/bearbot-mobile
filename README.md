@@ -49,9 +49,12 @@ Zero third party UI kits or styling libraries. Every screen uses React Native `S
 | Camera and media | `expo-camera`, `expo-image-picker`, `expo-document-picker`, `expo-clipboard`, `modules/paste-images`, `react-native-document-scanner-plugin` | `58.0.x` / `^2.0.4` | QR pairing scan, photo library, camera capture, Files image picker, pasting copied pictures into the message box or attach menu, and page edge scanning |
 | Security | `expo-secure-store` | `~58.0.4` | iOS Keychain storage for session token, Classic or Bot layout, Appearance, app and project colors, Haptics, Header icons, project stars, and per project Show all threads switches |
 | OTA delivery | `expo-updates` (EAS Update) | `~58.0.23` | Wireless JS and UI updates on the `production` channel (`appVersion` runtime policy) |
-| Quality | `typescript`, `eslint-config-expo`, Node test runner | `~6.0.3` / Node 26 | Strict typecheck (`tsc --noEmit`), lint (`expo lint`), and 120 passing unit tests across 20 files |
+| Quality | `typescript`, `eslint-config-expo`, Node test runner | `~6.0.3` / Node 26 | Strict typecheck (`tsc --noEmit`), lint (`expo lint`), and 124 passing unit tests across 20 files |
 
-## What it does (v1.25.0)
+## What it does (v1.26.0)
+
+* **Running** keeps background jobs visible after the agent goes idle. The thread shows what it’s waiting for when the runner provides a description.
+* **Next needs you** opens the next inbox thread waiting for your answer. Open the three-dot menu in a thread to use it. The option appears only when another thread needs you. Back returns to your draft.
 
 * **Pairing:** Scan your Mac's Threadbear QR code or paste the one use `TBPAIR1_` text. Validates HTTPS origin and code format locally before calling `tokens:claim`.
 * **Appearance and haptics:** Full dark mode using One Dark Pro colors (`System`, `Light`, or `Dark` in Settings → General), grouped Settings cards, and a **Haptics** toggle that silences all tactile feedback when off.

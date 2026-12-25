@@ -1,3 +1,4 @@
+import { activityLabel } from './activity.ts';
 import type { ProjectRow, ThreadRow } from './api';
 
 export function homeGroups(projects: ProjectRow[], threads: ThreadRow[], projectStars: string[]) {
@@ -15,7 +16,7 @@ export function homeGroups(projects: ProjectRow[], threads: ThreadRow[], project
       ...active.filter(item => item.thread.starredAt)
         .sort((a, b) => String(b.thread.starredAt).localeCompare(String(a.thread.starredAt))),
     ],
-    Running: active.filter(item => item.thread.status === 'running'),
+    Running: active.filter(item => activityLabel(item.thread)),
   };
 }
 

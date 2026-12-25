@@ -1,12 +1,10 @@
 // When the Done card shows, and the words and times on it. Kept free of React
 // so node can test it. The rules match Threadbear's own iPhone app and website.
+import { activityLabel } from './activity.ts';
 import type { ThreadMessage, ThreadRow } from './api';
 import { hibernateChoices, type HibernateChoice } from './thread-menu.ts';
 
 export type LooseEnd = NonNullable<ThreadRow['looseEnds']>[number];
-
-// Still at its own work, such as a background job or waiting on another thread.
-const WORKING_STATES = ['working', 'job', 'onThreads', 'landing', 'appRestart', 'sending'];
 
 // True when the last turn finished and needs nothing from you.
 export function isDone(thread: ThreadRow, last: ThreadMessage | undefined): boolean {
@@ -14,11 +12,10 @@ export function isDone(thread: ThreadRow, last: ThreadMessage | undefined): bool
     thread.status === 'idle' &&
     last?.role === 'assistant' &&
     !thread.needsYou &&
-    !thread.working &&
+    !activityLabel(thread) &&
     !thread.pendingApproval &&
     !thread.waitingForNetwork &&
-    !thread.asks?.some((a) => !a.ticked) &&
-    !WORKING_STATES.includes(thread.waitState ?? '')
+    !thread.asks?.some((a) => !a.ticked)
   );
 }
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.26.0
+
+- Running keeps background jobs visible after the agent goes idle, and the thread says what it's waiting for when its Mac provides that.
+- Next needs you: in a thread's three dots menu, opens the next inbox thread waiting for your answer. It shows only when another thread needs you, and Back returns to your draft.
+
 ## 1.25.0
 
 - Web addresses in a thread are tappable however they're written: with or without `https://`, in code style, or in bold. Before, only a full `https://` address in plain text or a named link opened.

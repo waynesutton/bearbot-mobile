@@ -66,6 +66,7 @@
 | `src/components/AddPhotosButton.tsx` | The + button next to a message box and its attach menu. |
 | `src/components/PasteBox.tsx` | Goes around a message box, so pictures pasted into it land in the photo tray. |
 | `modules/paste-images/` | The native half of `PasteBox.tsx`: a local Expo module that takes pictures from a paste. |
+| `src/lib/activity.ts` | What a thread is busy with, background jobs included, for Running, the thread screen and the Done card. |
 | `src/lib/outgoing.ts` | Builds the one message every send button sends: card picks, words and photos. Tested. |
 | `src/lib/use-photos.ts` | Picks, pastes, uploads and removes photos for the next message. |
 | `src/components/PhotoTray.tsx` | Photos waiting to send above the composer, with upload status and remove. |

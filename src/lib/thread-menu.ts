@@ -1,5 +1,16 @@
 // The words and times behind a thread's menu. Kept free of React so node can test it.
 
+import type { ThreadRow } from './api';
+
+// phone:threads returns newest first. Wrap once, skipping the open thread.
+export function nextNeedsYou(inbox: ThreadRow[], current: string) {
+  const waiting = inbox.filter(t => t.view === 'inbox' && t.needsYou && !t.archivedAt &&
+    !t.snoozedUntil && !t.snoozedUntilRestart && t.waitState !== 'hibernating');
+  const index = waiting.findIndex(t => t.threadId === current);
+  const next = waiting[index + 1] ?? waiting[0];
+  return next?.threadId === current ? undefined : next;
+}
+
 // Hibernating with no end date: the thread sleeps until a message wakes it.
 export const UNTIL_NEEDED = '9999-12-31T00:00:00.000Z';
 

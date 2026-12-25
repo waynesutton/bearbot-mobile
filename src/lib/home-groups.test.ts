@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ProjectRow, ThreadRow } from './api.ts';
+import { activityLabel } from './activity.ts';
+import { nextNeedsYou } from './thread-menu.ts';
 import { homeGroups, projectStarKey } from './home-groups.ts';
 
 const projects = ['a', 'b'].map(runnerId => ({
@@ -42,4 +44,41 @@ test('creating from Stars waits for the named project on the creating runner', (
 test('missing and archived projects do not appear in Stars', () => {
   const result = homeGroups([{ ...projects[0], archived: true }], [], ['project:a:atlas', 'project:b:atlas']);
   assert.deepEqual(result.Starred, []);
+});
+
+test('Running keeps idle jobs and work reported by older runners until they finish', () => {
+  const rows = [
+    thread('upload', { status: 'idle', waitState: 'job', view: 'hibernating' }),
+    thread('build', { status: 'idle', working: 'Building' }),
+    thread('other', { waitState: 'onThreads' }),
+    thread('sleep', { waitState: 'hibernating' }),
+    thread('done', { status: 'idle', waitState: 'done' }),
+    thread('old', { archivedAt: 'yesterday', working: 'Building' }),
+  ];
+  assert.deepEqual(homeGroups([], rows, []).Running.map(i => i.title), ['upload', 'build', 'other']);
+});
+
+test('activity uses the runner description, then the wait reason, and clears on completion', () => {
+  assert.equal(activityLabel(thread('a', { waitState: 'job', working: 'Waiting for upload' })), 'Waiting for upload');
+  assert.equal(activityLabel(thread('a', { waitState: 'job', working: ' ' })), 'Waiting for a background job');
+  assert.equal(activityLabel(thread('a', { status: 'idle', waitState: 'done' })), undefined);
+});
+
+test('Next needs you follows inbox order and wraps without selecting the current thread', () => {
+  const rows = [thread('a', { needsYou: true, starredAt: 'today' }), thread('b'), thread('c', { needsYou: true })];
+  assert.equal(nextNeedsYou(rows, 'a')?.threadId, 'c');
+  assert.equal(nextNeedsYou(rows, 'c')?.threadId, 'a');
+  assert.equal(nextNeedsYou(rows, 'b')?.threadId, 'a');
+  assert.equal(nextNeedsYou([], 'a'), undefined);
+});
+
+test('Next needs you skips sleeping and archived threads even if starred', () => {
+  const rows = [
+    thread('a', { needsYou: true }),
+    thread('b', { needsYou: true, view: 'hibernating' }),
+    thread('c', { needsYou: true, view: 'den' }),
+    thread('d', { needsYou: true, starredAt: 'today', snoozedUntilRestart: true }),
+    thread('e', { needsYou: true, waitState: 'hibernating' }),
+  ];
+  assert.equal(nextNeedsYou(rows, 'a'), undefined);
 });

@@ -30,6 +30,7 @@ import { applyChange, pillLabel, threadContext, type PickerChange, type PickerCo
 import { DraftRead, ThreadRunner } from '../../components/PrintCard';
 import { Markdown } from '../../components/Markdown';
 import { Picture, ReplyPictures, SentPictures } from '../../components/Pictures';
+import { activityLabel } from '../../lib/activity';
 import { isDone } from '../../lib/done-card';
 import { Icon } from '../../components/Icon';
 import { edge, theme, useEdge, radius, space } from '../../lib/theme';
@@ -95,6 +96,8 @@ export default function ThreadScreen() {
     });
   }, [data?.thread.unread, markSeen, session.token, threadId]);
 
+  const activity = data && activityLabel(data.thread);
+  // Only a running agent can be interrupted. A background job can coexist with questions.
   const running = data?.thread.status === 'running';
   const asks = data?.thread.asks;
   const card = data?.thread.asksSeq;
@@ -297,7 +300,7 @@ export default function ThreadScreen() {
         />
       ) : (
         <>
-      <WorkingPill running={running} working={data?.thread.working} />
+      <WorkingPill running={Boolean(activity)} working={activity} />
 
       <ThreadTools label={setup ? pillLabel(setup) : undefined} onOpen={() => setPickerOpen(true)} links={data?.thread.links} />
 

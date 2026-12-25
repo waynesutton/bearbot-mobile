@@ -2,6 +2,7 @@
 // Shared by the classic inbox and the bot view, so both look the same.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { activityLabel } from '../lib/activity';
 import type { ThreadRow } from '../lib/api';
 import { theme, radius, space, timeAgo } from '../lib/theme';
 import { useAccent } from '../lib/use-accent';
@@ -18,7 +19,8 @@ export const THREAD_GUTTER = 18;
 export function ThreadItem({ thread, find }: { thread: ThreadRow; find?: string }) {
   const projects = (thread.projects ?? []).map((p) => projectKey(thread.runnerId, p.id));
   const accent = useAccent(projects);
-  const running = thread.status === 'running';
+  const activity = activityLabel(thread);
+  const running = Boolean(activity);
   return (
     <Pressable
       accessibilityRole="button"
@@ -41,7 +43,7 @@ export function ThreadItem({ thread, find }: { thread: ThreadRow; find?: string 
         </View>
         <Text style={[styles.preview, running && styles.previewRunning]} numberOfLines={2}>
           {thread.archivedAt ? 'Archived. ' : thread.snoozedUntil || thread.snoozedUntilRestart ? 'Hibernating. ' : ''}
-          {thread.working || plainPreview(thread.preview)}
+          {thread.working?.trim() || (thread.waitState && activity) || plainPreview(thread.preview) || activity}
         </Text>
         {thread.needsYou ? <Text style={styles.badge}>Needs you</Text> : null}
       </View>
