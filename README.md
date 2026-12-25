@@ -46,13 +46,14 @@ Zero third party UI kits or styling libraries. Every screen uses React Native `S
 | Navigation | `expo-router` | `~58.1.0` | File based native stack (17 routes inside `src/app/`) with `bearbot://` URL scheme |
 | Live backend | `convex` | `^1.51.2` | `ConvexReactClient` live queries, optimistic updates, and 33 hand typed endpoints |
 | Icons and motion | `expo-symbols`, `expo-font`, `expo-haptics`, `expo-glass-effect`, Reanimated 4 | `~58.0.5` / `~58.0.8` | Native SF Symbols with drawn fallbacks, Liquid Glass menus, spring transitions, haptics switch, and Reduce Motion support |
-| Camera and media | `expo-camera`, `expo-image-picker`, `expo-document-picker`, `expo-clipboard`, `modules/paste-images`, `react-native-document-scanner-plugin` | `58.0.x` / `^2.0.4` | QR pairing scan, photo library, camera capture, Files image picker, pasting copied pictures into the message box or attach menu, and page edge scanning |
+| Camera and media | `expo-camera`, `expo-image-picker`, `expo-document-picker`, `expo-clipboard`, `modules/paste-images`, `modules/video-tools`, `react-native-document-scanner-plugin` | `58.0.x` / `^2.0.4` | QR pairing scan, photo library, camera capture, Files image picker, pasting copied pictures into the message box or attach menu, and page edge scanning |
 | Security | `expo-secure-store` | `~58.0.4` | iOS Keychain storage for session token, Classic or Bot layout, Appearance, app and project colors, Haptics, Header icons, project stars, and per project Show all threads switches |
 | OTA delivery | `expo-updates` (EAS Update) | `~58.0.23` | Wireless JS and UI updates on the `production` channel (`appVersion` runtime policy) |
-| Quality | `typescript`, `eslint-config-expo`, Node test runner | `~6.0.3` / Node 26 | Strict typecheck (`tsc --noEmit`), lint (`expo lint`), and 124 passing unit tests across 20 files |
+| Quality | `typescript`, `eslint-config-expo`, Node test runner | `~6.0.3` / Node 26 | Strict typecheck (`tsc --noEmit`), lint (`expo lint`), and 129 passing unit tests across 20 files |
 
-## What it does (v1.26.0)
+## What it does (v1.27.0)
 
+* **Videos:** record up to a minute with Apple's camera, or attach saved clips up to 5 minutes. The phone fits each one in 10 MB before it uploads, and videos in a thread play full screen.
 * **Running** keeps background jobs visible after the agent goes idle. The thread shows what it’s waiting for when the runner provides a description.
 * **Next needs you** opens the next inbox thread waiting for your answer. Open the three-dot menu in a thread to use it. The option appears only when another thread needs you. Back returns to your draft.
 

@@ -6,6 +6,7 @@ import { Keyboard, Modal, Pressable, StyleSheet, Text, View, useWindowDimensions
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { PressableScale } from './PressableScale';
 import { clipboardAvailable, documentScanAvailable, filePickerAvailable, photosAvailable } from '../lib/picker';
+import { videosAvailable } from '../lib/video-tools';
 import { EASE_OUT, haptic } from '../lib/motion';
 import { edge, theme, radius, space } from '../lib/theme';
 import { Icon } from './Icon';
@@ -18,8 +19,10 @@ const GREY = '#8E8E93';
 const YELLOW = '#F4B400';
 const BLUE = '#1A73E8';
 const PURPLE = '#7E57C2';
+const RED = '#E5484D';
+const TEAL = '#12A594';
 
-export function AddPhotosButton({ onLibrary, onCamera, onScan, onFiles, onPaste, disabled }: { onLibrary: () => void; onCamera: () => void; onScan: () => void; onFiles: () => void; onPaste: () => void; disabled: boolean }) {
+export function AddPhotosButton({ onLibrary, onVideos, onCamera, onRecord, onScan, onFiles, onPaste, disabled }: { onLibrary: () => void; onVideos: () => void; onCamera: () => void; onRecord: () => void; onScan: () => void; onFiles: () => void; onPaste: () => void; disabled: boolean }) {
   const button = useRef<ComponentRef<typeof View>>(null);
   const window = useWindowDimensions();
   const reduced = useReducedMotion();
@@ -96,8 +99,10 @@ export function AddPhotosButton({ onLibrary, onCamera, onScan, onFiles, onPaste,
             ]}
           >
             <Row label="Photo" color={GREEN} glyph={<PhotoGlyph />} onPress={() => close(onLibrary)} />
+            <Row label="Video" color={TEAL} glyph={<PlayGlyph />} note={videosAvailable ? 'Up to 5 minutes' : 'Needs a cable install'} onPress={videosAvailable ? () => close(onVideos) : undefined} />
             <Row label="Paste image" color={PURPLE} glyph={<ClipboardGlyph />} note={clipboardAvailable ? undefined : 'Needs a cable install'} onPress={clipboardAvailable ? () => close(onPaste) : undefined} />
             <Row label="Take photo" color={GREY} glyph={<CameraGlyph />} onPress={() => close(onCamera)} />
+            <Row label="Record video" color={RED} glyph={<RecordGlyph />} note={videosAvailable ? 'Up to 1 minute' : 'Needs a cable install'} onPress={videosAvailable ? () => close(onRecord) : undefined} />
             <Row label="Scan document" color={YELLOW} glyph={<PageGlyph />} note={documentScanAvailable ? undefined : 'Needs a cable install'} onPress={documentScanAvailable ? () => close(onScan) : undefined} />
             <Row label="Choose file" color={BLUE} glyph={<FolderGlyph />} note={filePickerAvailable ? 'Pictures only for now' : 'Needs a cable install'} onPress={filePickerAvailable ? () => close(onFiles) : undefined} />
           </Animated.View>
@@ -145,6 +150,16 @@ function CameraGlyph() {
   return (
     <View style={styles.camera}>
       <View style={styles.cameraLens} />
+    </View>
+  );
+}
+function PlayGlyph() {
+  return <View style={styles.play} />;
+}
+function RecordGlyph() {
+  return (
+    <View style={styles.record}>
+      <View style={styles.recordDot} />
     </View>
   );
 }
@@ -197,6 +212,9 @@ const styles = StyleSheet.create({
   clipboardClip: { width: 6, height: 4, borderRadius: 1, backgroundColor: WHITE, marginTop: -3 },
   camera: { width: 18, height: 13, borderRadius: 3, backgroundColor: WHITE, alignItems: 'center', justifyContent: 'center' },
   cameraLens: { width: 6, height: 6, borderRadius: 3, backgroundColor: GREY },
+  play: { width: 0, height: 0, marginLeft: 3, borderTopWidth: 7, borderBottomWidth: 7, borderLeftWidth: 12, borderTopColor: 'transparent', borderBottomColor: 'transparent', borderLeftColor: WHITE },
+  record: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: WHITE, alignItems: 'center', justifyContent: 'center' },
+  recordDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: WHITE },
   page: { width: 13, height: 16, borderRadius: 2, backgroundColor: WHITE, justifyContent: 'center', gap: 2, paddingHorizontal: 2 },
   pageLine: { height: 2, borderRadius: 1, backgroundColor: YELLOW },
   folderTab: { width: 8, height: 3, borderTopLeftRadius: 2, borderTopRightRadius: 2, backgroundColor: WHITE },

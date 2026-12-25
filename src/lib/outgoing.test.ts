@@ -24,3 +24,7 @@ test('ticked follow-ups go before the words', () => {
 test('nothing picked or typed is an empty message', () => {
   assert.deepEqual(outgoing({ draft: ' ', photos: 0, asks, next }), { text: '' });
 });
+
+test('a video alone is a message', () => {
+  assert.deepEqual(outgoing({ draft: '', photos: 0, videos: 1 }), { text: '[Video 1]' });
+});

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.27.0
+
+- Record video: a new row in the attach menu opens Apple's camera on video, for up to a minute.
+- Video: attach clips already in your photos, up to 5 minutes each. Photos and videos share the limit of 6 in a message.
+- Several clips picked together are shrunk one at a time.
+- Every clip is made to fit in 10 MB on the phone before it goes up, as sharp as the limit allows, with its location left out. A tile above the message box shows its first frame and length.
+- Videos you send show in your message, and any video in a thread plays in Apple's full screen player.
+- It uses a small native module of our own (`modules/video-tools`) and asks for the microphone, so it works after the next cable install. On an older build the two rows stay dimmed and say so.
+
 ## 1.26.0
 
 - Running keeps background jobs visible after the agent goes idle, and the thread says what it's waiting for when its Mac provides that.

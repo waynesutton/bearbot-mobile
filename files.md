@@ -66,13 +66,15 @@
 | `src/components/AddPhotosButton.tsx` | The + button next to a message box and its attach menu. |
 | `src/components/PasteBox.tsx` | Goes around a message box, so pictures pasted into it land in the photo tray. |
 | `modules/paste-images/` | The native half of `PasteBox.tsx`: a local Expo module that takes pictures from a paste. |
+| `modules/video-tools/` | The native half of `video-tools.ts`: makes a clip fit in 10 MB and plays one in Apple's player. |
+| `src/lib/video-tools.ts` | Fits and plays videos when the build has the native code. |
 | `src/lib/activity.ts` | What a thread is busy with, background jobs included, for Running, the thread screen and the Done card. |
-| `src/lib/outgoing.ts` | Builds the one message every send button sends: card picks, words and photos. Tested. |
-| `src/lib/use-photos.ts` | Picks, pastes, uploads and removes photos for the next message. |
-| `src/components/PhotoTray.tsx` | Photos waiting to send above the composer, with upload status and remove. |
+| `src/lib/outgoing.ts` | Builds the one message every send button sends: card picks, words, photos and videos. Tested. |
+| `src/lib/use-photos.ts` | Picks, pastes, uploads and removes photos and videos for the next message. |
+| `src/components/PhotoTray.tsx` | Photos and videos waiting to send above the composer, with upload status and remove. |
 | `src/lib/picker.ts` | Loads the photo picker, file picker, scanner and clipboard only when the build has its native code. |
-| `src/lib/uploads.ts` | Photo upload to the backend, upload limits, and `[Picture N]` markers. |
-| `src/lib/uploads.test.ts` | Tests for the photo markers and upload error text. |
+| `src/lib/uploads.ts` | Photo and video upload to the backend, upload limits, and `[Picture N]` and `[Video N]` markers. |
+| `src/lib/uploads.test.ts` | Tests for the photo and video markers and upload error text. |
 | `src/app/runners.tsx` | Runners: Macs with online status, plus cloud machines with a New thread button. |
 | `src/app/cloud-new.tsx` | Start a new thread on a cloud machine by picking a service, repo, and prompt. |
 | `src/app/settings.tsx` | Paired server, layout choice (Classic or Bot view), API version, token expiry, and sign out. |

@@ -117,6 +117,7 @@ export default function ThreadScreen() {
   const message = outgoing({
     draft,
     photos: photos.storageIds.length,
+    videos: photos.sentVideos.length,
     ...(showAsks ? { asks, picks: picks.asks } : {}),
     ...(showDone ? { next: data?.thread.next, ticked: picks.ticked } : {}),
   });
@@ -128,10 +129,11 @@ export default function ThreadScreen() {
   async function onSend(keepCard = false): Promise<boolean> {
     if (!canSend) return false;
     const images = photos.storageIds;
+    const videos = photos.sentVideos;
     setSending(true);
     setError(null);
     try {
-      await send({ token: session.token, threadId, text: message.text, ...(images.length ? { images } : {}), ...(message.answers ? { answers: message.answers } : {}) });
+      await send({ token: session.token, threadId, text: message.text, ...(images.length ? { images } : {}), ...(videos.length ? { videos } : {}), ...(message.answers ? { answers: message.answers } : {}) });
       if (message.answers || picks.ticked.length) haptic.success();
       if (message.answers) {
         // Hide this card now: the Mac takes a moment to take it down.
@@ -283,7 +285,7 @@ export default function ThreadScreen() {
       )}
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      {photos.failed ? <Text style={styles.error}>Remove the photo that failed to send this message.</Text> : null}
+      {photos.failed ? <Text style={styles.error}>Remove the photo or video that failed to send this message.</Text> : null}
 
       {/* Find takes the message box's place. What you had typed is kept for when it closes. */}
       {find.open ? (
@@ -309,7 +311,7 @@ export default function ThreadScreen() {
       {/* One capsule holds the photo button, the message and the round buttons. */}
       <ThreadMentions caret={caret} token={session.token} value={draft} onChange={setDraft} current={id} style={styles.mentions} />
         <View style={styles.composer}>
-        <AddPhotosButton onLibrary={photos.library} onCamera={photos.camera} onScan={photos.scan} onFiles={photos.files} onPaste={photos.paste} disabled={sending || photos.full} />
+        <AddPhotosButton onLibrary={photos.library} onVideos={photos.videos} onCamera={photos.camera} onRecord={photos.record} onScan={photos.scan} onFiles={photos.files} onPaste={photos.paste} disabled={sending || photos.full} />
         <PasteBox style={styles.inputBox} onImages={photos.pasted}>
         <TextInput
             onSelectionChange={event => setCaret(event.nativeEvent.selection.end)}
@@ -384,7 +386,7 @@ function Bubble({ message, pictures }: { message: ThreadMessage; pictures: Phone
     <View style={[styles.bubbleRow, mine ? styles.rowEnd : styles.rowStart]}>
       <View style={[styles.bubble, mine ? [styles.bubbleMine, { backgroundColor: accent.mine }] : styles.bubbleTheirs]}>
         {/* Your own words show as you typed them. The agent's replies are formatted. */}
-        {mine ? <SentPictures pictures={pictures.filter((p) => p.src?.startsWith('picture:'))} /> : null}
+        {mine ? <SentPictures pictures={pictures.filter((p) => p.src && /^(picture|video):/.test(p.src))} /> : null}
         {mine ? <FindBlock block={0}><MyWords text={message.text} /></FindBlock> : (
           <ReplyPictures.Provider value={(src) => pictures.find((p) => p.src === src)}>
             <Markdown text={message.text} />

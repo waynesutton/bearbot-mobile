@@ -4,6 +4,7 @@
 // shape changes on the backend, update its type here.
 import { makeFunctionReference } from 'convex/server';
 import type { Ask, AskAnswer } from './asks';
+import type { SentVideo } from './uploads';
 
 // What a thread row looks like to the phone (the subset this app shows).
 export type ThreadRow = {
@@ -213,7 +214,7 @@ export const phoneMessages = makeFunctionReference<
 
 // A picture a thread put in front of you, held in the backend's file storage, so
 // it shows whichever Mac the thread runs on. `src` is the address as the agent
-// wrote it in Markdown, or picture:N for the Nth photo in one of your messages.
+// wrote it in Markdown, or picture:N or video:N for the Nth one in one of your messages.
 // A pinned one has no src and goes under its reply.
 export type PhoneImage = { seq: number; src?: string; pinned?: boolean; url: string; width?: number; height?: number; mediaType?: string };
 
@@ -243,17 +244,18 @@ export const phoneProjectThreads = makeFunctionReference<'query', { token: strin
   'phone:projectThreads',
 );
 
-// `images` are storage IDs from phone uploads, in the order of the text's [Picture N] markers.
+// `images` are storage IDs from phone uploads, in the order of the text's [Picture N] markers,
+// and `videos` of its [Video N] ones (API 114).
 // `answers` are the questions this message answers, so the Mac shows them as answers.
 export const phoneSend = makeFunctionReference<
   'mutation',
-  { token: string; threadId: string; text: string; images?: string[]; answers?: AskAnswer[] },
+  { token: string; threadId: string; text: string; images?: string[]; videos?: SentVideo[]; answers?: AskAnswer[] },
   string
 >(
   'phone:send',
 );
 
-// A one-use link to POST one photo to. The answer is JSON with its `storageId`.
+// A one-use link to POST one photo or video to. The answer is JSON with its `storageId`.
 export const phoneImageUploadUrl = makeFunctionReference<'mutation', { token: string }, string>('phone:imageUploadUrl');
 
 // Takes back a photo this phone uploaded but didn't send.
@@ -289,7 +291,7 @@ export const phoneMarkSeen = makeFunctionReference<'mutation', { token: string; 
 // The pool or login, model and effort are the picker's; left out, the Mac uses its defaults.
 export const phoneCreate = makeFunctionReference<
   'mutation',
-  { token: string; text: string; runnerId?: string; cwd?: string; images?: string[]; accountId?: string; poolId?: string; provider?: string; model?: string; effort?: string },
+  { token: string; text: string; runnerId?: string; cwd?: string; images?: string[]; videos?: SentVideo[]; accountId?: string; poolId?: string; provider?: string; model?: string; effort?: string },
   string
 >('phone:create');
 

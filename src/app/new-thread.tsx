@@ -13,7 +13,7 @@ import { useStoredKeys } from '../lib/project-stars';
 import { projectKey as accentKey } from '../lib/accent';
 import { usePairedSession } from '../lib/session';
 import { usePhotos } from '../lib/use-photos';
-import { withPictureMarkers } from '../lib/uploads';
+import { withMediaMarkers } from '../lib/uploads';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { haptic, EASE_OUT_FN } from '../lib/motion';
 import { AddPhotosButton } from '../components/AddPhotosButton';
@@ -135,7 +135,7 @@ export default function NewThreadScreen() {
     );
   }
 
-  const hasContent = newProject ? !!text.trim() : Boolean(text.trim() || photos.storageIds.length);
+  const hasContent = newProject ? !!text.trim() : Boolean(text.trim() || photos.storageIds.length || photos.sentVideos.length);
   const canStart = Boolean(runner && hasContent && !starting && !loadingFolder && !photos.uploading && !photos.failed);
 
   function onPick(change: PickerChange) {
@@ -151,6 +151,7 @@ export default function NewThreadScreen() {
   async function onStart() {
     if (!runner || !canStart) return;
     const images = photos.storageIds;
+    const videos = photos.sentVideos;
     setStarting(true);
     setError(null);
     try {
@@ -160,15 +161,16 @@ export default function NewThreadScreen() {
         : text;
       const id = await create({
         token: session.token,
-        text: withPictureMarkers(message, images.length),
+        text: withMediaMarkers(message, images.length, videos.length),
         runnerId: runner.runnerId,
         ...(folder ? { cwd: folder } : {}),
         ...(setup && !macPicks ? createArgs(setup) : {}),
         ...(images.length ? { images } : {}),
+        ...(videos.length ? { videos } : {}),
       });
       if (params.star === '1') queueStar({ commandId: id, title });
       const receipt = { commandId: id, runnerId: runner.runnerId, name: runner.name };
-      track(JSON.stringify({ ...receipt, preview: text.trim().slice(0, 70) || 'Photo thread' }), true);
+      track(JSON.stringify({ ...receipt, preview: text.trim().slice(0, 70) || (videos.length ? 'Video thread' : 'Photo thread') }), true);
       setSaved(receipt);
     } catch (e) {
       haptic.error();
@@ -299,7 +301,7 @@ export default function NewThreadScreen() {
         </View>
         <View style={styles.cardFooter}>
           <View style={styles.tools}>
-            {!newProject && <AddPhotosButton onLibrary={photos.library} onCamera={photos.camera} onScan={photos.scan} onFiles={photos.files} onPaste={photos.paste} disabled={starting || photos.full} />}
+            {!newProject && <AddPhotosButton onLibrary={photos.library} onVideos={photos.videos} onCamera={photos.camera} onRecord={photos.record} onScan={photos.scan} onFiles={photos.files} onPaste={photos.paste} disabled={starting || photos.full} />}
             {setup ? (
               <Animated.View entering={reduced ? undefined : FadeIn.duration(160).easing(EASE_OUT_FN)} style={styles.model}>
                 <ModelPill
