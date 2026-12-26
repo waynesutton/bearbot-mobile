@@ -1,8 +1,10 @@
 // The pictures a thread put in front of you: a reply's ![caption](file), what
 // the agent pinned, and the photos in your own messages. The Mac uploads them
 // to the backend's file storage, so they show whichever Mac the thread runs on.
-import { createContext, useContext } from 'react';
-import { Image, Linking, StyleSheet, Text, View } from 'react-native';
+import { createContext, useContext, useState } from 'react';
+import { Image, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { pairedImage } from '../lib/private-image';
+import { usePairedSession } from '../lib/session';
 import type { PhoneImage } from '../lib/api';
 import { PressableScale } from './PressableScale';
 import { theme, radius, space } from '../lib/theme';
@@ -11,7 +13,33 @@ import { playVideo } from '../lib/video-tools';
 // Finds a reply's picture by the address the agent wrote. Set per message.
 export const ReplyPictures = createContext<(src: string) => PhoneImage | undefined>(() => undefined);
 
-const open = (url: string) => Linking.openURL(url).catch(() => {});
+function ChatImage({ url, label, ratio }: { url: string; label: string; ratio?: number }) {
+  const session = usePairedSession();
+  const [expanded, setExpanded] = useState(false);
+  const privateImage = pairedImage(url, session.deploymentURL);
+  const source = privateImage
+    ? { uri: url, headers: { Authorization: 'Bearer ' + session.token }, cache: 'reload' as const }
+    : { uri: url };
+  const open = () => {
+    if (privateImage) setExpanded(true);
+    else void Linking.openURL(url).catch(() => {});
+  };
+  return (
+    <>
+      <PressableScale accessibilityRole="imagebutton" accessibilityLabel={label} accessibilityHint="Opens the picture full size" onPress={open}>
+        <Image source={source} resizeMode={ratio ? 'contain' : 'cover'} style={ratio ? [styles.picture, { aspectRatio: Math.max(ratio, 0.45) }] : styles.thumb} />
+      </PressableScale>
+      {expanded && privateImage ? (
+        <Modal onRequestClose={() => setExpanded(false)} animationType="fade">
+          <Pressable style={styles.viewer} accessibilityRole="button" accessibilityLabel="Close picture" onPress={() => setExpanded(false)}>
+            <Image source={source} resizeMode="contain" style={StyleSheet.absoluteFill} />
+            <Text style={styles.close}>Close</Text>
+          </Pressable>
+        </Modal>
+      ) : null}
+    </>
+  );
+}
 const isWeb = (src: string) => /^https?:\/\//i.test(src);
 
 // What a picture is, by the type the Mac recorded: a still or GIF draws here,
@@ -34,12 +62,7 @@ export function Picture({ picture, alt }: { picture: PhoneImage; alt?: string })
     );
   }
   const ratio = picture.width && picture.height ? picture.width / picture.height : 4 / 3;
-  return (
-    <PressableScale accessibilityRole="imagebutton" accessibilityLabel={alt || 'Picture'} accessibilityHint="Opens the picture full size" onPress={() => open(picture.url)}>
-      {/* No taller than about a screen and a half, so a long screenshot doesn't take over the thread. */}
-      <Image source={{ uri: picture.url }} resizeMode="contain" style={[styles.picture, { aspectRatio: Math.max(ratio, 0.45) }]} />
-    </PressableScale>
-  );
+  return <ChatImage url={picture.url} label={alt || 'Picture'} ratio={ratio} />;
 }
 
 // A reply's picture, looked up by its address. One from the web draws as it is.
@@ -63,15 +86,15 @@ export function SentPictures({ pictures }: { pictures: PhoneImage[] }) {
           </View>
         </PressableScale>
       ) : (
-        <PressableScale key={p.src ?? i} accessibilityRole="imagebutton" accessibilityLabel={`Picture ${i + 1}`} onPress={() => open(p.url)}>
-          <Image source={{ uri: p.url }} style={styles.thumb} />
-        </PressableScale>
+        <ChatImage key={p.src ?? i} url={p.url} label={`Picture ${i + 1}`} />
       ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  viewer: { flex: 1, backgroundColor: '#000' },
+  close: { color: '#fff', alignSelf: 'flex-end', padding: space.lg, marginTop: 48 },
   picture: { width: '100%', borderRadius: radius.sm, backgroundColor: theme.bg },
   sent: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginBottom: space.xs },
   thumb: { width: 72, height: 72, borderRadius: radius.sm, backgroundColor: theme.surface },
