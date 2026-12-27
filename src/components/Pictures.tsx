@@ -2,10 +2,11 @@
 // the agent pinned, and the photos in your own messages. The Mac uploads them
 // to the backend's file storage, so they show whichever Mac the thread runs on.
 import { createContext, useContext, useState } from 'react';
-import { Image, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, StyleSheet, Text, View } from 'react-native';
 import { pairedImage } from '../lib/private-image';
 import { usePairedSession } from '../lib/session';
 import type { PhoneImage } from '../lib/api';
+import { PhotoViewer } from './PhotoViewer';
 import { PressableScale } from './PressableScale';
 import { theme, radius, space } from '../lib/theme';
 import { playVideo } from '../lib/video-tools';
@@ -29,14 +30,7 @@ function ChatImage({ url, label, ratio }: { url: string; label: string; ratio?: 
       <PressableScale accessibilityRole="imagebutton" accessibilityLabel={label} accessibilityHint="Opens the picture full size" onPress={open}>
         <Image source={source} resizeMode={ratio ? 'contain' : 'cover'} style={ratio ? [styles.picture, { aspectRatio: Math.max(ratio, 0.45) }] : styles.thumb} />
       </PressableScale>
-      {expanded && privateImage ? (
-        <Modal onRequestClose={() => setExpanded(false)} animationType="fade">
-          <Pressable style={styles.viewer} accessibilityRole="button" accessibilityLabel="Close picture" onPress={() => setExpanded(false)}>
-            <Image source={source} resizeMode="contain" style={StyleSheet.absoluteFill} />
-            <Text style={styles.close}>Close</Text>
-          </Pressable>
-        </Modal>
-      ) : null}
+      {expanded && privateImage ? <PhotoViewer source={source} label={label} onClose={() => setExpanded(false)} /> : null}
     </>
   );
 }
@@ -93,8 +87,6 @@ export function SentPictures({ pictures }: { pictures: PhoneImage[] }) {
 }
 
 const styles = StyleSheet.create({
-  viewer: { flex: 1, backgroundColor: '#000' },
-  close: { color: '#fff', alignSelf: 'flex-end', padding: space.lg, marginTop: 48 },
   picture: { width: '100%', borderRadius: radius.sm, backgroundColor: theme.bg },
   sent: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginBottom: space.xs },
   thumb: { width: 72, height: 72, borderRadius: radius.sm, backgroundColor: theme.surface },

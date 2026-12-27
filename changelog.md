@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Pinch to zoom is back on photos you open full screen. Drag to move around while zoomed in. **Close** is now the only thing that closes a photo, so a stray tap keeps your place. Zoom stopped on Dec 26, when private photos moved from the browser into Bearbot.
+
 - Fixed a freeze on long file names. Opening a thread that mentioned one could stop the app for several seconds, then show "Maximum regex stack depth reached".
 
 - Start a new thread from a project and that project is picked and sits next to **Auto**. Before, it was picked but could be off screen to the right.

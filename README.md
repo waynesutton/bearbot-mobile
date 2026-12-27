@@ -124,7 +124,7 @@ Native changes (new native modules, `app.json` permissions, `userInterfaceStyle`
 | `npm run ios` | Builds and installs the app on a connected iPhone. |
 | `npm run typecheck` | Runs strict TypeScript checks (`tsc --noEmit`). |
 | `npm run lint` | Runs `expo lint`. |
-| `npm test` | Runs all 143 unit tests across 22 files using Node's built in test runner. |
+| `npm test` | Runs all 147 unit tests across 23 files using Node's built in test runner. |
 | `npm run doctor` | Checks Expo and dependency setup (`expo-doctor`). |
 | `npm run update:phone` | Publishes an EAS Update to the iOS `production` channel. |
 

@@ -29,6 +29,8 @@
 | `src/app/task.tsx` | Add a task, or edit one's title, notes, column, due date and priority. |
 | `src/components/TaskRow.tsx` | One task, as a list row or a board card. |
 | `src/components/GlassMenu.tsx` | The app's one menu, on Liquid Glass, drawn over every screen. Open it with `useMenu()`. |
+| `src/components/PhotoViewer.tsx` | A photo on the whole screen: pinch to zoom, drag to move, Close to leave. |
+| `src/lib/photo-zoom.ts` | How big a photo sits on the full screen viewer, and how far it zooms. Tested. |
 | `src/lib/menu-place.ts` | Where a menu goes for the button that opened it. Tested. |
 | `src/components/Find.tsx` | The find bar, and the marks on found words. |
 | `src/lib/find.ts` | Which passages of a thread, or threads of a project, have the words. Tested. |
