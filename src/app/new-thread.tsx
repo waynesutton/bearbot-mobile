@@ -10,6 +10,7 @@ import { useMutation, useQueries, useQuery } from 'convex/react';
 import { type CommandState, phoneAccounts, phoneCloudChoices, phoneCommand, phoneCreate, phoneProject, phoneProjects, phoneRunners, phoneSetUserPrefs, phoneUserPrefs } from '../lib/api';
 import { isOnline, startTarget, startStatus } from '../lib/runners';
 import { useStoredKeys } from '../lib/project-stars';
+import { projectChoices } from '../lib/project-threads';
 import { projectKey as accentKey } from '../lib/accent';
 import { usePairedSession } from '../lib/session';
 import { usePhotos } from '../lib/use-photos';
@@ -56,7 +57,8 @@ export default function NewThreadScreen() {
   // Opened from a project, that project is picked already.
   const params = useLocalSearchParams<{ projectId?: string; runnerId?: string; star?: string; newProject?: string; text?: string }>();
   const newProject = params.newProject === '1';
-  const [projectKey, setProjectKey] = useState<string | null>(params.projectId && params.runnerId ? `${params.runnerId}/${params.projectId}` : null);
+  const openedFrom = params.projectId && params.runnerId ? `${params.runnerId}/${params.projectId}` : null;
+  const [projectKey, setProjectKey] = useState<string | null>(openedFrom);
   const projects = useQuery(phoneProjects, { token: session.token });
   const picked = projects?.find((p) => `${p.runnerId}/${p.id}` === projectKey && !p.archived);
   // The screen takes the picked project's color.
@@ -99,7 +101,8 @@ export default function NewThreadScreen() {
   const runner = destination === undefined ? undefined : startTarget(macs, destination, now);
   // Freeze the first default so a heartbeat change cannot redirect a draft.
   if (destination === null && runner) setPickedId(runner.runnerId);
-  const open = (projects ?? []).filter((p) => !p.archived);
+  // Ordered by where you came from, not by what's picked, so tabs don't move as you tap them.
+  const open = projectChoices(projects ?? [], openedFrom);
   // The thread starts in the project's first folder, where the agent gets the
   // project's goals. Threadbear then files the thread in the project itself.
   const folder = picked && runner?.runnerId === picked.runnerId ? pickedFull?.folders?.[0] : undefined;

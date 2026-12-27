@@ -43,7 +43,7 @@
 | `src/components/ProviderMark.tsx` | A provider's logo, from `assets/providers`. |
 | `src/components/ProjectMenu.tsx` | A project's menu: the dots on its screen, or a hold on its bot. |
 | `src/components/SwipeRow.tsx` | Swipe a thread row left to archive or restore, or right to hibernate. |
-| `src/lib/project-threads.ts` | Thread order, and what a project asks for when it shows all threads. Tested. |
+| `src/lib/project-threads.ts` | Thread order, what a project asks for when it shows all threads, and the order of projects on New thread. Tested. |
 | `src/lib/prints.ts` | Which runner made a Print, grouping by runner, and the requests for private ones. Tested. |
 | `src/lib/thread-menu.ts` | Hibernate times, share links, Move to project picks and labels for the thread menu. Tested. |
 | `src/lib/models.ts` | Model and effort names, and the effort levels a model takes. Tested. |

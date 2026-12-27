@@ -1,4 +1,4 @@
-import type { ThreadRow } from './api';
+import type { ProjectRow, ThreadRow } from './api';
 
 // Threads that need you first, then the most recent, with archived ones after everything still open.
 export function sortThreads(threads: ThreadRow[]): ThreadRow[] {
@@ -21,4 +21,12 @@ export function allThreadsLimit(threadCount: number): number {
 // Joins lists into one. A thread caught moving between two of them shows once.
 export function mergeThreads(...lists: (ThreadRow[] | undefined)[]): ThreadRow[] {
   return [...new Map(lists.flatMap((l) => l ?? []).map((t) => [t.threadId, t])).values()];
+}
+
+// The projects a new thread can go in. The one it was opened from comes first:
+// further along the row it's off screen, and it looks like nothing is picked.
+export function projectChoices(projects: ProjectRow[], openedFrom: string | null): ProjectRow[] {
+  const open = projects.filter((p) => !p.archived);
+  const here = open.filter((p) => `${p.runnerId}/${p.id}` === openedFrom);
+  return [...here, ...open.filter((p) => !here.includes(p))];
 }
