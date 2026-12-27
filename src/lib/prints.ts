@@ -37,10 +37,39 @@ export function groupPrints(prints: PublishedPrint[], runners: PrintRunner[]): P
   return [...groups.values()].filter((g) => g.data.length);
 }
 
-// Private Prints stay on the runner that made them, so a thread there has to read them out.
+// Keep a text fallback for live Prints and Macs without private links.
 export const LIST_PRINTS_REQUEST =
-  'List the Prints on this runner, newest first, with each title, kind, id and date, and say which are published. Then ask which one I want to read here. Do not publish or change any.';
+  'List the Prints on this runner, newest first, with each title, kind, id and date, and say which are published. Include existing private links as Markdown links labeled with the exact Print ID. Do not create links. Then ask which one I want to read here. Do not publish or change any.';
 
 export function readPrintRequest(id: string, runner?: string): string {
   return `Read Print ${id} on ${runner ?? 'my Mac'} and show its contents here as Markdown. Describe any charts. Do not publish or change it.`;
+}
+
+// Match the runner's private Print names. Only open the paired site, never
+// forward a device token or accept another site's sign-in page.
+export function privatePrintUrl(site: string, input: string): string | undefined {
+  const base = site.replace(/\/+$/, '');
+  if (!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(base)) return;
+  const value = input.trim();
+  const name = value.startsWith(base + '/a/') ? value.slice(base.length + 3) : value.replace(/^\/a\//, '');
+  if (!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(name) || /^[a-f0-9]{32}$/.test(name)) return;
+  if (['auth', 'data', 'card', 'access-request', 'access-status'].includes(name)) return;
+  return base + '/a/' + name;
+}
+
+export function privateLinkRequest(id: string): string {
+  return `Find Print ${id} on this Mac. Reuse its existing private link. If none exists, ask me to approve a private link with name_print_link (private: true). Never publish, rename or edit it. Only after verifying the link, reply with a Markdown link labeled exactly ${id} using its full private URL. If unavailable, explain why.`;
+}
+
+// Replies arrive newest first. Only associate a link explicitly labeled with
+// the Print ID, since one thread can discuss several different Prints.
+export function privatePrintLinks(messages: readonly { role: string; text: string }[]) {
+  const links = new Map<string, string>();
+  for (const message of messages) {
+    if (message.role !== 'assistant') continue;
+    for (const [, id, url] of message.text.matchAll(/\[(pg_[a-z0-9_]{1,77})\]\((https:\/\/[^\s)]+\/a\/[a-z0-9-]+)\)/g)) {
+      if (!links.has(id)) links.set(id, url);
+    }
+  }
+  return links;
 }

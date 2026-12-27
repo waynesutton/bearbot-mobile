@@ -29,7 +29,8 @@ import { userParts } from '../../lib/find';
 import { ThreadTools } from '../../components/ThreadTools';
 import { ModelSheet } from '../../components/ModelSheet';
 import { applyChange, pillLabel, threadContext, type PickerChange, type PickerContext } from '../../lib/model-picker';
-import { DraftRead, ThreadRunner } from '../../components/PrintCard';
+import { privatePrintLinks } from '../../lib/prints';
+import { DraftRead, PrivateLinks, ThreadRunner } from '../../components/PrintCard';
 import { parseMarkdown, plainPreview, replyText } from '../../lib/markdown';
 import { MessageActions, SelectionSheet } from '../../components/MessageActions';
 import { MarkdownBlocks } from '../../components/Markdown';
@@ -112,6 +113,7 @@ export default function ThreadScreen() {
   const showAsks = Boolean(!pending && asks?.some((a) => !a.ticked) && !running && answeredCard !== (card ?? -1));
   // The newest message first, for an inverted list that opens at the bottom.
   const newestFirst: ThreadMessage[] = find.messages;
+  const printLinks = useMemo(() => privatePrintLinks(newestFirst), [newestFirst]);
   const lastSeq = newestFirst[0]?.seq ?? -1;
   const showDone = Boolean(thread && isDone(thread, newestFirst[0]) && sentAfter !== lastSeq);
 
@@ -243,6 +245,7 @@ export default function ThreadScreen() {
         </View>
       ) : (
         <ThreadRunner.Provider value={runners?.find((r) => r.runnerId === thread?.runnerId)}>
+        <PrivateLinks.Provider value={printLinks}>
         <DraftRead.Provider value={(request) => {
           if (draft.trim()) {
             setError('Save or send your current draft before requesting a document.');
@@ -304,6 +307,7 @@ export default function ThreadScreen() {
             )}
           />
         </DraftRead.Provider>
+        </PrivateLinks.Provider>
         </ThreadRunner.Provider>
       )}
 

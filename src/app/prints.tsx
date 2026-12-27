@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { Markdown } from '../components/Markdown';
-import { PublishedCard, usePrints } from '../components/PrintCard';
+import { openPrivatePrint, PublishedCard, usePrints } from '../components/PrintCard';
 import { filePickerAvailable, loadFilePicker } from '../lib/picker';
-import { groupPrints, LIST_PRINTS_REQUEST, type PrintRunner } from '../lib/prints';
+import { groupPrints, privatePrintUrl, LIST_PRINTS_REQUEST, type PrintRunner } from '../lib/prints';
 import { radius, space, theme } from '../lib/theme';
 
 export default function PrintsScreen() {
-  const { prints, runners, site, supported } = usePrints();
+  const { prints, runners, site, supported, privateSupported } = usePrints();
   const [file, setFile] = useState<{ name: string; text: string }>();
   const [source, setSource] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -53,6 +53,7 @@ export default function PrintsScreen() {
 
   return (
     <SectionList
+      keyboardShouldPersistTaps="handled"
       contentContainerStyle={styles.content}
       stickySectionHeadersEnabled={false}
       // Runner names come with the runners, so wait for both rather than show a wrong one first.
@@ -64,24 +65,36 @@ export default function PrintsScreen() {
           <Pressable accessibilityRole="button" style={styles.button} disabled={busy} onPress={chooseMarkdown}>
             <Text style={styles.label}>{busy ? 'Opening…' : 'Open Markdown from Files'}</Text>
           </Pressable>
+          <PrivatePrints site={privateSupported ? site : undefined} runners={(runners ?? []).filter((r) => !r.draining)} />
           <Text accessibilityRole="header" style={styles.title}>Published Prints</Text>
         </View>
       }
       ListEmptyComponent={<Text style={styles.note}>{supported === false ? 'Update Threadbear on your Mac to load Prints.' : prints && runners ? 'No published Prints on any runner yet.' : 'Loading Prints…'}</Text>}
       renderItem={({ item }) => <PublishedCard item={item} site={site} />}
-      ListFooterComponent={<PrivatePrints runners={(runners ?? []).filter((r) => !r.draining)} />}
     />
   );
 }
 
-// A private Print never leaves the runner that made it. This opens a new thread
-// there with the request filled in, and nothing is sent until you start it.
-function PrivatePrints({ runners }: { runners: PrintRunner[] }) {
-  if (!runners.length) return null;
+function PrivatePrints({ runners, site }: { runners: PrintRunner[]; site?: string }) {
+  const [input, setInput] = useState('');
+  const url = site && privatePrintUrl(site, input);
+  if (!runners.length && !site) return null;
   return (
     <View style={styles.private}>
       <Text accessibilityRole="header" style={styles.title}>Private Prints</Text>
-      <Text style={styles.note}>These stay on the runner that made them. Pick one to start a thread there that lists its Prints.</Text>
+      {site ? (
+        <>
+          <Text style={styles.note}>Enter a private Print name or link from this backend. Sign in to Threadbear in your browser to view it.</Text>
+          <TextInput style={styles.input} accessibilityLabel="Private Print name or link" placeholder="Name or private link"
+            placeholderTextColor={theme.muted} autoCapitalize="none" autoCorrect={false} value={input} onChangeText={setInput}
+            returnKeyType="go" onSubmitEditing={() => { if (url) void openPrivatePrint(url); }} />
+          {input.trim() && !url ? <Text style={styles.note}>Use a short name or a private /a/ link from {site}.</Text> : null}
+          <Pressable accessibilityRole="link" disabled={!url} style={styles.button} onPress={() => { if (url) void openPrivatePrint(url); }}>
+            <Text style={[styles.label, !url && styles.note]}>Open private Print</Text>
+          </Pressable>
+        </>
+      ) : null}
+      {runners.length ? <Text style={styles.note}>Pick a Mac to draft a request for its Prints and any existing private links.</Text> : null}
       {runners.map((r) => (
         <Pressable
           key={r.runnerId}
@@ -96,6 +109,7 @@ function PrivatePrints({ runners }: { runners: PrintRunner[] }) {
 }
 
 const styles = StyleSheet.create({
+  input: { color: theme.ink, padding: space.md, backgroundColor: theme.surface, borderRadius: radius.md },
   reader: { flex: 1 },
   toolbar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm },
   filename: { flex: 1, color: theme.ink, fontWeight: '600', textAlign: 'center' },

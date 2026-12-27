@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Open a private Print by name or link in Prints and files (Threadbear API 205+). Thread cards can draft a private link request for static Prints. Send it and approve a new link to sync the Print and future versions privately. The card opens the link while the labeled reply is loaded. Live Prints still support text requests.
+
 - Archive project stays visible even when Bearbot has an older backend version saved. Rename uses the current backend version.
 
 - Archive a project from Project details or the three-dot menu. Project details also lets you restore it. Archiving leaves the threads in place.

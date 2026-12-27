@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { PublishedPrint } from './api.ts';
-import { findPrint, groupPrints, madeOn, readPrintRequest } from './prints.ts';
+import { privatePrintUrl, privatePrintLinks, privateLinkRequest, findPrint, groupPrints, madeOn, readPrintRequest } from './prints.ts';
 
 const print = (id: string, runnerId?: string): PublishedPrint =>
   ({ id, slug: `${id}-${runnerId}`, title: id, summary: '', version: 1, kind: 'doc', ...(runnerId ? { runnerId } : {}) });
@@ -42,4 +42,26 @@ test('a Print says who made it, once the runners have loaded', () => {
 test('a request to read a private Print names its runner', () => {
   assert.match(readPrintRequest('pg_a', 'MacBook'), /^Read Print pg_a on MacBook /);
   assert.match(readPrintRequest('pg_a'), /on my Mac /);
+});
+
+test('private names and links open only on the paired HTTPS site', () => {
+  const site = 'https://example.org';
+  for (const value of [' brief-1 ', '/a/brief-1', site + '/a/brief-1']) {
+    assert.equal(privatePrintUrl(site + '/', value), site + '/a/brief-1');
+  }
+  for (const value of ['auth', 'data', 'card', 'access-request', 'access-status', 'a'.repeat(32), 'ab', 'a'.repeat(41), 'abc-', '../abc', 'https://other.org/a/brief', site + '/a/brief?token=x', 'javascript:alert(1)']) {
+    assert.equal(privatePrintUrl(site, value), undefined);
+  }
+  assert.equal(privatePrintUrl('http://example.org', 'brief'), undefined);
+});
+
+test('a private card uses the latest explicitly labeled assistant link', () => {
+  const links = privatePrintLinks([
+    { role: 'user', text: '[pg_a](https://example.org/a/user)' },
+    { role: 'assistant', text: '[pg_a](https://example.org/a/new) [pg_b](https://example.org/a/other)' },
+    { role: 'assistant', text: '[pg_a](https://example.org/a/old)' },
+  ]);
+  assert.equal(links.get('pg_a'), 'https://example.org/a/new');
+  assert.equal(links.get('pg_b'), 'https://example.org/a/other');
+  assert.match(privateLinkRequest('pg_a'), /private: true.*Never publish.*pg_a/);
 });
