@@ -1,7 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useMutation } from 'convex/react';
-import { phoneRespond, type Decision, type ThreadRow } from '../lib/api';
+import { useMutation, useQuery } from 'convex/react';
+import { phoneCommand, phoneRespond, type Decision, type ThreadRow } from '../lib/api';
 import { radius, space, theme } from '../lib/theme';
 
 type Pending = NonNullable<ThreadRow['pendingApproval']>;
@@ -12,7 +12,16 @@ export function ThreadApproval({ pending, token, threadId, live }: {
 }) {
   const respond = useMutation(phoneRespond);
   const locked = useRef(false);
-  const [status, setStatus] = useState<'idle' | 'sending' | 'queued' | 'failed'>('idle');
+  const [submission, setStatus] = useState<'idle' | 'sending' | 'queued' | 'failed'>('idle');
+  // A receipt only means Convex queued the decision. The Mac can still refuse it.
+  const [receipt, setReceipt] = useState<string>();
+  const result = useQuery(phoneCommand, receipt ? { token, commandId: receipt } : 'skip');
+  useEffect(() => {
+    if (result?.state === 'failed') {
+      locked.current = false;
+    }
+  }, [result]);
+  const status = result?.state === 'failed' ? 'failed' : submission;
   const busy = status === 'sending' || status === 'queued';
   if (pending.kind !== 'approval' || pending.planSeq !== undefined) {
     return <Text style={styles.body}>Open Threadbear to review this request.</Text>;
@@ -25,7 +34,8 @@ export function ThreadApproval({ pending, token, threadId, live }: {
     locked.current = true;
     setStatus('sending');
     try {
-      await respond({ token, threadId, approvalId, decision });
+      setReceipt(undefined);
+      setReceipt(await respond({ token, threadId, approvalId, decision }));
       setStatus('queued');
     } catch {
       locked.current = false;
@@ -49,7 +59,7 @@ export function ThreadApproval({ pending, token, threadId, live }: {
       )}
       {status === 'sending' ? <Text style={styles.body}>Sending decision…</Text> : null}
       {status === 'queued' ? <Text style={styles.body}>Waiting for your Mac…</Text> : null}
-      {status === 'failed' ? <Text style={styles.body}>Couldn’t send. Try again.</Text> : null}
+      {status === 'failed' ? <Text style={styles.body}>{result?.note || 'Couldn’t send. Try again.'}</Text> : null}
     </View>
   );
 }
