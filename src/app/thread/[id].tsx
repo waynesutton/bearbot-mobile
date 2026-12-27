@@ -343,7 +343,7 @@ export default function ThreadScreen() {
       {/* One capsule holds the photo button, the message and the round buttons. */}
       <ThreadMentions caret={caret} token={session.token} value={draft} onChange={setDraft} current={id} style={styles.mentions} />
         <View style={styles.composer}>
-        <AddPhotosButton onLibrary={photos.library} onVideos={photos.videos} onCamera={photos.camera} onRecord={photos.record} onScan={photos.scan} onFiles={photos.files} onPaste={photos.paste} disabled={sending || photos.full} />
+        <AddPhotosButton onLibrary={photos.library} onCamera={photos.camera} onScan={photos.scan} onFiles={photos.files} onPaste={photos.paste} disabled={sending || photos.full} />
         <PasteBox style={styles.inputBox} onImages={photos.pasted}>
         <TextInput
             onSelectionChange={event => setCaret(event.nativeEvent.selection.end)}

@@ -6,7 +6,7 @@ import { phoneDiscardImage, phoneImageUploadUrl } from './api';
 import { loadClipboard, loadFilePicker, loadPicker, loadScanner } from './picker';
 import { haptic } from './motion';
 import { MAX_PHOTOS, MAX_RECORD_SECONDS, MAX_UPLOAD_BYTES, pickedFile, uploadMedia, type SentDocument, type SentVideo } from './uploads';
-import { fitVideo } from './video-tools';
+import { fitVideo, videosAvailable } from './video-tools';
 import type { TrayPhoto } from '../components/PhotoTray';
 
 export function usePhotos(token: string, onError: (message: string | null) => void) {
@@ -67,7 +67,7 @@ export function usePhotos(token: string, onError: (message: string | null) => vo
   async function pickFromLibrary() {
     const ImagePicker = await loadPicker();
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
+      mediaTypes: videosAvailable ? ['images', 'videos'] : ['images'],
       allowsMultipleSelection: true,
       selectionLimit: MAX_PHOTOS - photos.length,
       quality: 0.8,
@@ -77,40 +77,16 @@ export function usePhotos(token: string, onError: (message: string | null) => vo
     if (!result.canceled) add(result.assets);
   }
 
-  async function takePhoto() {
+  async function openCamera() {
     const ImagePicker = await loadPicker();
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
-      onError('Bearbot needs camera access to take a photo. Turn it on in iPhone Settings, Bearbot.');
-      return;
-    }
-    const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 });
-    if (!result.canceled) add(result.assets);
-  }
-
-  // Saved videos. Apart from photos, because they come as they're stored:
-  // asking iOS for a compatible copy converts each one first, with nothing on screen.
-  async function pickVideos() {
-    const ImagePicker = await loadPicker();
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['videos'],
-      allowsMultipleSelection: true,
-      selectionLimit: MAX_PHOTOS - photos.length,
-      preferredAssetRepresentationMode: ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Current,
-    });
-    if (!result.canceled) add(result.assets);
-  }
-
-  // Apple's camera, on video. iOS asks for the microphone itself the first time.
-  async function takeVideo() {
-    const ImagePicker = await loadPicker();
-    const permission = await ImagePicker.requestCameraPermissionsAsync();
-    if (!permission.granted) {
-      onError('Bearbot needs camera access to record a video. Turn it on in iPhone Settings, Bearbot.');
+      onError('Allow camera access for Bearbot in iPhone Settings.');
       return;
     }
     const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ['videos'],
+      mediaTypes: videosAvailable ? ['images', 'videos'] : ['images'],
+      quality: 0.8,
       videoMaxDuration: MAX_RECORD_SECONDS,
       videoQuality: ImagePicker.UIImagePickerControllerQualityType.High,
     });
@@ -179,17 +155,7 @@ export function usePhotos(token: string, onError: (message: string | null) => vo
 
   function camera() {
     onError(null);
-    takePhoto().catch((e) => onError(e instanceof Error ? e.message : 'Could not open the camera.'));
-  }
-
-  function videos() {
-    onError(null);
-    pickVideos().catch((e) => onError(e instanceof Error ? e.message : 'Could not open your videos.'));
-  }
-
-  function record() {
-    onError(null);
-    takeVideo().catch((e) => onError(e instanceof Error ? e.message : 'Could not open the camera.'));
+    openCamera().catch((e) => onError(e instanceof Error ? e.message : 'Could not open the camera.'));
   }
 
   const ready = photos.filter((p) => p.status === 'ready' && p.storageId);
@@ -197,8 +163,6 @@ export function usePhotos(token: string, onError: (message: string | null) => vo
     photos,
     library,
     camera,
-    videos,
-    record,
     scan,
     files,
     paste,

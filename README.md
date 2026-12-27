@@ -53,6 +53,8 @@ Zero third party UI kits or styling libraries. Every screen uses React Native `S
 
 ## What it does
 
+* **Attach media** in a new thread or reply. Tap **+**, then **Photo or video** to pick from your library or **Camera** to take a photo or record a video. **Paste image** appears when you copy a picture. You can also paste directly into the message box.
+
 * **Choose file** lets you attach Markdown, PDF, SVG, HTML, PNG and JPEG files to a new thread or reply. Tap **+**, then **Choose file**. Check the filenames or image previews above the composer and tap send. Each message can include six attachments in total, up to 10 MB each. The runner saves a copy of each document in the thread. Document uploads require the matching Threadbear backend and runner changes.
 
 * **Videos:** record up to a minute with Apple's camera, or attach saved clips up to 5 minutes. The phone fits each one in 10 MB before it uploads, and videos in a thread play full screen.

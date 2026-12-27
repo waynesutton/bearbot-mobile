@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Shortened the **+** menu to four rows. Photos and videos share a library picker and a camera. **Paste image** appears when you copy a picture.
+
 - Open a private Print by name or link in Prints and files (Threadbear API 205+). Thread cards can draft a private link request for static Prints. Send it and approve a new link to sync the Print and future versions privately. The card opens the link while the labeled reply is loaded. Live Prints still support text requests.
 
 - Archive project stays visible even when Bearbot has an older backend version saved. Rename uses the current backend version.

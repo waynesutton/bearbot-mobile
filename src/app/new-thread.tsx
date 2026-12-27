@@ -302,7 +302,7 @@ export default function NewThreadScreen() {
         </View>
         <View style={styles.cardFooter}>
           <View style={styles.tools}>
-            {!newProject && <AddPhotosButton onLibrary={photos.library} onVideos={photos.videos} onCamera={photos.camera} onRecord={photos.record} onScan={photos.scan} onFiles={photos.files} onPaste={photos.paste} disabled={starting || photos.full} />}
+            {!newProject && <AddPhotosButton onLibrary={photos.library} onCamera={photos.camera} onScan={photos.scan} onFiles={photos.files} onPaste={photos.paste} disabled={starting || photos.full} />}
             {setup ? (
               <Animated.View entering={reduced ? undefined : FadeIn.duration(160).easing(EASE_OUT_FN)} style={styles.model}>
                 <ModelPill
