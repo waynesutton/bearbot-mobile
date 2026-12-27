@@ -1,7 +1,7 @@
 import { ThreadMentions } from '../../components/ThreadMentions';
 // One thread: the newest messages, a composer with photos, and Stop while the agent runs.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert, FlatList, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Linking, Pressable, StyleSheet, Text, TextInput, View, type ColorValue } from 'react-native';
 import { PressableScale } from '../../components/PressableScale';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,6 +17,7 @@ import { PasteBox } from '../../components/PasteBox';
 import { AddPhotosButton } from '../../components/AddPhotosButton';
 import { KeyboardView } from '../../components/KeyboardView';
 import { WorkingPill } from '../../components/WorkingPill';
+import { WorkFold } from '../../components/WorkFold';
 import { AskCard } from '../../components/AskCard';
 import { DoneCard } from '../../components/DoneCard';
 import { useThreadMenu } from '../../components/ThreadMenu';
@@ -37,6 +38,7 @@ import { MarkdownBlocks } from '../../components/Markdown';
 import { Picture, ReplyPictures, SentPictures } from '../../components/Pictures';
 import { activityLabel } from '../../lib/activity';
 import { isDone } from '../../lib/done-card';
+import { itemHas, type Item } from '../../lib/turns';
 import { Icon } from '../../components/Icon';
 import { edge, theme, useEdge, radius, space } from '../../lib/theme';
 import { AccentScope, useAccent } from '../../lib/use-accent';
@@ -50,7 +52,7 @@ export default function ThreadScreen() {
   const { id, projects: rowProjects, find: startFind } = useLocalSearchParams<{ id: string; projects?: string; find?: string }>();
   const threadId = String(id);
 
-  const { thread, messages, notice, retry, liveRow } = useThreadFeed(session, threadId);
+  const { thread, messages, hasMore, notice, retry, liveRow } = useThreadFeed(session, threadId);
   const pending = thread?.pendingApproval;
   const colorKeys = thread ? (thread.projects ?? []).map((p) => projectKey(thread.runnerId, p.id)) : (rowProjects?.split(',') ?? []);
   const accent = useAccent(colorKeys);
@@ -58,11 +60,14 @@ export default function ThreadScreen() {
   const firstSeq = messages?.[0]?.seq;
   const liveImages = useQuery(phoneImages, firstSeq === undefined ? 'skip' : { token: session.token, threadId, from: firstSeq });
   const insets = useSafeAreaInsets();
-  const list = useRef<FlatList<ThreadMessage>>(null);
-  const find = useThreadFind({ token: session.token, threadId, live: messages, start: startFind ?? '', covered: insets.top + space.xs + BAR, list });
-  // Find also loads older messages, so their pictures are asked for once those are all in.
-  const olderImages = useQuery(phoneImages, find.oldest === undefined || find.oldest === firstSeq ? 'skip' : { token: session.token, threadId, from: find.oldest });
-  const images = olderImages ?? liveImages;
+  const list = useRef<FlatList<Item>>(null);
+  const find = useThreadFind({ token: session.token, threadId, live: messages, hasMore, running: thread?.status === 'running', start: startFind ?? '', covered: insets.top + space.xs + BAR, list });
+  // Older messages load as you scroll up, or all at once for Find, so their pictures are asked for once those are in.
+  const olderImages = useQuery(phoneImages, find.picturesFrom === undefined || find.picturesFrom === firstSeq ? 'skip' : { token: session.token, threadId, from: find.picturesFrom });
+  // Each load asks again from further back. The last answer stays until the next one is in, so no picture blinks.
+  const [lastOlder, setLastOlder] = useState(olderImages);
+  if (olderImages && olderImages !== lastOlder) setLastOlder(olderImages);
+  const images = olderImages ?? lastOlder ?? liveImages;
   const pictures = useMemo(() => {
     const bySeq = new Map<number, PhoneImage[]>();
     for (const p of images ?? []) bySeq.set(p.seq, [...(bySeq.get(p.seq) ?? []), p]);
@@ -84,6 +89,8 @@ export default function ThreadScreen() {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The turns whose work is open. All start closed.
+  const [openWork, setOpenWork] = useState<string[]>([]);
   const photos = usePhotos(session.token, setError);
   const seenFor = useRef<string | null>(null);
   const openMenu = useThreadMenu({ thread: thread, token: session.token, deploymentURL: session.deploymentURL, onFind: find.show, onError: setError });
@@ -200,6 +207,19 @@ export default function ThreadScreen() {
     });
   }
 
+  // One message with what Find is looking for marked in it.
+  const found = (m: ThreadMessage, children: ReactNode) => (
+    <Found terms={find.terms} block={find.current?.seq === m.seq ? find.current.block : undefined} reveal={find.reveal}>{children}</Found>
+  );
+
+  // The work Find opened stays open, so what you found is still there to read.
+  function closeFind() {
+    const { current } = find;
+    const work = current && find.items.find((item) => item.kind === 'fold' && itemHas(item, current.seq));
+    if (work) setOpenWork((all) => [...new Set([...all, work.key])]);
+    find.close();
+  }
+
   return (
     <AccentScope projects={colorKeys}>
     <KeyboardView style={styles.wrap}>
@@ -260,15 +280,39 @@ export default function ThreadScreen() {
             onScroll={(e) => find.onScroll(e.nativeEvent.contentOffset.y)}
             scrollEventThrottle={16}
             onScrollToIndexFailed={find.onScrollToIndexFailed}
-            data={newestFirst}
-            keyExtractor={(m) => String(m.seq)}
+            data={find.items}
+            keyExtractor={(item) => item.key}
+            // The far end of an upside down list is the oldest message.
+            onEndReached={find.loadOlder}
+            onEndReachedThreshold={1}
             // Upside down, so this bottom padding is the room under the floating top bar.
             contentContainerStyle={[styles.list, { paddingBottom: insets.top + space.xs + BAR + space.md }]}
-            renderItem={({ item }) => (
-              <Found terms={find.terms} block={find.current?.seq === item.seq ? find.current.block : undefined} reveal={find.reveal}>
-                <Bubble message={item} pictures={pictures.get(item.seq) ?? NONE} />
-              </Found>
-            )}
+            renderItem={({ item }) => {
+              if (item.kind === 'message') return found(item.m, <Bubble message={item.m} pictures={pictures.get(item.m.seq) ?? NONE} />);
+              // Find opens the work its match is in.
+              const at = find.current && itemHas(item, find.current.seq) ? find.current.seq : undefined;
+              const open = at !== undefined || openWork.includes(item.key);
+              return (
+                <WorkFold
+                  fold={item}
+                  open={open}
+                  onToggle={() => setOpenWork((all) => (open ? all.filter((k) => k !== item.key) : [...all, item.key]))}
+                  onGrew={find.nudge}
+                  top={insets.top + space.xs + BAR}
+                  find={at}
+                  token={session.token}
+                  threadId={threadId}
+                  renderSaid={(m) => found(m, <Said message={m} pictures={pictures.get(m.seq) ?? NONE} />)}
+                />
+              );
+            }}
+            ListFooterComponent={
+              find.olderFailed ? (
+                <Pressable accessibilityRole="button" onPress={find.loadOlder}>
+                  <Text style={styles.empty}>Couldn’t load older messages. Tap to retry.</Text>
+                </Pressable>
+              ) : undefined
+            }
             // The list is upside down, so its header sits under the newest message.
             ListHeaderComponent={
               pending ? (
@@ -324,7 +368,7 @@ export default function ThreadScreen() {
         <FindBar
           value={find.query}
           onChange={find.setQuery}
-          onClose={find.close}
+          onClose={closeFind}
           placeholder="Find in thread"
           autoFocus={!startFind}
           count={!find.query.trim() ? undefined : find.total ? `${find.place + 1} of ${find.total}` : find.loading === 'done' || find.loading === 'failed' ? 'No matches' : 'Looking'}
@@ -387,12 +431,11 @@ function Found({ terms, block, reveal, children }: { terms: string[]; block?: nu
 }
 
 // Your own words, as you typed them. A link to a thread shows as #title, and web addresses open.
-function MyWords({ parts }: { parts: ReturnType<typeof userParts> }) {
-  const accent = useAccent();
+function MyWords({ parts, color }: { parts: ReturnType<typeof userParts>; color: ColorValue }) {
   const mark = useMarks(parts.map((p) => p.text).join(''));
   const starts = parts.map((_p, i) => parts.slice(0, i).reduce((n, p) => n + p.text.length, 0));
   return (
-    <Text style={[styles.bubbleText, { color: accent.mineInk }]}>
+    <Text style={[styles.bubbleText, { color }]}>
       {parts.map(({ text: words, threadId, href }, i) =>
         threadId ? (
           <Text key={i} accessibilityRole="link" style={styles.threadLink} onPress={() => router.push({ pathname: '/thread/[id]', params: { id: threadId } })}>{mark(words, starts[i])}</Text>
@@ -429,7 +472,7 @@ function Bubble({ message, pictures }: { message: ThreadMessage; pictures: Phone
       <Pressable accessible={false} onLongPress={hasText ? select : undefined} style={[styles.bubble, mine ? [styles.bubbleMine, { backgroundColor: accent.mine }] : styles.bubbleTheirs]}>
         {/* Your own words show as you typed them. The agent's replies are formatted. */}
         {mine ? <SentPictures pictures={pictures.filter((p) => p.src && /^(picture|video):/.test(p.src))} /> : null}
-        {content.parts ? <FindBlock block={0}><MyWords parts={content.parts} /></FindBlock> : (
+        {content.parts ? <FindBlock block={0}><MyWords parts={content.parts} color={accent.mineInk} /></FindBlock> : (
           <ReplyPictures.Provider value={(src) => pictures.find((p) => p.src === src)}>
             <MarkdownBlocks blocks={content.blocks} />
           </ReplyPictures.Provider>
@@ -439,6 +482,29 @@ function Bubble({ message, pictures }: { message: ThreadMessage; pictures: Phone
       {hasText && <MessageActions text={content.text} mine={mine} select={select} />}
       {selection ? <SelectionSheet text={selection} close={() => setSelection('')} /> : null}
     </View>
+  );
+}
+
+// What was said during the work, in an opened "Worked for" line: quieter than a reply, with no bubble.
+function Said({ message, pictures }: { message: ThreadMessage; pictures: PhoneImage[] }) {
+  const [selection, setSelection] = useState('');
+  // Threadbear's own message, such as a job that finished, is plain words like one of yours.
+  const runner = message.role === 'user';
+  const blocks = useMemo(() => (runner ? [] : parseMarkdown(message.text)), [runner, message.text]);
+  return (
+    <Pressable accessible={false} onLongPress={() => setSelection(runner ? message.text : replyText(blocks))} style={styles.said}>
+      {runner ? (
+        <>
+          <Text style={styles.previewLabel}>Threadbear</Text>
+          <FindBlock block={0}><MyWords parts={userParts(message.text)} color={theme.ink} /></FindBlock>
+        </>
+      ) : (
+        <ReplyPictures.Provider value={(src) => pictures.find((p) => p.src === src)}>
+          <MarkdownBlocks blocks={blocks} />
+        </ReplyPictures.Provider>
+      )}
+      {selection ? <SelectionSheet text={selection} close={() => setSelection('')} /> : null}
+    </Pressable>
   );
 }
 
@@ -484,6 +550,7 @@ const styles = StyleSheet.create({
   bubbleMine: { borderBottomRightRadius: TAIL },
   bubbleTheirs: { backgroundColor: theme.surface, borderBottomLeftRadius: TAIL },
   pinned: { gap: space.sm, marginTop: space.sm },
+  said: { opacity: 0.7 },
   threadLink: { textDecorationLine: 'underline' },
   bubbleText: { fontSize: 15, lineHeight: 21, color: theme.ink },
   error: { color: theme.danger, paddingHorizontal: space.md, paddingBottom: space.xs, fontSize: 14 },

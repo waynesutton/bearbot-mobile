@@ -34,7 +34,7 @@
 | `src/lib/menu-place.ts` | Where a menu goes for the button that opened it. Tested. |
 | `src/components/Find.tsx` | The find bar, and the marks on found words. |
 | `src/lib/find.ts` | Which passages of a thread, or threads of a project, have the words. Tested. |
-| `src/lib/use-thread-find.ts` | Find in thread: loads older messages, steps between matches and scrolls to them. |
+| `src/lib/use-thread-find.ts` | The thread's messages, with older ones as you scroll up. Find in thread: loads them all, steps between matches and scrolls to them. |
 | `src/lib/use-settled.ts` | A value once typing has paused, so the backend isn't asked on every letter. |
 | `src/components/ThreadMenu.tsx` | The three dots menu on an open thread. |
 | `src/app/prints.tsx` | Published Prints grouped by runner, a way to ask a runner for its private ones, and the local Markdown reader. |
@@ -63,6 +63,9 @@
 | `src/lib/asks.ts` | Builds the message that answers an agent's questions. Tested. |
 | `src/lib/markdown.ts` | Reads Markdown into blocks for `Markdown.tsx`. Tested. |
 | `src/lib/web-links.ts` | Finds web addresses in words, with or without `https://`. Tested. |
+| `src/components/WorkFold.tsx` | The closed "Worked for" line above a reply, and the agent's steps when it's opened. |
+| `src/lib/turns.ts` | Folds each turn's work into one line and groups its steps, ported from Threadbear's website. Tested. |
+| `src/lib/use-steps.ts` | Loads the steps behind an opened line, live while the agent works. |
 | `src/components/WorkingPill.tsx` | The capsule above the message box that shows what a running agent is doing, then Done. |
 | `src/components/PulseDot.tsx` | A dot that breathes while an agent runs. Still with Reduce Motion on. |
 | `src/components/Icon.tsx` | iPhone system icons (SF Symbols), with a drawn fallback on builds without them. |

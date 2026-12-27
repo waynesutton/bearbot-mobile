@@ -62,6 +62,8 @@ export function useThreadFeed({ token, deploymentURL }: Session, threadId: strin
   const messages = liveMessages ? page.data.messages : fallback?.messages;
   return {
     thread, messages, liveRow,
+    // Whether there may be older messages than these.
+    hasMore: liveMessages ? page.data.hasMore : true,
     notice: ready || !fallback?.delayed ? undefined : thread && messages ? 'Live updates paused.' : 'Couldn’t load the whole thread.',
     retry: () => { setBackup((old) => old && { ...old, delayed: false }); setAttempt((n) => n + 1); },
   };

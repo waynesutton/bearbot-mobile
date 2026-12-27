@@ -1,17 +1,24 @@
-// Find in thread, for the thread screen: loads the messages above the ones on
-// screen, keeps track of the match you're on, and scrolls the list to it.
+// The messages on the thread screen: the newest ones, older ones as you scroll
+// up, and Find, which loads them all, keeps track of the match you're on and
+// scrolls the list to it.
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { FlatList, HostInstance } from 'react-native';
 import { useConvex } from 'convex/react';
 import { phoneMessages, type ThreadMessage } from './api';
 import { findIndex, findStops, type FindIndex, type Stop } from './find';
 import { haptic } from './motion';
+import { itemHas, turnItems, type Item } from './turns';
 
 const PAGE = 200;
+// Scrolling up reads fewer at a time, but on past a long turn to the message that began it.
+const OLDER = 50;
+const OLDER_PAGES = 8;
 // Stops a runaway thread from filling the phone: up to 8,000 messages.
 const MAX_PAGES = 40;
 // How many times to try for a message the list hasn't drawn yet.
 const TRIES = 25;
+// This close to the newest message, the list follows what's added.
+const AT_BOTTOM = 40;
 const NONE: ThreadMessage[] = [];
 const NO_INDEX: FindIndex = [];
 
@@ -24,14 +31,17 @@ type Args = {
   threadId: string;
   // The thread's newest messages, live. Undefined until they load.
   live: ThreadMessage[] | undefined;
+  // Whether there may be older ones, and whether the last turn is still going.
+  hasMore: boolean;
+  running: boolean;
   // Words to look for as the screen opens, from a project's search.
   start: string;
   // The height of the bar that floats over the top of the list.
   covered: number;
-  list: RefObject<FlatList<ThreadMessage> | null>;
+  list: RefObject<FlatList<Item> | null>;
 };
 
-export function useThreadFind({ token, threadId, live, start, covered, list }: Args) {
+export function useThreadFind({ token, threadId, live, hasMore, running, start, covered, list }: Args) {
   const convex = useConvex();
   const [open, setOpen] = useState(Boolean(start));
   const [query, setQuery] = useState(start);
@@ -44,7 +54,7 @@ export function useThreadFind({ token, threadId, live, start, covered, list }: A
   const [lastLive, setLastLive] = useState(live);
   if (live !== lastLive) {
     setLastLive(live);
-    if (live && loading !== 'no') setHeld((h) => join(h, live));
+    if (live && (loading !== 'no' || held.length)) setHeld((h) => join(h, live));
   }
 
   const gone = useRef(false);
@@ -81,6 +91,34 @@ export function useThreadFind({ token, threadId, live, start, covered, list }: A
   }, [wanted, load]);
 
   const messages = useMemo(() => join(held, live ?? NONE), [held, live]);
+  // Each turn's work is one line in the list, above its reply.
+  const items = useMemo(() => turnItems(messages, running), [messages, running]);
+
+  const [reading, setReading] = useState<'ready' | 'loading' | 'failed' | 'end'>('ready');
+  // The first message whose pictures can be asked for. It moves once a load is over, not with every page.
+  const [settled, setSettled] = useState<number>();
+  const loadOlder = async () => {
+    let beforeSeq: number | undefined = messages.at(-1)?.seq;
+    if (beforeSeq === undefined || reading === 'loading' || reading === 'end' || (!hasMore && !held.length)) return;
+    setReading('loading');
+    // The live ones too: they move on, and would leave a gap below these.
+    setHeld((h) => join(h, messages));
+    try {
+      let more = true;
+      for (let n = 0; more && n < OLDER_PAGES; n++) {
+        const page: { messages: ThreadMessage[]; hasMore: boolean } = await convex.query(phoneMessages, { token, threadId, limit: OLDER, noImages: true, beforeSeq });
+        if (gone.current) return;
+        setHeld((h) => join(h, page.messages));
+        more = page.hasMore && page.messages.length > 0;
+        beforeSeq = page.messages[0]?.seq ?? beforeSeq;
+        if (page.messages.some((m) => m.role === 'user' && m.origin !== 'runner')) break;
+      }
+      setSettled(beforeSeq);
+      setReading(more ? 'ready' : 'end');
+    } catch {
+      if (!gone.current) setReading('failed');
+    }
+  };
   const index = useMemo(() => (open ? findIndex(messages) : NO_INDEX), [open, messages]);
   const typed = useDeferredValue(query);
   const { terms, stops } = useMemo(() => findStops(index, typed), [index, typed]);
@@ -90,24 +128,24 @@ export function useThreadFind({ token, threadId, live, start, covered, list }: A
   const currentKey = current && keyOf(current);
 
   // The match being scrolled to. Done once it's in view, so scrolling by hand is never undone.
-  const goal = useRef<{ key: string; done: boolean } | null>(null);
+  const goal = useRef<{ key: string; drawn: boolean; done: boolean } | null>(null);
   const offset = useRef(0);
-  const latest = useRef(messages);
+  const latest = useRef(items);
   useEffect(() => {
-    latest.current = messages;
+    latest.current = items;
   });
 
   useEffect(() => {
     if (!currentKey) return;
-    const target = { key: currentKey, done: false };
+    const target = { key: currentKey, drawn: false, done: false };
     goal.current = target;
     const seq = Number(currentKey.split(':')[0]);
     let tries = 0;
     let timer: ReturnType<typeof setTimeout>;
     // A far message isn't drawn yet, so each try gets the list closer until its passage shows up and reveals itself.
     const go = () => {
-      if (target.done || goal.current !== target || tries++ > TRIES) return;
-      const i = latest.current.findIndex((m) => m.seq === seq);
+      if (target.drawn || goal.current !== target || tries++ > TRIES) return;
+      const i = latest.current.findIndex((item) => itemHas(item, seq));
       if (i >= 0) list.current?.scrollToIndex({ index: i, animated: false, viewPosition: 0.5 });
       timer = setTimeout(go, 120);
     };
@@ -119,6 +157,8 @@ export function useThreadFind({ token, threadId, live, start, covered, list }: A
   const reveal = useCallback(
     (passage: HostInstance) => {
       const target = goal.current;
+      // From here only this moves the list, or the two would pull a tall message back and forth.
+      if (target) target.drawn = true;
       const settle = (left: number) => {
         const scroller = list.current?.getNativeScrollRef() as HostInstance | null | undefined;
         if (!scroller || goal.current !== target || target?.done) return;
@@ -166,8 +206,12 @@ export function useThreadFind({ token, threadId, live, start, covered, list }: A
     },
     loading,
     messages,
+    items,
+    olderFailed: reading === 'failed',
+    loadOlder,
     // The first message loaded, once they all are.
     oldest: loading === 'done' ? messages.at(-1)?.seq : undefined,
+    picturesFrom: loading === 'done' ? messages.at(-1)?.seq : settled,
     terms: open ? terms : NO_TERMS,
     current: open ? current : undefined,
     place,
@@ -178,6 +222,12 @@ export function useThreadFind({ token, threadId, live, start, covered, list }: A
     reveal,
     onScroll: (y: number) => {
       offset.current = y;
+    },
+    // Something in the list grew: scroll by as much, so what's above it stays put.
+    nudge: (by: number, always: boolean) => {
+      if (!always && offset.current < AT_BOTTOM) return;
+      offset.current = Math.max(0, offset.current + by);
+      list.current?.scrollToOffset({ offset: offset.current, animated: false });
     },
     onScrollToIndexFailed: ({ index: i, averageItemLength }: { index: number; averageItemLength: number }) => {
       list.current?.scrollToOffset({ offset: i * averageItemLength, animated: false });

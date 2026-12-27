@@ -72,7 +72,19 @@ export type ThreadMessage = {
   role: 'user' | 'assistant';
   text: string;
   at: string;
+  // Who sent it when it wasn't typed in this app: "runner" for one Threadbear wrote itself.
+  origin?: string;
+  // The turn it was said in. Missing on old messages.
+  turn?: string;
+  // The agent's short summary of a turn, and a plan waiting for your go-ahead.
+  summary?: boolean;
+  plan?: boolean;
+  // The email or message that woke the thread, on Threadbear's own message about it.
+  reply?: unknown;
 };
+
+// One thing the agent did, such as a command it ran, in a line of words.
+export type Step = { seq: number; role: 'tool'; text: string; toolKind?: string; at: string };
 
 export type RunnerRow = {
   runnerId: string;
@@ -217,6 +229,13 @@ export const phoneRecentRows = makeFunctionReference<
   'query',
   { token: string; threadId: string; beforeSeq?: number; limit: number; tools: true; noImages: true },
   { messages: (ThreadMessage | { role: 'tool' | 'note'; seq: number })[]; hasMore: boolean }
+>('phone:messages');
+
+// The same page with the agent's steps in it, for an opened "Worked for" line.
+export const phoneSteps = makeFunctionReference<
+  'query',
+  { token: string; threadId: string; beforeSeq?: number; limit: number; tools: true; noImages: true },
+  { messages: (ThreadMessage | Step)[]; hasMore: boolean }
 >('phone:messages');
 
 // A page of a thread's text messages, oldest first: the newest, or those before `beforeSeq`.

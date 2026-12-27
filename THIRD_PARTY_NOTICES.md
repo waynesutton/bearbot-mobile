@@ -2,7 +2,7 @@
 
 ## Threadbear
 
-Bearbot includes bear artwork from [Threadbear](https://github.com/mikecann/threadbear), and code ported from it, such as the model picker in `src/lib/model-picker.ts`. Threadbear is under this license:
+Bearbot includes bear artwork from [Threadbear](https://github.com/mikecann/threadbear), and code ported from it, such as the model picker in `src/lib/model-picker.ts` and the turn folding in `src/lib/turns.ts`. Threadbear is under this license:
 
 ```text
 MIT License

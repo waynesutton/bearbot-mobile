@@ -64,6 +64,7 @@ Zero third party UI kits or styling libraries. Every screen uses React Native `S
 * **Pairing:** Scan your Mac's Threadbear QR code or paste the one use `TBPAIR1_` text. Validates HTTPS origin and code format locally before calling `tokens:claim`.
 * **Appearance and haptics:** Full dark mode using One Dark Pro colors (`System`, `Light`, or `Dark` in Settings → General), grouped Settings cards, and a **Haptics** toggle that silences all tactile feedback when off.
 * **App and project colors:** Pick a color for buttons and your messages in **Settings → General → App color**, from ten swatches or a hex code. Give any project its own color and it overrides the app color there. Reset one project, all projects, or the app color.
+* **See the work:** every turn has a closed **Worked for** line above its reply. Tap it for each step the agent took and what it said on the way, live while it's still going.
 * **Find:** **Find in thread** searches the whole conversation and steps from match to match. **Find in threads** searches one project, archived threads included, and opens a thread at the match.
 * **Glass menus:** Menus open from the button you tapped, on Liquid Glass, with an icon on every row. Before iOS 26 they are a solid card.
 * **Customizable home header:** Pick up to 7 icons for the top bar and reorder them in **Settings → General → Header icons** with a live preview. Any remaining views stay in the dynamic More menu.
@@ -124,7 +125,7 @@ Native changes (new native modules, `app.json` permissions, `userInterfaceStyle`
 | `npm run ios` | Builds and installs the app on a connected iPhone. |
 | `npm run typecheck` | Runs strict TypeScript checks (`tsc --noEmit`). |
 | `npm run lint` | Runs `expo lint`. |
-| `npm test` | Runs all 147 unit tests across 23 files using Node's built in test runner. |
+| `npm test` | Runs all 161 unit tests across 24 files using Node's built in test runner. |
 | `npm run doctor` | Checks Expo and dependency setup (`expo-doctor`). |
 | `npm run update:phone` | Publishes an EAS Update to the iOS `production` channel. |
 
