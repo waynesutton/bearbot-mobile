@@ -1,7 +1,6 @@
 import { useProjectStars } from '../lib/project-stars';
 // A project's menu: the three dots on its screen, or a hold on its bot in the
-// grid. Rename and Archive show once the backend has phone:updateProject
-// (API 166). Before that the menu opens the details and copies the name.
+// grid. Archive stays available even if the paired API version is stale.
 import { Alert, Clipboard, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useMutation } from 'convex/react';
@@ -16,6 +15,13 @@ import { theme } from '../lib/theme';
 
 export type ProjectRef = { id: string; runnerId: string; title: string };
 
+export function confirmProjectArchive(title: string, onArchive: () => void) {
+  Alert.alert(`Archive ${title}?`, 'This removes the project from Projects. Its threads stay where they are. You can restore it on your Mac.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Archive project', style: 'destructive', onPress: onArchive },
+  ]);
+}
+
 // Returns the function that opens the menu. `onArchived` runs after an
 // archive is sent, so the project's own screen can step back to the grid.
 // That screen passes `onFind` too, since it's already where the search happens.
@@ -26,9 +32,9 @@ export function useProjectMenu(onArchived?: () => void, onFind?: () => void) {
   const update = useMutation(phoneUpdateProject);
   const canEdit = session.apiVersion >= PROJECT_EDIT_API;
 
-  function send(project: ProjectRef, change: { title?: string; archived?: boolean }, failed: string) {
+  function send(project: ProjectRef, change: { title?: string; archived?: boolean }, failed: string, onQueued?: () => void) {
     return update({ token: session.token, runnerId: project.runnerId, projectId: project.id, ...change })
-      .then(() => haptic.success())
+      .then(() => { haptic.success(); onQueued?.(); })
       .catch((e) => {
         haptic.error();
         Alert.alert(failed, e instanceof Error ? e.message : undefined);
@@ -54,20 +60,6 @@ export function useProjectMenu(onArchived?: () => void, onFind?: () => void) {
     );
   }
 
-  function archive(project: ProjectRef) {
-    Alert.alert(`Archive ${project.title}?`, 'It leaves the grid. Its threads stay where they are, and you can restore it in Threadbear on your Mac.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Archive',
-        style: 'destructive',
-        onPress: () => {
-          send(project, { archived: true }, 'Could not archive the project');
-          onArchived?.();
-        },
-      },
-    ]);
-  }
-
   // `beside` is for a hold on a project, which stays in view next to its menu.
   return function open(project: ProjectRef, anchor: Rect, beside = false) {
     const key = `project:${project.runnerId}:${project.id}`;
@@ -85,12 +77,18 @@ export function useProjectMenu(onArchived?: () => void, onFind?: () => void) {
         [
           { label: 'Find in threads', icon: 'magnifyingglass', onPress: onFind ?? (() => router.push({ pathname: '/project', params: { ...project, find: '1' } })) },
           { label: 'View and edit project', icon: 'info.circle', onPress: () => router.push({ pathname: '/project-info', params: project }) },
+        ],
+        [{
+          label: 'Archive project', icon: 'archivebox', danger: true,
+          onPress: () => confirmProjectArchive(project.title, () =>
+            send(project, { archived: true }, 'Could not archive the project', onArchived)),
+        }],
+        [
           { label: starred ? 'Remove star' : 'Star project', icon: starred ? 'star.slash' : 'star', onPress: () => toggleStar(key) },
           { label: 'Project color', icon: 'paintpalette', onPress: () => router.push({ pathname: '/color', params: project }) },
           ...(canEdit ? [{ label: 'Rename', icon: 'pencil' as const, onPress: () => rename(project) }] : []),
           { label: 'Copy project name', icon: 'doc.on.doc', onPress: copy },
         ],
-        canEdit ? [{ label: 'Archive', icon: 'archivebox', danger: true, onPress: () => archive(project) }] : [],
       ],
     });
   };

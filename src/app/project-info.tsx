@@ -6,6 +6,7 @@ import { useMutation, useQueries, useQuery } from 'convex/react';
 import { phoneProject, phoneUpdateProject, phoneCommand, phoneCreate, PROJECT_EDIT_API, type CommandState } from '../lib/api';
 import { projectKey } from '../lib/accent';
 import { fields, keys, projectEdit, editRequest, type Brief } from '../lib/project-edit';
+import { confirmProjectArchive } from '../components/ProjectMenu';
 import { PressableScale } from '../components/PressableScale';
 import { EASE_OUT_FN } from '../lib/motion';
 import { usePairedSession } from '../lib/session';
@@ -21,12 +22,13 @@ export default function ProjectInfoScreen() {
 
   const reduced = useReducedMotion();
   const accent = useAccent([projectKey(String(params.runnerId), String(params.id))]);
-  const rename = useMutation(phoneUpdateProject);
+  const updateProject = useMutation(phoneUpdateProject);
   const create = useMutation(phoneCreate);
   const [editor, setEditor] = useState<{ base: Brief; draft: Brief }>();
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [commandId, setCommandId] = useState<string>();
+  const [archiveTarget, setArchiveTarget] = useState<boolean>();
   const token = session.token;
   const watched = useMemo((): Parameters<typeof useQueries>[0] => commandId ? {
     result: { query: phoneCommand, args: { token, commandId } },
@@ -37,6 +39,21 @@ export default function ProjectInfoScreen() {
   const agent = edit?.needsAgent || session.apiVersion < PROJECT_EDIT_API;
   const reveal = reduced ? undefined : FadeIn.duration(180).easing(EASE_OUT_FN);
 
+  async function changeArchive(archived: boolean) {
+    if (!project || sending) return;
+    setSending(true);
+    setCommandId(undefined);
+    setArchiveTarget(archived);
+    setError('');
+    try {
+      setCommandId(await updateProject({ token, runnerId: project.runnerId, projectId: project.id, archived }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not update the project.');
+    } finally {
+      setSending(false);
+    }
+  }
+
   async function save() {
     if (!project || !edit?.valid || sending) return;
     setSending(true);
@@ -45,7 +62,7 @@ export default function ProjectInfoScreen() {
     try {
       const receipt = agent
         ? await create({ token, runnerId, text: editRequest(id, edit.patch) })
-        : await rename({ token, runnerId, projectId: id, title: edit.patch.title });
+        : await updateProject({ token, runnerId, projectId: id, title: edit.patch.title });
       setCommandId(receipt);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not send the change.');
@@ -89,6 +106,7 @@ export default function ProjectInfoScreen() {
     );
   }
 
+  const waiting = sending || (!!commandId && !(result instanceof Error) && result?.state !== 'done' && !result?.threadId);
   const sections = project
     ? [
         { label: 'Goals', text: project.goals },
@@ -100,8 +118,9 @@ export default function ProjectInfoScreen() {
   return (
     <ScrollView style={styles.wrap} contentContainerStyle={styles.content}>
       <Stack.Screen options={{ title: 'Project details', headerBackVisible: true, gestureEnabled: true,
-        headerLeft: undefined, headerRight: () => project && (!editor || result instanceof Error) ? (
+        headerLeft: undefined, headerRight: () => project && !waiting && (!editor || result instanceof Error) ? (
           <PressableScale accessibilityRole="button" hitSlop={8} onPress={() => {
+            setArchiveTarget(undefined);
             setCommandId(undefined);
             setError('');
             setEditor({ base: current, draft: current });
@@ -111,9 +130,20 @@ export default function ProjectInfoScreen() {
       {commandId && (result instanceof Error ? <Text style={styles.error}>Status unavailable. Check your inbox before retrying.</Text>
         : result?.threadId ? <PressableScale accessibilityRole="button" onPress={() => router.push(`/thread/${encodeURIComponent(result.threadId!)}`)}>
           <Text style={styles.link}>View update thread ›</Text>
-        </PressableScale> : <Text style={styles.muted}>{result?.state === 'done' ? 'Name saved' : 'Waiting for the Mac…'}</Text>)}
+        </PressableScale> : <Text style={styles.muted}>{result?.state !== 'done' ? 'Waiting for the Mac…'
+          : archiveTarget === undefined ? 'Name saved' : archiveTarget ? 'Project archived' : 'Project restored'}</Text>)}
       {project === undefined ? <Text style={styles.muted}>Loading</Text> : null}
       {project === null ? <Text style={styles.muted}>This project is no longer on your Mac.</Text> : null}
+      {project && (
+        <PressableScale accessibilityRole="button" disabled={waiting}
+          style={[styles.save, { backgroundColor: theme.surface }, waiting && styles.dim]}
+          onPress={() => project.archived ? changeArchive(false) : confirmProjectArchive(project.title, () => changeArchive(true))}>
+          <Text style={[styles.saveText, { color: project.archived ? theme.link : theme.danger }]}>
+            {project.archived ? 'Restore project' : 'Archive project'}
+          </Text>
+        </PressableScale>
+      )}
+      {error ? <Text style={styles.error}>{error}</Text> : null}
       {sections.map((s) => (
         <View key={s.label} style={styles.group}>
           <Text accessibilityRole="header" style={styles.label}>{s.label}</Text>

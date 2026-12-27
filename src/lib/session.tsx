@@ -2,7 +2,7 @@
 // iPhone Keychain (expo-secure-store). Other screens read it with useSession().
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import * as SecureStore from 'expo-secure-store';
-import { ConvexProvider, ConvexReactClient } from 'convex/react';
+import { ConvexProvider, ConvexReactClient, useQuery_experimental as useResult } from 'convex/react';
 import { ConvexHttpClient } from 'convex/browser';
 import { phoneMe, tokensClaim, type Me } from './api';
 import type { Pairing } from './pairing';
@@ -72,11 +72,27 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // A Convex client only exists while paired, so the live queries never run without a token.
   const client = useMemo(() => (session ? new ConvexReactClient(session.deploymentURL) : null), [session]);
 
+  if (!client || !session) return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
   return (
-    <SessionContext.Provider value={value}>
-      {client ? <ConvexProvider client={client}>{children}</ConvexProvider> : children}
-    </SessionContext.Provider>
+    <ConvexProvider client={client}>
+      <LiveSession value={value} session={session}>{children}</LiveSession>
+    </ConvexProvider>
   );
+}
+
+// The Keychain version dates from pairing. Follow backend upgrades without
+// recreating the client or blocking the app while the phone reconnects.
+function LiveSession({ value, session, children }: {
+  value: SessionContextValue;
+  session: Session;
+  children: ReactNode;
+}) {
+  const me = useResult({ query: phoneMe, args: { token: session.token } });
+  const apiVersion = me.status === 'success' ? me.data.apiVersion : session.apiVersion;
+  const current = useMemo(() => apiVersion === session.apiVersion
+    ? value
+    : { ...value, session: { ...session, apiVersion } }, [value, session, apiVersion]);
+  return <SessionContext.Provider value={current}>{children}</SessionContext.Provider>;
 }
 
 export function useSession(): SessionContextValue {

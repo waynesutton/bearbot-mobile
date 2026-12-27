@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Archive project stays visible even when Bearbot has an older backend version saved. Rename uses the current backend version.
+
+- Archive a project from Project details or the three-dot menu. Project details also lets you restore it. Archiving leaves the threads in place.
+
 ## 1.29.0
 
 - Tap **+** and **Choose file** to attach Markdown, PDF, SVG and HTML files alongside PNG and JPEG images. Check the filenames above the message box before sending.
