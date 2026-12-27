@@ -25,6 +25,19 @@ test('files, code, emails and app names stay plain', () => {
   ]) assert.deepEqual(splitLinks(text), [{ text }], text);
 });
 
+// These froze the app in Hermes. Node reads them fast either way, so this checks the answer, not the speed.
+test('long names stay plain, and long addresses still link', () => {
+  const name = 'a-long-file-name-with-many-words-and-hyphens-in-it';
+  for (const text of [`[${name}.md]`, `${name}.png`, `${'a'.repeat(60)}.zzz`, `${'ab-'.repeat(40)}.md`]) {
+    assert.deepEqual(splitLinks(text), [{ text }], text);
+    assert.equal(webAddress(text), undefined, text);
+  }
+  assert.deepEqual(links(`open ${name}.example.com/a now`), [`https://${name}.example.com/a`]);
+  assert.deepEqual(links('a--b.dev and x1-2.my-site.co.uk'), ['https://a--b.dev', 'https://x1-2.my-site.co.uk']);
+  // A hyphen can't start or end a part of an address.
+  assert.deepEqual(links('-a.dev a-.dev'), []);
+});
+
 test('no words are lost or changed', () => {
   const text = 'a x.dev, b.\nhttps://y.dev/z! c "z.com" d…';
   assert.equal(splitLinks(text).map((p) => p.text).join(''), text);

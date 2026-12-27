@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed a freeze on long file names. Opening a thread that mentioned one could stop the app for several seconds, then show "Maximum regex stack depth reached".
+
 - Start a new thread from a project and that project is picked and sits next to **Auto**. Before, it was picked but could be off screen to the right.
 
 - Shortened the **+** menu to four rows. Photos and videos share a library picker and a camera. **Paste image** appears when you copy a picture.

@@ -11,8 +11,11 @@ const WITH_PATH = 'sh|so|me|to|be|ly|page|link|design|blog|info|tech|new|run|bui
 
 const FULL = 'https?:\\/\\/[^\\s<>)\\]`]+';
 // Not inside an email, a file path or a longer name. Lower case only, which leaves out Safari.app.
+// Each part of a name is runs of letters and digits joined by hyphens, so there's one way to read it.
+// The shorter [a-z0-9](?:[a-z0-9-]*[a-z0-9])? froze the phone on a long file name: its time doubled
+// with each letter in Hermes, the phone's engine. Node doesn't show it, so try changes here in Hermes.
 const BARE =
-  '(?<![\\w@./~$-])(?!(?:com|org|net)\\.)(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+' +
+  '(?<![\\w@./~$-])(?!(?:com|org|net)\\.)(?:[a-z0-9]+(?:-+[a-z0-9]+)*\\.)+' +
   `(?:(?:${SURE})(?!\\.?[\\w@(-])|(?:${WITH_PATH})(?=\\/\\w))` +
   '(?::\\d{2,5})?(?:[/?#][^\\s<>)\\]`]*)?';
 const ADDRESS = new RegExp(`\\b${FULL}|${BARE}`, 'g');
