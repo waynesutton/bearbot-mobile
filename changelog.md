@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Pictures an agent pins to a thread now show under its reply. Before, they never showed.
+
 - See what the agent did. Each turn now has a closed line above its reply, such as **Worked for 10m 14s**. Tap it for every command, file and search, with what the agent said on the way. While it's still going, the line counts up and the steps arrive live.
 
 - What the agent says while it works now sits behind that line, so a thread reads as your message, then the reply. The newest words stay on show while it's running.

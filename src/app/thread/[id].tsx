@@ -38,6 +38,7 @@ import { MarkdownBlocks } from '../../components/Markdown';
 import { Picture, ReplyPictures, SentPictures } from '../../components/Pictures';
 import { activityLabel } from '../../lib/activity';
 import { isDone } from '../../lib/done-card';
+import { pinnedUnder } from '../../lib/pinned';
 import { itemHas, type Item } from '../../lib/turns';
 import { Icon } from '../../components/Icon';
 import { edge, theme, useEdge, radius, space } from '../../lib/theme';
@@ -73,6 +74,7 @@ export default function ThreadScreen() {
     for (const p of images ?? []) bySeq.set(p.seq, [...(bySeq.get(p.seq) ?? []), p]);
     return bySeq;
   }, [images]);
+  const pinned = useMemo(() => pinnedUnder(images ?? NONE, find.items), [images, find.items]);
   const markSeen = useMutation(phoneMarkSeen);
   const send = useMutation(phoneSend);
   const interrupt = useMutation(phoneInterrupt);
@@ -288,7 +290,7 @@ export default function ThreadScreen() {
             // Upside down, so this bottom padding is the room under the floating top bar.
             contentContainerStyle={[styles.list, { paddingBottom: insets.top + space.xs + BAR + space.md }]}
             renderItem={({ item }) => {
-              if (item.kind === 'message') return found(item.m, <Bubble message={item.m} pictures={pictures.get(item.m.seq) ?? NONE} />);
+              if (item.kind === 'message') return found(item.m, <Bubble message={item.m} pictures={pictures.get(item.m.seq) ?? NONE} pinned={pinned.get(item.m.seq) ?? NONE} />);
               // Find opens the work its match is in.
               const at = find.current && itemHas(item, find.current.seq) ? find.current.seq : undefined;
               const open = at !== undefined || openWork.includes(item.key);
@@ -451,7 +453,7 @@ function MyWords({ parts, color }: { parts: ReturnType<typeof userParts>; color:
 
 // One message. Yours sit on the right in the button color (black, or blue slate in dark, by default), the agent's on the left in grey.
 // The corner nearest the sender is tighter, so each bubble points at who said it.
-function Bubble({ message, pictures }: { message: ThreadMessage; pictures: PhoneImage[] }) {
+function Bubble({ message, pictures, pinned }: { message: ThreadMessage; pictures: PhoneImage[]; pinned: PhoneImage[] }) {
   const accent = useAccent();
   const mine = message.role === 'user';
   const [selection, setSelection] = useState('');
@@ -465,8 +467,6 @@ function Bubble({ message, pictures }: { message: ThreadMessage; pictures: Phone
   }, [mine, message.text]);
   const select = () => setSelection(content.text);
   const hasText = !!content.text.trim();
-  // What the agent pinned this turn goes under its reply.
-  const pinned = pictures.filter((p) => p.pinned);
   return (
     <View style={mine ? styles.rowEnd : styles.rowStart}>
       <Pressable accessible={false} onLongPress={hasText ? select : undefined} style={[styles.bubble, mine ? [styles.bubbleMine, { backgroundColor: accent.mine }] : styles.bubbleTheirs]}>
@@ -477,6 +477,7 @@ function Bubble({ message, pictures }: { message: ThreadMessage; pictures: Phone
             <MarkdownBlocks blocks={content.blocks} />
           </ReplyPictures.Provider>
         )}
+        {/* What the agent pinned this turn. */}
         {pinned.length ? <View style={styles.pinned}>{pinned.map((p, i) => <Picture key={i} picture={p} />)}</View> : null}
       </Pressable>
       {hasText && <MessageActions text={content.text} mine={mine} select={select} />}
