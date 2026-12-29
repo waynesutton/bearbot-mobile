@@ -4,15 +4,16 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PressableScale } from '../components/PressableScale';
 import { router } from 'expo-router';
 import { useQuery } from 'convex/react';
-import { phoneCloudChoices, phoneRunners, type CloudService, type RunnerRow } from '../lib/api';
+import { phoneRunners, type CloudService, type RunnerRow } from '../lib/api';
 import { usePairedSession } from '../lib/session';
+import { useCloudChoices } from '../lib/use-cloud';
 import { edge, theme, radius, space, RUNNER_ONLINE_MS, timeAgo } from '../lib/theme';
 import { useAccent } from '../lib/use-accent';
 
 export default function RunnersScreen() {
   const session = usePairedSession();
   const runners = useQuery(phoneRunners, { token: session.token });
-  const cloud = useQuery(phoneCloudChoices, { token: session.token });
+  const cloud = useCloudChoices(session.token);
   // One clock for the screen, ticking so a Mac flips to offline without a reload.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -36,8 +37,8 @@ export default function RunnersScreen() {
         macs.map((item) => <RunnerCard key={item.runnerId} runner={item} now={now} />)
       )}
 
-      <Text style={[styles.section, styles.sectionGap]}>Cloud</Text>
-      {cloud === undefined ? (
+      {cloud === null ? null : <Text style={[styles.section, styles.sectionGap]}>Cloud</Text>}
+      {cloud === null ? null : cloud === undefined ? (
         <Text style={styles.emptyInline}>Loading cloud machines</Text>
       ) : services.length === 0 ? (
         <Text style={styles.emptyInline}>No cloud machines set up yet. Add one in Threadbear on your Mac under Settings, Runners.</Text>

@@ -7,12 +7,13 @@ import { ActivityIndicator, Keyboard, ScrollView, StyleSheet, Text, TextInput, V
 import { PressableScale } from '../components/PressableScale';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useMutation, useQueries, useQuery } from 'convex/react';
-import { type CommandState, phoneAccounts, phoneCloudChoices, phoneCommand, phoneCreate, phoneProject, phoneProjects, phoneRunners, phoneSetUserPrefs, phoneUserPrefs } from '../lib/api';
+import { type CommandState, phoneAccounts, phoneCommand, phoneCreate, phoneProject, phoneProjects, phoneRunners, phoneSetUserPrefs, phoneUserPrefs } from '../lib/api';
 import { isOnline, startTarget, startStatus } from '../lib/runners';
 import { useStoredKeys } from '../lib/project-stars';
 import { projectChoices } from '../lib/project-threads';
 import { projectKey as accentKey } from '../lib/accent';
 import { usePairedSession } from '../lib/session';
+import { useCloudChoices } from '../lib/use-cloud';
 import { usePhotos } from '../lib/use-photos';
 import { withMediaMarkers } from '../lib/uploads';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
@@ -32,7 +33,7 @@ export default function NewThreadScreen() {
   const queueStar = useQueueStar();
   const session = usePairedSession();
   const runners = useQuery(phoneRunners, { token: session.token });
-  const cloud = useQuery(phoneCloudChoices, { token: session.token });
+  const cloud = useCloudChoices(session.token);
   const create = useMutation(phoneCreate);
   // For the model picker: the logins and their models, and the last picks on any device.
   const accounts = useQuery(phoneAccounts, { token: session.token });

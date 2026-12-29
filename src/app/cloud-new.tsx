@@ -5,9 +5,10 @@ import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PressableScale } from '../components/PressableScale';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useAction, useQuery } from 'convex/react';
-import { phoneCloudChoices, phoneStartCloudThread } from '../lib/api';
+import { useAction } from 'convex/react';
+import { phoneStartCloudThread } from '../lib/api';
 import { usePairedSession } from '../lib/session';
+import { useCloudChoices } from '../lib/use-cloud';
 import { haptic } from '../lib/motion';
 import { edge, theme, useEdge, radius, space } from '../lib/theme';
 import { useAccent } from '../lib/use-accent';
@@ -19,7 +20,7 @@ export default function CloudNewScreen() {
   const queueStar = useQueueStar();
   const session = usePairedSession();
   const params = useLocalSearchParams<{ star?: string; serviceId?: string }>();
-  const cloud = useQuery(phoneCloudChoices, { token: session.token });
+  const cloud = useCloudChoices(session.token);
   const startCloudThread = useAction(phoneStartCloudThread);
 
   const [pickedServiceId, setPickedServiceId] = useState<string | null>(params.serviceId ? String(params.serviceId) : null);
@@ -31,6 +32,9 @@ export default function CloudNewScreen() {
 
   if (cloud === undefined) {
     return <Text style={styles.empty}>Loading cloud options</Text>;
+  }
+  if (cloud === null) {
+    return <Text style={styles.empty}>Cloud threads aren’t available on your Threadbear backend.</Text>;
   }
 
   const serviceId = pickedServiceId ?? cloud.services[0]?.serviceId ?? null;

@@ -66,6 +66,7 @@
 | `src/components/WorkFold.tsx` | The closed "Worked for" line above a reply, and the agent's steps when it's opened. |
 | `src/lib/turns.ts` | Folds each turn's work into one line and groups its steps, ported from Threadbear's website. Tested. |
 | `src/lib/pinned.ts` | Which reply a pinned picture shows under. Tested. |
+| `src/lib/use-cloud.ts` | Loads the cloud machines a thread can start on, or none when the backend has no cloud threads. |
 | `src/lib/use-steps.ts` | Loads the steps behind an opened line, live while the agent works. |
 | `src/components/WorkingPill.tsx` | The capsule above the message box that shows what a running agent is doing, then Done. |
 | `src/components/PulseDot.tsx` | A dot that breathes while an agent runs. Still with Reduce Motion on. |

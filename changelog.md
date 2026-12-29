@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed New thread and Runners showing "Something went wrong" when your Threadbear backend has no cloud threads. Bearbot now leaves the cloud choices out.
+
 - Pictures an agent pins to a thread now show under its reply. Before, they never showed.
 
 - See what the agent did. Each turn now has a closed line above its reply, such as **Worked for 10m 14s**. Tap it for every command, file and search, with what the agent said on the way. While it's still going, the line counts up and the steps arrive live.
